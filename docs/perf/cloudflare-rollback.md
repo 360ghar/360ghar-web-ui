@@ -20,11 +20,12 @@ production route.
   Workers Builds can create a new active version after a main-branch merge, including a
   documentation-only merge, so always use the command above immediately before rollback.
   Treat a deployment as a rollback target only when this output contains exactly one
-  version at `100%`. This check fails closed when a canary or split deployment is active:
+  version at `100%`. This check uses the Node.js runtime required by Wrangler and fails
+  closed when a canary or split deployment is active:
 
   ```bash
   npx wrangler deployments status --name 360ghar-web-ui --json \
-    | jq -e 'if (.versions | length) == 1 and .versions[0].percentage == 100 then . else error("split deployment: inspect versions before rollback") end'
+    | node -e 'let input = ""; process.stdin.on("data", chunk => input += chunk).on("end", () => { const { versions } = JSON.parse(input); if (versions?.length !== 1 || versions[0]?.percentage !== 100) { console.error("split deployment: inspect versions before rollback"); process.exitCode = 1; } else { process.stdout.write(input); } });'
   ```
 - Worker versions are available for an immediate version rollback. The `workers.dev` URL is
   still enabled and points to the same production Worker.
