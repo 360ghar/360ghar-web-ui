@@ -4,23 +4,22 @@
 details in that section are retained as rollback evidence. They do not describe the current
 production route.
 
-## CURRENT VERIFIED STATE (2026-12-02) — READ THIS FIRST
+## CURRENT VERIFIED STATE (2026-12-03) — READ THIS FIRST
 
 - `360ghar.com` is attached to the Cloudflare Worker `360ghar-web-ui` through a custom
-  domain. The active deployment is version `7e43e9ec-bdbc-4861-a4d4-7f3e94f81d12` at 100%.
+  domain. The active deployment is version `4b75a2d5-054e-497f-a20c-4ba08399f6fe` at 100%.
 - Verify the active version before using this snapshot as a rollback target:
 
   ```bash
   npx wrangler deployments status --name 360ghar-web-ui --json
   ```
 
-  The 2026-12-02 check returned deployment `63d4b2f3-cefe-482c-a985-abaa9220d23c` with
-  version `7e43e9ec-bdbc-4861-a4d4-7f3e94f81d12` at 100%.
+  The 2026-12-03 check returned deployment `090b7698-6f3e-4a7e-b84e-db4cdee2f5a7` with
+  version `4b75a2d5-054e-497f-a20c-4ba08399f6fe` at 100%.
 - Worker versions are available for an immediate version rollback. The `workers.dev` URL is
   still enabled and points to the same production Worker.
 - Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
-  redaction is currently **off** in the deployed version. The `wrangler.jsonc` change in this
-  PR enables `redact_query_string` for the next deployment.
+  redaction is **on** in the deployed version through `observability.redact_query_string`.
 - Zone `always_use_https` is **on** as of 2026-12-02. The following checks returned HTTP 301
   redirects to HTTPS for the public hosts:
 
