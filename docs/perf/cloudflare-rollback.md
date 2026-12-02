@@ -21,8 +21,14 @@ production route.
 - Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
   redaction is currently **off** in the deployed version. The `wrangler.jsonc` change in this
   PR enables `redact_query_string` for the next deployment.
-- Zone `always_use_https` is currently **off**. Do not change it until every public hostname
-  has been checked for redirect and certificate behavior.
+- Zone `always_use_https` is **on** as of 2026-12-02. The following checks returned HTTP 301
+  redirects to HTTPS for the public hosts:
+
+  ```bash
+  curl -sSI http://360ghar.com/
+  curl -sSI http://tours.360ghar.com/
+  curl -sSI http://flatmates.360ghar.com/
+  ```
 - The Cloudflare Builds API can list this Worker's build history and logs. The repository
   connection and settings are the source of truth for future build checks.
 
