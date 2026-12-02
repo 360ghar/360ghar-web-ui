@@ -76,7 +76,7 @@ the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z
 4. Workers Builds settings are controlled in the Cloudflare dashboard and are not encoded in
    `wrangler.jsonc`. Check Worker → Settings → Builds for the production branch, root
    directory, build command, deploy command, watch paths, and build variables. The current
-   tours setup uses `main`, `web`, `npm run build`, `npx wrangler deploy`, and `web/*`.
+   `360ghar-web-ui` setup uses `main`, `/`, `pnpm run build`, `npx wrangler deploy`, and `*`.
    Before trusting build provenance, run `npx wrangler deployments status --name
    360ghar-web-ui --json`, keep every active `version_id` and percentage, then query the
    Builds API by those version IDs. Use a build log's commit only when it matches an active
