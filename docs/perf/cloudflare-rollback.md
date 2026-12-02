@@ -14,9 +14,8 @@ production route.
   npx wrangler deployments status --name 360ghar-web-ui --json
   ```
 
-  The audit completed at `2026-12-02T20:04:24Z` (2026-12-03 IST) and observed deployment
-  `1e664585-48b7-4d48-a375-5afabcc356f6` with
-  version `3846322a-1ee2-4779-b432-39478851a6c1` at 100%. This is an audit snapshot only.
+  The current verified deployment is `8d685fd0-91f3-449b-bdf2-9398a8b65d2a` with
+  version `b8dca607-7502-4527-a6b5-703340821476` at 100%. This is an audit snapshot only.
   Workers Builds can create a new active version after a main-branch merge, including a
   documentation-only merge, so always use the command above immediately before rollback.
   Treat a deployment as a rollback target only when this output contains exactly one
@@ -29,6 +28,8 @@ production route.
   ```
 - Worker versions are available for an immediate version rollback. The `workers.dev` URL is
   still enabled and points to the same production Worker.
+- The current verified `tours.360ghar.com` deployment is `ed986693-18f9-4248-b090-4bc5c78d4ca9`
+  with version `f11cda89-79ef-469a-9d76-655da0f7542e`.
 - Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
   redaction is **on** in the deployed version through `observability.redact_query_string`.
 - Zone `always_use_https` is **on** as of 2026-12-02. The following checks returned HTTP 301
