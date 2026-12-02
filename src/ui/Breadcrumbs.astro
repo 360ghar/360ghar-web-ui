@@ -17,7 +17,7 @@ const locale = Astro.locals.locale;
           </li>
         ) : it.path ? (
           <li>
-            <a href={localizePath(it.path, locale)}>{it.name}</a>
+            <a href={localizePath(it.path, locale)}><span>{it.name}</span></a>
           </li>
         ) : (
           <li>
@@ -83,7 +83,15 @@ const locale = Astro.locals.locale;
     color: var(--color-ink-400);
   }
 
-  .crumbs a,
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    line-height: 1.2;
+  }
+
+  .crumbs a > span,
   .crumbs-text,
   .crumbs li[aria-current] span {
     display: block;
@@ -91,6 +99,6 @@ const locale = Astro.locals.locale;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    line-height: 44px;
+    line-height: inherit;
   }
 </style>
