@@ -7,15 +7,17 @@ production route.
 ## CURRENT VERIFIED STATE (2026-12-03) — READ THIS FIRST
 
 - `360ghar.com` is attached to the Cloudflare Worker `360ghar-web-ui` through a custom
-  domain. The active deployment is version `4b75a2d5-054e-497f-a20c-4ba08399f6fe` at 100%.
-- Verify the active version before using this snapshot as a rollback target:
+  domain. The active version can change after every automatic main-branch deployment.
+- Verify the active version and deployment percentage before using a rollback target:
 
   ```bash
   npx wrangler deployments status --name 360ghar-web-ui --json
   ```
 
-  The 2026-12-03 check returned deployment `090b7698-6f3e-4a7e-b84e-db4cdee2f5a7` with
-  version `4b75a2d5-054e-497f-a20c-4ba08399f6fe` at 100%.
+  The 2026-12-03 audit observed deployment `1e664585-48b7-4d48-a375-5afabcc356f6` with
+  version `3846322a-1ee2-4779-b432-39478851a6c1` at 100%. This is an audit snapshot only.
+  Workers Builds can create a new active version after a main-branch merge, including a
+  documentation-only merge, so always use the command above immediately before rollback.
 - Worker versions are available for an immediate version rollback. The `workers.dev` URL is
   still enabled and points to the same production Worker.
 - Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
