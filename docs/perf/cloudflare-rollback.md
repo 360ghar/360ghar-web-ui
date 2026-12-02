@@ -8,6 +8,14 @@ production route.
 
 - `360ghar.com` is attached to the Cloudflare Worker `360ghar-web-ui` through a custom
   domain. The active deployment is version `7e43e9ec-bdbc-4861-a4d4-7f3e94f81d12` at 100%.
+- Verify the active version before using this snapshot as a rollback target:
+
+  ```bash
+  npx wrangler deployments status --name 360ghar-web-ui --json
+  ```
+
+  The 2026-12-02 check returned deployment `63d4b2f3-cefe-482c-a985-abaa9220d23c` with
+  version `7e43e9ec-bdbc-4861-a4d4-7f3e94f81d12` at 100%.
 - Worker versions are available for an immediate version rollback. The `workers.dev` URL is
   still enabled and points to the same production Worker.
 - Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
@@ -20,7 +28,7 @@ production route.
 
 ---
 
-## POST-CUTOVER STATUS (2026-11-03, production-cutover) — READ THIS FIRST
+## POST-CUTOVER STATUS (2026-11-03, production-cutover)
 
 **The cutover was EXECUTED and production now serves from the Worker.** Timeline (UTC;
 the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z on
@@ -59,9 +67,16 @@ the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z
    secondary production/diagnostic URL (recommended option) — it is the same Worker as
    `360ghar.com`, so every deploy or rollback changes it too; it is not pre-production.
    Disabling it later is a one-click user action in Worker → Settings → Domains & Routes.
-4. The Cloudflare Builds API currently exposes build history and logs for this Worker. Keep
-   the repository connection and build settings in the Cloudflare dashboard aligned with
-   `wrangler.jsonc`; use the build logs to verify the deployed commit before a rollback.
+4. Workers Builds settings are controlled in the Cloudflare dashboard and are not encoded in
+   `wrangler.jsonc`. Check Worker → Settings → Builds for the production branch, root
+   directory, build command, deploy command, watch paths, and build variables. The current
+   tours setup uses `main`, `web`, `npm run build`, `npx wrangler deploy`, and `web/*`.
+   Before trusting build provenance, run `npx wrangler deployments status --name
+   360ghar-web-ui --json`, keep every active `version_id` and percentage, then query the
+   Builds API by those version IDs. Use a build log's commit only when it matches an active
+   version. If no matching build log exists because the version was deployed with Wrangler
+   outside Workers Builds or the log aged out, treat the deployed commit as unverified and
+   use the version ID for rollback.
 5. **Warm the edge cache after every deploy or rollback.** The Workers cache is
    partitioned by version, so the first request for each page renders cold (2-3 s TTFB:
    the backend API calls). One request fills the upper tier for every data center:
@@ -76,7 +91,7 @@ the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z
 ---
 
 
-## READ FIRST: the rollback artifact is Netlify's LAST GOOD deploy
+## Historical Netlify rollback artifact
 
 > **Superseded in one respect (2026-11-03):** this section predicted "a failed Netlify
 > build does not unpublish the current deploy". That did not hold: the published state
