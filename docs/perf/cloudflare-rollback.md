@@ -1,10 +1,22 @@
 # Cloudflare cutover rollback runbook (360ghar.com)
 
-**Written 2026-11-02, BEFORE any DNS/DOMAIN change (VAL-CUT-002).**
-Verified at write time: the zone has **zero** Worker custom domains and **zero** zone routes
-(`GET /accounts/{acct}/workers/domains` → `[]`; `GET /zones/{zone}/workers/routes` → `[]`).
-Production `360ghar.com` is served by **Netlify** through the Cloudflare proxy. Nothing in
-this repo changes production traffic until the user explicitly says go at cutover.
+**Historical pre-cutover snapshot: 2026-11-02 (VAL-CUT-002).** The DNS and Netlify
+details in that section are retained as rollback evidence. They do not describe the current
+production route.
+
+## CURRENT VERIFIED STATE (2026-12-02) — READ THIS FIRST
+
+- `360ghar.com` is attached to the Cloudflare Worker `360ghar-web-ui` through a custom
+  domain. The active deployment is version `7e43e9ec-bdbc-4861-a4d4-7f3e94f81d12` at 100%.
+- Worker versions are available for an immediate version rollback. The `workers.dev` URL is
+  still enabled and points to the same production Worker.
+- Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
+  redaction is currently **off** in the deployed version. The `wrangler.jsonc` change in this
+  PR enables `redact_query_string` for the next deployment.
+- Zone `always_use_https` is currently **off**. Do not change it until every public hostname
+  has been checked for redirect and certificate behavior.
+- The Cloudflare Builds API can list this Worker's build history and logs. The repository
+  connection and settings are the source of truth for future build checks.
 
 ---
 
@@ -47,9 +59,9 @@ the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z
    secondary production/diagnostic URL (recommended option) — it is the same Worker as
    `360ghar.com`, so every deploy or rollback changes it too; it is not pre-production.
    Disabling it later is a one-click user action in Worker → Settings → Domains & Routes.
-4. Workers Builds connection could not be confirmed via API (the token lacks the Builds
-   scope — `10000 Authentication error` on `/builds/*`). Until it is connected in the
-   dashboard, deploys ship via `npx wrangler deploy` with the env token.
+4. The Cloudflare Builds API currently exposes build history and logs for this Worker. Keep
+   the repository connection and build settings in the Cloudflare dashboard aligned with
+   `wrangler.jsonc`; use the build logs to verify the deployed commit before a rollback.
 5. **Warm the edge cache after every deploy or rollback.** The Workers cache is
    partitioned by version, so the first request for each page renders cold (2-3 s TTFB:
    the backend API calls). One request fills the upper tier for every data center:
