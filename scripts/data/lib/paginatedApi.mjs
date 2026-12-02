@@ -13,6 +13,18 @@ export const DEFAULT_FETCH_TIMEOUT_MS = 120000;
 
 /** Hard cap on pages per collection, in case the API keeps returning a cursor. */
 const MAX_CURSOR_PAGES = 10000;
+const MAX_HTTP_ATTEMPTS = 3;
+const MAX_RETRY_WAIT_MS = 5000;
+const RETRYABLE_STATUS = new Set([429, 502, 503, 504]);
+
+export class PaginationTruncatedError extends Error {
+  constructor(items, maxPages) {
+    super(`The collection has more than ${maxPages} pages`);
+    this.name = 'PaginationTruncatedError';
+    this.items = items;
+    this.maxPages = maxPages;
+  }
+}
 
 /** Response cache. Set DATA_CACHE_DIR to move it, DATA_CACHE_DISABLED=1 to switch it off. */
 export const cacheDir = () => nodePath.resolve(process.env.DATA_CACHE_DIR || nodePath.join(process.cwd(), 'node_modules', '.cache', '360ghar-data'));
@@ -60,17 +72,32 @@ export function defaultExtractHasMore(data) {
   return false;
 }
 
+function retryAfterMs(response) {
+  const value = response?.headers?.get?.('retry-after') ?? response?.headers?.['retry-after'];
+  if (value === undefined || value === null || value === '') return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  const date = Date.parse(String(value));
+  return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function fetchSinglePage({ url, timeoutMs, fetchImpl }) {
   let response;
   let lastError;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= MAX_HTTP_ATTEMPTS; attempt++) {
     try {
       response = await fetchImpl(url, { method: 'GET', headers: { 'user-agent': '360ghar-data-scripts/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
       lastError = null;
-      break;
+      if (response.ok) break;
+      if (!RETRYABLE_STATUS.has(response.status) || attempt === MAX_HTTP_ATTEMPTS) break;
+      const waitMs = retryAfterMs(response);
+      if (waitMs !== null && waitMs > MAX_RETRY_WAIT_MS) break;
+      await sleep(waitMs ?? 1000 * 2 ** (attempt - 1));
     } catch (err) {
       lastError = err;
-      if (attempt < 3) await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+      if (attempt < MAX_HTTP_ATTEMPTS) await sleep(1000 * 2 ** (attempt - 1));
     }
   }
   if (lastError) throw lastError;
@@ -80,7 +107,8 @@ async function fetchSinglePage({ url, timeoutMs, fetchImpl }) {
 
 /**
  * Walks a cursor-paginated collection. Stops when the API says `has_more` is
- * false, when there is no cursor, when a page is empty, or after `maxPages`.
+ * false, when there is no cursor, or when a page is empty. A page cap raises
+ * `PaginationTruncatedError` so callers cannot mistake partial data for a full collection.
  */
 export async function fetchPaginatedCollection({
   baseUrl,
@@ -97,14 +125,20 @@ export async function fetchPaginatedCollection({
   const all = [];
   const size = Math.min(pageSize, API_PAGE_LIMIT);
   let cursor = null;
-  for (let page = 0; page < Math.min(maxPages, MAX_CURSOR_PAGES); page++) {
+  const pageCap = Math.min(maxPages, MAX_CURSOR_PAGES);
+  let complete = false;
+  for (let page = 0; page < pageCap; page++) {
     const data = await fetchSinglePage({ url: buildApiCursorUrl(baseUrl, path, cursor, size, query), timeoutMs, fetchImpl });
     const items = extractItems(data);
     all.push(...items);
     const next = extractNextCursor(data);
-    if (!extractHasMore(data) || !next || items.length === 0) break;
+    if (!extractHasMore(data) || !next || items.length === 0) {
+      complete = true;
+      break;
+    }
     cursor = next;
   }
+  if (!complete) throw new PaginationTruncatedError(all, pageCap);
   return all;
 }
 
@@ -115,6 +149,7 @@ export async function fetchPaginatedCollectionWithFallbacks({ pageSizes = [API_P
     try {
       return await fetchPaginatedCollection({ ...options, pageSize });
     } catch (error) {
+      if (error instanceof PaginationTruncatedError) throw error;
       lastError = error;
     }
   }

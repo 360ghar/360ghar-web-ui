@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { API_PAGE_LIMIT, DEFAULT_FETCH_TIMEOUT_MS, buildApiCursorUrl, fetchPaginatedCollection, fetchPaginatedCollectionWithFallbacks } from '../data/lib/paginatedApi.mjs';
+import { API_PAGE_LIMIT, DEFAULT_FETCH_TIMEOUT_MS, PaginationTruncatedError, buildApiCursorUrl, fetchPaginatedCollection, fetchPaginatedCollectionWithFallbacks } from '../data/lib/paginatedApi.mjs';
 
 const page = (payload) => ({ ok: true, json: async () => payload });
 
@@ -28,11 +28,16 @@ describe('paginated API helper', () => {
     expect(calls.every((c) => c[1] === 'GET')).toBe(true);
   });
 
-  it('stops at maxPages even if the API keeps returning a cursor', async () => {
+  it('raises a truncation error at maxPages instead of returning partial data', async () => {
     let n = 0;
     const fetchImpl = async () => page({ items: [{ id: ++n }], next_cursor: `c${n}`, has_more: true });
-    const items = await fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl, maxPages: 3 });
-    expect(items).toHaveLength(3);
+    const error = await fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl, maxPages: 3 }).catch((caught) => caught);
+    expect(error).toBeInstanceOf(PaginationTruncatedError);
+    expect(error).toMatchObject({
+      name: 'PaginationTruncatedError',
+      items: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      maxPages: 3,
+    });
   });
 
   it('stops on an empty page', async () => {
@@ -46,6 +51,38 @@ describe('paginated API helper', () => {
     await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).rejects.toThrow('HTTP 500');
   });
 
+  it('retries a rate-limited page and honors Retry-After', async () => {
+    let attempts = 0;
+    const fetchImpl = async () => {
+      attempts += 1;
+      return attempts === 1
+        ? { ok: false, status: 429, headers: { get: () => '0' } }
+        : page({ items: [{ id: 1 }], next_cursor: null, has_more: false });
+    };
+    await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).resolves.toEqual([{ id: 1 }]);
+    expect(attempts).toBe(2);
+  });
+
+  it('does not retry when Retry-After exceeds the bounded wait', async () => {
+    let attempts = 0;
+    const fetchImpl = async () => {
+      attempts += 1;
+      return { ok: false, status: 503, headers: { get: () => '6' } };
+    };
+    await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).rejects.toThrow('HTTP 503');
+    expect(attempts).toBe(1);
+  });
+
+  it('does not rerun a collection after a truncation error', async () => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls += 1;
+      return page({ items: [{ id: calls }], next_cursor: `c${calls}`, has_more: true });
+    };
+    await expect(fetchPaginatedCollectionWithFallbacks({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl, pageSizes: [100, 50], maxPages: 1 })).rejects.toBeInstanceOf(PaginationTruncatedError);
+    expect(calls).toBe(1);
+  });
+
   it('has a long default timeout for slow API responses', () => {
     expect(DEFAULT_FETCH_TIMEOUT_MS).toBe(120000);
   });
@@ -55,7 +92,7 @@ describe('paginated API helper', () => {
     const fetchImpl = async (url) => {
       calls.push(url);
       const limit = Number(new URL(url).searchParams.get('limit'));
-      if (limit === 100) return { ok: false, status: 504 };
+      if (limit === 100) return { ok: false, status: 504, headers: { get: () => '0' } };
       const cursor = new URL(url).searchParams.get('cursor');
       return page(cursor ? { items: [{ id: 'blog-3' }], next_cursor: null, has_more: false } : { items: [{ id: 'blog-1' }, { id: 'blog-2' }], next_cursor: 'blog-page-2', has_more: true });
     };
