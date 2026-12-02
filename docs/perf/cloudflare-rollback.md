@@ -4,7 +4,7 @@
 details in that section are retained as rollback evidence. They do not describe the current
 production route.
 
-## CURRENT VERIFIED STATE (2026-12-03) — READ THIS FIRST
+## CURRENT VERIFIED STATE (2026-12-03 IST / 2026-12-02 UTC) — READ THIS FIRST
 
 - `360ghar.com` is attached to the Cloudflare Worker `360ghar-web-ui` through a custom
   domain. The active version can change after every automatic main-branch deployment.
@@ -14,7 +14,8 @@ production route.
   npx wrangler deployments status --name 360ghar-web-ui --json
   ```
 
-  The 2026-12-03 audit observed deployment `1e664585-48b7-4d48-a375-5afabcc356f6` with
+  The audit completed at `2026-12-02T20:04:24Z` (2026-12-03 IST) and observed deployment
+  `1e664585-48b7-4d48-a375-5afabcc356f6` with
   version `3846322a-1ee2-4779-b432-39478851a6c1` at 100%. This is an audit snapshot only.
   Workers Builds can create a new active version after a main-branch merge, including a
   documentation-only merge, so always use the command above immediately before rollback.
