@@ -86,11 +86,13 @@ const locale = Astro.locals.locale;
   .crumbs a,
   .crumbs-text,
   .crumbs li[aria-current] span {
-    display: block;
+    display: inline-flex;
+    align-items: center;
     min-width: 0;
+    min-height: 44px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    line-height: 44px;
+    line-height: 1.2;
   }
 </style>
