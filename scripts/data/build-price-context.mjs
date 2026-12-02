@@ -19,7 +19,7 @@
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fetchPaginatedCollectionCached } from './lib/paginatedApi.mjs';
+import { fetchPaginatedCollectionCached, PaginationTruncatedError } from './lib/paginatedApi.mjs';
 import { outDir, parseArgs, readJson, srcData, writeJson } from './lib/cli.mjs';
 import { checkPriceContext } from './lib/schema.mjs';
 
@@ -92,7 +92,7 @@ export function rangesFromListings(items, intent, minSamples = 4) {
 }
 
 /** Curated values fill gaps; API ranges replace them; "default" and "pg" stay curated. */
-export function mergePriceContext(overrides, listingsByCityIntent, minSamples = 4) {
+export function mergePriceContext(overrides, listingsByCityIntent, minSamples = 4, truncatedCells = new Set()) {
   const generated = {};
   const report = { cells: {}, changed: [] };
   for (const city of Object.keys(CITIES)) {
@@ -107,11 +107,31 @@ export function mergePriceContext(overrides, listingsByCityIntent, minSamples = 
         merged[type] = range;
       }
       generated[city][intent] = merged;
-      report.cells[`${city}/${intent}`] = { listings: items?.length ?? null, samples };
+      const key = `${city}/${intent}`;
+      report.cells[key] = { listings: items?.length ?? null, samples, ...(truncatedCells.has(key) ? { truncated: true } : {}) };
     }
     if (overrides[city]?.pg) generated[city].pg = overrides[city].pg;
   }
   return { generated, report };
+}
+
+export async function fetchLiveListings({ baseUrl, maxPages, fetchCollection = fetchPaginatedCollectionCached, log = console.log }) {
+  const listings = {};
+  const truncatedCells = new Set();
+  for (const [city, name] of Object.entries(CITIES)) {
+    for (const intent of INTENTS) {
+      const key = `${city}/${intent}`;
+      try {
+        listings[key] = await fetchCollection({ baseUrl, path: '/properties', query: { city: name, purpose: intent }, maxPages });
+      } catch (error) {
+        if (!(error instanceof PaginationTruncatedError)) throw error;
+        listings[key] = error.items;
+        truncatedCells.add(key);
+      }
+      log(`${key}: ${listings[key].length} listings${truncatedCells.has(key) ? ' (truncated)' : ''}`);
+    }
+  }
+  return { listings, truncatedCells };
 }
 
 async function main() {
@@ -122,22 +142,18 @@ async function main() {
   const baseUrl = `${String(args['api-base'] || process.env.API_ORIGIN || process.env.VITE_API_SERVER || 'https://api.360ghar.com').replace(/\/$/, '')}/api/v1`;
 
   let listings = null;
+  let truncatedCells = new Set();
   if (args.fixture) {
     const fx = readJson(path.resolve(String(args.fixture)));
     listings = {};
     for (const city of Object.keys(CITIES)) for (const intent of INTENTS) listings[`${city}/${intent}`] = fx.filter((p) => p.purpose === intent && String(p.city ?? '').toLowerCase().includes(city === 'gurgaon' ? 'gur' : city.slice(0, 4)));
   } else if (args.live) {
-    listings = {};
-    for (const [city, name] of Object.entries(CITIES)) {
-      for (const intent of INTENTS) {
-        // Sequential: 10 small GET calls at most `maxPages` pages each.
-        listings[`${city}/${intent}`] = await fetchPaginatedCollectionCached({ baseUrl, path: '/properties', query: { city: name, purpose: intent }, maxPages });
-        console.log(`${city}/${intent}: ${listings[`${city}/${intent}`].length} listings`);
-      }
-    }
+    const live = await fetchLiveListings({ baseUrl, maxPages });
+    listings = live.listings;
+    truncatedCells = live.truncatedCells;
   }
 
-  const { generated, report } = mergePriceContext(overrides, listings, minSamples);
+  const { generated, report } = mergePriceContext(overrides, listings, minSamples, truncatedCells);
   const problems = checkPriceContext(generated);
   const out = outDir(args);
   writeJson(path.join(out, 'priceContext-generated.json'), generated);

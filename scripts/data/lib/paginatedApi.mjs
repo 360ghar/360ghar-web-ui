@@ -10,6 +10,7 @@ import nodePath from 'node:path';
 
 export const API_PAGE_LIMIT = 100;
 export const DEFAULT_FETCH_TIMEOUT_MS = 120000;
+export const PAGINATED_COLLECTION_CACHE_VERSION = 'v2';
 
 /** Hard cap on pages per collection, in case the API keeps returning a cursor. */
 const MAX_CURSOR_PAGES = 10000;
@@ -132,10 +133,11 @@ export async function fetchPaginatedCollection({
     const items = extractItems(data);
     all.push(...items);
     const next = extractNextCursor(data);
-    if (!extractHasMore(data) || !next || items.length === 0) {
+    if (!extractHasMore(data) || items.length === 0) {
       complete = true;
       break;
     }
+    if (!next) break;
     cursor = next;
   }
   if (!complete) throw new PaginationTruncatedError(all, pageCap);
@@ -158,7 +160,7 @@ export async function fetchPaginatedCollectionWithFallbacks({ pageSizes = [API_P
 
 /** `fetchPaginatedCollection` behind the 12 h disk cache. */
 export async function fetchPaginatedCollectionCached(options) {
-  const key = cacheKey(normalizeBaseUrl(options.baseUrl), options.path, JSON.stringify(options.query ?? {}), options.maxPages ?? '');
+  const key = cacheKey(PAGINATED_COLLECTION_CACHE_VERSION, normalizeBaseUrl(options.baseUrl), options.path, JSON.stringify(options.query ?? {}), options.maxPages ?? '');
   const hit = await readCache(key);
   if (hit) return hit;
   const items = await fetchPaginatedCollection(options);
