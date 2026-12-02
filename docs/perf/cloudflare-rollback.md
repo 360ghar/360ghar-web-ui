@@ -1,14 +1,40 @@
 # Cloudflare cutover rollback runbook (360ghar.com)
 
-**Written 2026-11-02, BEFORE any DNS/DOMAIN change (VAL-CUT-002).**
-Verified at write time: the zone has **zero** Worker custom domains and **zero** zone routes
-(`GET /accounts/{acct}/workers/domains` → `[]`; `GET /zones/{zone}/workers/routes` → `[]`).
-Production `360ghar.com` is served by **Netlify** through the Cloudflare proxy. Nothing in
-this repo changes production traffic until the user explicitly says go at cutover.
+**Historical pre-cutover snapshot: 2026-11-02 (VAL-CUT-002).** The DNS and Netlify
+details in that section are retained as rollback evidence. They do not describe the current
+production route.
+
+## CURRENT VERIFIED STATE (2026-12-02) — READ THIS FIRST
+
+- `360ghar.com` is attached to the Cloudflare Worker `360ghar-web-ui` through a custom
+  domain. The active deployment is version `7e43e9ec-bdbc-4861-a4d4-7f3e94f81d12` at 100%.
+- Verify the active version before using this snapshot as a rollback target:
+
+  ```bash
+  npx wrangler deployments status --name 360ghar-web-ui --json
+  ```
+
+  The 2026-12-02 check returned deployment `63d4b2f3-cefe-482c-a985-abaa9220d23c` with
+  version `7e43e9ec-bdbc-4861-a4d4-7f3e94f81d12` at 100%.
+- Worker versions are available for an immediate version rollback. The `workers.dev` URL is
+  still enabled and points to the same production Worker.
+- Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
+  redaction is currently **off** in the deployed version. The `wrangler.jsonc` change in this
+  PR enables `redact_query_string` for the next deployment.
+- Zone `always_use_https` is **on** as of 2026-12-02. The following checks returned HTTP 301
+  redirects to HTTPS for the public hosts:
+
+  ```bash
+  curl -sSI http://360ghar.com/
+  curl -sSI http://tours.360ghar.com/
+  curl -sSI http://flatmates.360ghar.com/
+  ```
+- The Cloudflare Builds API can list this Worker's build history and logs. The repository
+  connection and settings are the source of truth for future build checks.
 
 ---
 
-## POST-CUTOVER STATUS (2026-11-03, production-cutover) — READ THIS FIRST
+## POST-CUTOVER STATUS (2026-11-03, production-cutover)
 
 **The cutover was EXECUTED and production now serves from the Worker.** Timeline (UTC;
 the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z on
@@ -47,9 +73,16 @@ the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z
    secondary production/diagnostic URL (recommended option) — it is the same Worker as
    `360ghar.com`, so every deploy or rollback changes it too; it is not pre-production.
    Disabling it later is a one-click user action in Worker → Settings → Domains & Routes.
-4. Workers Builds connection could not be confirmed via API (the token lacks the Builds
-   scope — `10000 Authentication error` on `/builds/*`). Until it is connected in the
-   dashboard, deploys ship via `npx wrangler deploy` with the env token.
+4. Workers Builds settings are controlled in the Cloudflare dashboard and are not encoded in
+   `wrangler.jsonc`. Check Worker → Settings → Builds for the production branch, root
+   directory, build command, deploy command, watch paths, and build variables. The current
+   `360ghar-web-ui` setup uses `main`, `/`, `pnpm run build`, `npx wrangler deploy`, and `*`.
+   Before trusting build provenance, run `npx wrangler deployments status --name
+   360ghar-web-ui --json`, keep every active `version_id` and percentage, then query the
+   Builds API by those version IDs. Use a build log's commit only when it matches an active
+   version. If no matching build log exists because the version was deployed with Wrangler
+   outside Workers Builds or the log aged out, treat the deployed commit as unverified and
+   use the version ID for rollback.
 5. **Warm the edge cache after every deploy or rollback.** The Workers cache is
    partitioned by version, so the first request for each page renders cold (2-3 s TTFB:
    the backend API calls). One request fills the upper tier for every data center:
@@ -64,7 +97,7 @@ the 2026-11-03 heading date is IST local — the events below ran 22:38–23:58Z
 ---
 
 
-## READ FIRST: the rollback artifact is Netlify's LAST GOOD deploy
+## Historical Netlify rollback artifact
 
 > **Superseded in one respect (2026-11-03):** this section predicted "a failed Netlify
 > build does not unpublish the current deploy". That did not hold: the published state

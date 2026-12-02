@@ -18,6 +18,10 @@
   // Edge cache in front of the Worker: honors s-maxage + stale-while-revalidate
   // (RFC 9111) on SSR HTML, cache hits skip the Worker entirely.
   "cache": { "enabled": true },
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true,
+    // Keep user query parameters out of persisted Worker logs and traces.
+    "redact_query_string": true
+  },
   "upload_source_maps": true
 }
