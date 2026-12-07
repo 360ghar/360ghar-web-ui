@@ -41,16 +41,14 @@ describe('siteBlocks', () => {
   it('links the person and the app to the organization by @id', () => {
     expect(blocks[3]).toMatchObject({ name: 'Saksham Mittal', jobTitle: 'Founder & CEO', worksFor: { '@id': 'https://360ghar.com/#organization' } });
     expect(blocks[3]).not.toHaveProperty('image');
-    expect(blocks[4]).toMatchObject({ downloadUrl: PLAY_STORE_URL, operatingSystem: 'Android' });
+    expect(blocks[4]).toMatchObject({ publisher: { '@id': 'https://360ghar.com/#organization' } });
   });
 
   it('lists only live store URLs for each app', () => {
     const [ghar, flat] = [blocks[4]!, flatmatesApplicationBlock()];
-    // 360Ghar is not on the App Store yet: Play only, Android only.
-    expect(APPS.ghar360.ios).toBeNull();
-    expect(ghar).toMatchObject({ operatingSystem: 'Android', downloadUrl: APPS.ghar360.play });
+    const gharStores = [APPS.ghar360.play, APPS.ghar360.ios];
+    expect(ghar).toMatchObject({ operatingSystem: 'Android, iOS', downloadUrl: gharStores, installUrl: gharStores });
     expect(ghar).not.toHaveProperty('offers');
-    expect(JSON.stringify(ghar)).not.toContain('apps.apple.com');
     expect(flat).toMatchObject({ operatingSystem: 'Android, iOS', downloadUrl: [APPS.flatmates.play, APPS.flatmates.ios], applicationCategory: 'LifestyleApplication' });
     expect(flat).not.toHaveProperty('offers');
     expect(validateBlocks([withContext(flat)], 'flatmates').errors).toEqual([]);

@@ -5,13 +5,10 @@ import { APPS, PLAY_STORE } from './apps';
 describe('APPS', () => {
   it('has https store URLs with the ids the apps ship with', () => {
     expect(APPS.ghar360.play).toBe('https://play.google.com/store/apps/details?id=com.the360ghar.ghar360');
+    expect(APPS.ghar360.ios).toBe('https://apps.apple.com/in/app/360-ghar/id6794866216');
     expect(APPS.flatmates.play).toBe('https://play.google.com/store/apps/details?id=com.the360ghar.flatmates360');
     expect(APPS.flatmates.ios).toBe(`https://apps.apple.com/in/app/360-flatmates/id${APPS.flatmates.itunesId}`);
     expect(PLAY_STORE).toBe(APPS.ghar360.play);
-  });
-
-  it('keeps the 360Ghar iPhone link empty until the app is live', () => {
-    expect(APPS.ghar360.ios).toBeNull();
   });
 });
 
