@@ -107,14 +107,17 @@ test.describe('sitemaps', () => {
 test.describe('site-wide JSON-LD', () => {
   test('the home page carries Organization, WebSite, LocalBusiness, Person and MobileApplication, all valid JSON', async ({ request }) => {
     const html = await (await request.get('/')).text();
-    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]!.replace(/\\u003c/g, '<')) as { '@type': string | string[]; '@context'?: string });
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]!.replace(/\\u003c/g, '<')) as { '@type': string | string[]; '@context'?: string; downloadUrl?: unknown });
     const types = blocks.flatMap((b) => (Array.isArray(b['@type']) ? b['@type'] : [b['@type']]));
     for (const t of ['Organization', 'WebSite', 'LocalBusiness', 'Person', 'MobileApplication']) expect(types, t).toContain(t);
     expect(types).not.toContain('KnowledgePanel');
     expect(types, 'Speakable stands only inside WebPage').not.toContain('SpeakableSpecification');
     for (const b of blocks) expect(b['@context']).toBe('https://schema.org');
-    const app = blocks.find((b) => b['@type'] === 'MobileApplication') as unknown as { downloadUrl: string };
-    expect(app.downloadUrl).toMatch(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=/);
+    const app = blocks.find((b) => b['@type'] === 'MobileApplication');
+    expect(app?.downloadUrl).toEqual([
+      'https://play.google.com/store/apps/details?id=com.the360ghar.ghar360',
+      'https://apps.apple.com/in/app/360-ghar/id6794866216',
+    ]);
   });
 });
 
