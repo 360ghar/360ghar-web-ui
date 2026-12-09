@@ -10,7 +10,7 @@ import nodePath from 'node:path';
 
 export const API_PAGE_LIMIT = 100;
 export const DEFAULT_FETCH_TIMEOUT_MS = 120000;
-export const PAGINATED_COLLECTION_CACHE_VERSION = 'v2';
+export const PAGINATED_COLLECTION_CACHE_VERSION = 'v3';
 
 /** Hard cap on pages per collection, in case the API keeps returning a cursor. */
 const MAX_CURSOR_PAGES = 10000;
@@ -92,6 +92,8 @@ async function fetchSinglePage({ url, timeoutMs, fetchImpl }) {
       response = await fetchImpl(url, { method: 'GET', headers: { 'user-agent': '360ghar-data-scripts/1.0' }, signal: AbortSignal.timeout(timeoutMs) });
       lastError = null;
       if (response.ok) break;
+      // Failed bodies are not consumed; release them before retrying or throwing.
+      void response.body?.cancel().catch(() => {});
       if (!RETRYABLE_STATUS.has(response.status) || attempt === MAX_HTTP_ATTEMPTS) break;
       const waitMs = retryAfterMs(response);
       if (waitMs !== null && waitMs > MAX_RETRY_WAIT_MS) break;
@@ -107,9 +109,9 @@ async function fetchSinglePage({ url, timeoutMs, fetchImpl }) {
 }
 
 /**
- * Walks a cursor-paginated collection. Stops when the API says `has_more` is
- * false, when there is no cursor, or when a page is empty. A page cap raises
- * `PaginationTruncatedError` so callers cannot mistake partial data for a full collection.
+ * Walks a cursor-paginated collection until the API reports no next page.
+ * Empty pages can carry continuation cursors. Missing or repeated cursors and
+ * the page cap raise PaginationTruncatedError rather than returning partial data.
  */
 export async function fetchPaginatedCollection({
   baseUrl,
@@ -127,21 +129,19 @@ export async function fetchPaginatedCollection({
   const size = Math.min(pageSize, API_PAGE_LIMIT);
   let cursor = null;
   const pageCap = Math.min(maxPages, MAX_CURSOR_PAGES);
-  let complete = false;
+  const seenCursors = new Set();
   for (let page = 0; page < pageCap; page++) {
     const data = await fetchSinglePage({ url: buildApiCursorUrl(baseUrl, path, cursor, size, query), timeoutMs, fetchImpl });
     const items = extractItems(data);
     all.push(...items);
-    const next = extractNextCursor(data);
-    if (!extractHasMore(data) || items.length === 0) {
-      complete = true;
-      break;
-    }
-    if (!next) break;
+    if (!extractHasMore(data)) return all;
+    const value = extractNextCursor(data);
+    const next = typeof value === 'string' ? value : Number.isFinite(value) ? String(value) : '';
+    if (!next.trim() || seenCursors.has(next)) break;
+    seenCursors.add(next);
     cursor = next;
   }
-  if (!complete) throw new PaginationTruncatedError(all, pageCap);
-  return all;
+  throw new PaginationTruncatedError(all, pageCap);
 }
 
 /** Like `fetchPaginatedCollection`, but tries each page size in turn if a walk fails (timeouts). */

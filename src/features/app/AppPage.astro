@@ -22,7 +22,9 @@ const gharIos = Boolean(APPS.ghar360.ios);
 const H = byLocale(locale, {
   en: {
     title: 'Get the 360Ghar and 360 Flatmates apps',
-    description: '360Ghar on Google Play, and 360 Flatmates on Google Play and the App Store. Search verified homes, book visits and find flatmates.',
+    description: gharIos
+      ? 'Get 360Ghar and 360 Flatmates on Google Play and the App Store. Search verified homes, book visits and find flatmates.'
+      : '360Ghar on Google Play, and 360 Flatmates on Google Play and the App Store. Search verified homes, book visits and find flatmates.',
     name: 'Apps',
     h1: 'Get the 360 apps',
     lead: 'Two apps: one to find a home, one to find a flatmate.',
@@ -35,7 +37,9 @@ const H = byLocale(locale, {
   },
   hi: {
     title: '360Ghar और 360 Flatmates ऐप पाएँ',
-    description: 'Google Play पर 360Ghar, और Google Play व App Store पर 360 Flatmates। वेरिफाइड घर खोजें, विज़िट बुक करें और फ़्लैटमेट ढूँढें।',
+    description: gharIos
+      ? '360Ghar और 360 Flatmates दोनों Google Play और App Store पर उपलब्ध हैं। वेरिफाइड घर खोजें, विज़िट बुक करें और फ़्लैटमेट ढूँढें।'
+      : 'Google Play पर 360Ghar, और Google Play व App Store पर 360 Flatmates। वेरिफाइड घर खोजें, विज़िट बुक करें और फ़्लैटमेट ढूँढें।',
     name: 'ऐप',
     h1: '360 ऐप पाएँ',
     lead: 'दो ऐप: एक घर खोजने के लिए, एक फ़्लैटमेट खोजने के लिए।',

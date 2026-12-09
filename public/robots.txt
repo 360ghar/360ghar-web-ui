@@ -1,89 +1,37 @@
-User-agent: OAI-SearchBot
-Allow: /
-Crawl-delay: 10
-
-User-agent: GPTBot
-Allow: /
-Crawl-delay: 10
-
-User-agent: ChatGPT-User
-Allow: /
-Crawl-delay: 10
-
-User-agent: ClaudeBot
-Allow: /
-Crawl-delay: 10
-
-User-agent: Claude-SearchBot
-Allow: /
-Crawl-delay: 10
-
-User-agent: Claude-User
-Allow: /
-Crawl-delay: 10
-
 User-agent: Googlebot
-Allow: /
-
 User-agent: Google-Extended
-Allow: /
-
 User-agent: GoogleOther
 Allow: /
+Allow: /.well-known/
+Allow: /openapi.json
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /data/llm-feed.json
+Disallow: /admin/
+Disallow: /api/
+Disallow: /checkout/
+Disallow: /cart/
+Disallow: /styleguide
 
+User-agent: OAI-SearchBot
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: Bingbot
-Allow: /
-Crawl-delay: 10
-
 User-agent: Applebot
-Allow: /
-Crawl-delay: 10
-
 User-agent: PerplexityBot
-Allow: /
-Crawl-delay: 10
-
 User-agent: Perplexity-User
-Allow: /
-Crawl-delay: 10
-
 User-agent: CCBot
-Allow: /
-Crawl-delay: 10
-
 User-agent: Bytespider
-Allow: /
-Crawl-delay: 10
-
 User-agent: PetalBot
-Allow: /
-Crawl-delay: 10
-
 User-agent: Applebot-Extended
-Allow: /
-Crawl-delay: 10
-
 User-agent: Meta-ExternalAgent
-Allow: /
-Crawl-delay: 10
-
 User-agent: Amazonbot
-Allow: /
-Crawl-delay: 10
-
 User-agent: CohereBot
-Allow: /
-Crawl-delay: 10
-
 User-agent: YouBot
-Allow: /
-Crawl-delay: 10
-
 User-agent: KagiBot
-Allow: /
-Crawl-delay: 10
-
-# Default for any other crawler not listed above
 User-agent: *
 Allow: /
 Allow: /.well-known/

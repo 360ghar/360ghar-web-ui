@@ -43,10 +43,35 @@ describe('paginated API helper', () => {
     });
   });
 
-  it('stops on an empty page', async () => {
-    let n = 0;
-    const fetchImpl = async () => page(++n === 1 ? { items: [{ id: 1 }], next_cursor: 'c', has_more: true } : { items: [], next_cursor: 'd', has_more: true });
-    expect(await fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).toHaveLength(1);
+  it('follows a continuation cursor through an empty page', async () => {
+    const responses = new Map([
+      [null, { items: [{ id: 1 }], next_cursor: 'c', has_more: true }],
+      ['c', { results: [], nextCursor: 'd', hasMore: true }],
+      ['d', { properties: [{ id: 2 }], has_more: false }],
+    ]);
+    const fetchImpl = vi.fn(async (url) => page(responses.get(new URL(url).searchParams.get('cursor'))));
+    await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).resolves.toEqual([{ id: 1 }, { id: 2 }]);
+    expect(fetchImpl.mock.calls.map(([url]) => new URL(url).searchParams.get('cursor'))).toEqual([null, 'c', 'd']);
+  });
+
+  it('returns normally for a terminal empty page', async () => {
+    const fetchImpl = vi.fn(async () => page({ items: [], has_more: false }));
+    await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).resolves.toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([null, '', '   ', {}])('rejects malformed continuation cursor %j on an empty page', async (next_cursor) => {
+    const fetchImpl = vi.fn(async () => page({ items: [], has_more: true, next_cursor }));
+    const error = await fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl }).catch((caught) => caught);
+    expect(error).toBeInstanceOf(PaginationTruncatedError);
+    expect(error.items).toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a repeated cursor rather than fetching it again', async () => {
+    const fetchImpl = vi.fn(async () => page({ items: [], has_more: true, next_cursor: 'c' }));
+    await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).rejects.toBeInstanceOf(PaginationTruncatedError);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it('raises a truncation error when a page claims more data without a cursor', async () => {
@@ -62,6 +87,19 @@ describe('paginated API helper', () => {
   it('throws on a non-2xx answer', async () => {
     const fetchImpl = async () => ({ ok: false, status: 500 });
     await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).rejects.toThrow('HTTP 500');
+  });
+
+  it('releases error streams before retrying or throwing', async () => {
+    const cancel = vi.fn();
+    const response = (status) => new Response(new ReadableStream({ cancel }), { status, headers: { 'Retry-After': '0' } });
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(response(503))
+      .mockImplementationOnce(async () => {
+        expect(cancel).toHaveBeenCalledTimes(1);
+        return response(500);
+      });
+    await expect(fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl })).rejects.toThrow('HTTP 500');
+    expect(cancel).toHaveBeenCalledTimes(2);
   });
 
   it('waits for a numeric Retry-After before retrying a rate-limited page', async () => {
@@ -136,7 +174,10 @@ describe('paginated API helper', () => {
     const query = { city: 'Gurgaon', purpose: 'buy' };
     const maxPages = 3;
     const oldKey = cacheKey(baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`, pathName, JSON.stringify(query), maxPages);
-    await writeFile(path.join(cache, `${oldKey}.json`), JSON.stringify([{ id: 'legacy-partial' }]));
+    const previousKey = cacheKey('v2', `${baseUrl}/`, pathName, JSON.stringify(query), maxPages);
+    for (const key of [oldKey, previousKey]) {
+      await writeFile(path.join(cache, `${key}.json`), JSON.stringify([{ id: 'legacy-partial' }]));
+    }
     let calls = 0;
     try {
       const items = await fetchPaginatedCollectionCached({
@@ -149,7 +190,7 @@ describe('paginated API helper', () => {
           return page({ items: [{ id: 'fresh' }], next_cursor: null, has_more: false });
         },
       });
-      expect(PAGINATED_COLLECTION_CACHE_VERSION).toBe('v2');
+      expect(PAGINATED_COLLECTION_CACHE_VERSION).toBe('v3');
       expect(calls).toBe(1);
       expect(items).toEqual([{ id: 'fresh' }]);
       expect(JSON.parse(await readFile(path.join(cache, `${cacheKey(PAGINATED_COLLECTION_CACHE_VERSION, `${baseUrl}/`, pathName, JSON.stringify(query), maxPages)}.json`), 'utf8'))).toEqual([{ id: 'fresh' }]);
