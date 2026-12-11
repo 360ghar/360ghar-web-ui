@@ -3,7 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseRange } from '@/features/data-hub/charts';
 import { buildFromRaw, buildLocalitiesIndex } from '../data/build-localities.mjs';
-import { formatRange, mergePriceContext, rangesFromListings, robustRange } from '../data/build-price-context.mjs';
+import { fetchLiveListings, formatRange, mergePriceContext, rangesFromListings, robustRange } from '../data/build-price-context.mjs';
+import { PaginationTruncatedError } from '../data/lib/paginatedApi.mjs';
 import { describeDiff, diffRows } from '../data/lib/diff.mjs';
 import { ingest, seedRows } from '../data/ingest-entities.mjs';
 import { checkLocalities, checkLocalitiesIndex, checkPriceContext } from '../data/lib/schema.mjs';
@@ -120,5 +121,26 @@ describe('price context builder', () => {
     expect(merged.generated.gurgaon.pg).toEqual(overrides.gurgaon.pg);
     expect(checkPriceContext(merged.generated, parseRange)).toEqual([]);
     expect(merged.report.changed).toHaveLength(1);
+  });
+
+  it('keeps a truncated live sample and continues with the remaining cells', async () => {
+    let calls = 0;
+    const live = await fetchLiveListings({
+      baseUrl: 'https://api.360ghar.com/api/v1',
+      maxPages: 3,
+      log: () => {},
+      fetchCollection: async ({ query }) => {
+        calls += 1;
+        if (query.city === 'Gurgaon' && query.purpose === 'buy') throw new PaginationTruncatedError([{ id: 'sample' }], 3);
+        return [{ id: calls }];
+      },
+    });
+    expect(calls).toBe(10);
+    expect(live.listings['gurgaon/buy']).toEqual([{ id: 'sample' }]);
+    expect(live.truncatedCells).toEqual(new Set(['gurgaon/buy']));
+    const report = mergePriceContext(read('priceContext.json'), live.listings, 4, live.truncatedCells).report;
+    expect(report.cells['gurgaon/buy']).toMatchObject({ listings: 1, truncated: true });
+    expect(report.cells['delhi/buy']).toMatchObject({ listings: 1 });
+    expect(report.cells['delhi/buy'].truncated).toBeUndefined();
   });
 });
