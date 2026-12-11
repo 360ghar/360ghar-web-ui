@@ -28,8 +28,6 @@ production route.
   ```
 - Worker versions are available for an immediate version rollback. The `workers.dev` URL is
   still enabled and points to the same production Worker.
-- The current verified `tours.360ghar.com` deployment is `ed986693-18f9-4248-b090-4bc5c78d4ca9`
-  with version `f11cda89-79ef-469a-9d76-655da0f7542e`.
 - Worker logs are persisted with 100% head sampling. Traces are disabled. Query-string
   redaction is **on** in the deployed version through `observability.redact_query_string`.
 - Zone `always_use_https` is **on** as of 2026-12-02. The following checks returned HTTP 301
