@@ -145,6 +145,27 @@ describe('paginated API helper', () => {
     }
   });
 
+  it('uses exponential backoff when Retry-After is negative', async () => {
+    vi.useFakeTimers();
+    let attempts = 0;
+    const fetchImpl = async () => {
+      attempts += 1;
+      return attempts === 1
+        ? { ok: false, status: 429, headers: { get: () => '-1' } }
+        : page({ items: [{ id: 1 }], next_cursor: null, has_more: false });
+    };
+    try {
+      const result = fetchPaginatedCollection({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(attempts).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(result).resolves.toEqual([{ id: 1 }]);
+      expect(attempts).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not retry when Retry-After exceeds the bounded wait', async () => {
     let attempts = 0;
     const fetchImpl = async () => {

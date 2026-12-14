@@ -77,7 +77,7 @@ function retryAfterMs(response) {
   const value = response?.headers?.get?.('retry-after') ?? response?.headers?.['retry-after'];
   if (value === undefined || value === null || value === '') return null;
   const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  if (Number.isFinite(seconds)) return seconds >= 0 ? seconds * 1000 : null;
   const date = Date.parse(String(value));
   return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
 }
