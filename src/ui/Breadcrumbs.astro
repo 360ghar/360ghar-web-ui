@@ -16,8 +16,8 @@ const locale = Astro.locals.locale;
             <span>{it.name}</span>
           </li>
         ) : it.path ? (
-          <li>
-            <a href={localizePath(it.path, locale)}>{it.name}</a>
+          <li class="crumbs-link">
+            <a href={localizePath(it.path, locale)}><span>{it.name}</span></a>
           </li>
         ) : (
           <li>
@@ -83,7 +83,24 @@ const locale = Astro.locals.locale;
     color: var(--color-ink-400);
   }
 
-  .crumbs a,
+  .crumbs li.crumbs-link {
+    min-width: 44px;
+  }
+
+  .crumbs li.crumbs-link:not(:first-child) {
+    /* Reserve room for the slash and its margin as well as the link. */
+    min-width: calc(44px + 0.5rem + 1ch);
+  }
+
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    line-height: 1.2;
+  }
+
+  .crumbs a > span,
   .crumbs-text,
   .crumbs li[aria-current] span {
     display: block;
@@ -91,6 +108,6 @@ const locale = Astro.locals.locale;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    line-height: 44px;
+    line-height: 1.2;
   }
 </style>
