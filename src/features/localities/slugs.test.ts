@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { citySlug, isNoindexLocality, isThinLocality, localitySlug } from './slugs';
 
@@ -23,16 +23,46 @@ describe('slugs', () => {
 
 /**
  * Property pages must not load features/localities/data.ts: it reads the 3.9 MB localities.json, and on Cloudflare
- * Workers every cold start of a route that imports it parses that file inside the request's CPU time.
+ * Workers every cold start of a route that imports it parses that file inside the request's CPU time. This follows
+ * the runtime imports (`@/` and relative, not `import type`) from each property route to every module it reaches.
  */
 describe('property pages stay off the locality data', () => {
-  const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
-  const files = [...walk('src/features/property'), ...walk('src/pages/property'), 'src/features/localities/ListedPlaces.astro', 'src/features/localities/DirectoryList.astro', 'src/features/localities/LocalityIntentPage.astro'].filter(
-    (f) => /\.(ts|tsx|astro)$/.test(f) && !/\.test\./.test(f),
-  );
+  const EXT = ['', '.ts', '.tsx', '.astro', '.json', '/index.ts', '/index.tsx'];
+  const resolveFrom = (from: string, spec: string): string | null => {
+    const base = spec.startsWith('@/') ? join('src', spec.slice(2)) : spec.startsWith('.') ? join(dirname(from), spec) : null;
+    if (!base) return null;
+    for (const e of EXT) if (existsSync(base + e) && statSync(base + e).isFile()) return base + e;
+    return null;
+  };
+  const importsOf = (code: string) =>
+    [...code.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[\s;}])(?:import|export)\s+(type\s+)?(?:[\w*${}\s,]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)]
+      .filter((m) => !m[1])
+      .map((m) => m[2] ?? m[3]!);
+  const reach = (entry: string) => {
+    const seen = new Set<string>();
+    const stack = [entry];
+    while (stack.length) {
+      const f = stack.pop()!;
+      if (seen.has(f)) continue;
+      seen.add(f);
+      if (f.endsWith('.json')) continue;
+      for (const spec of importsOf(readFileSync(f, 'utf8'))) {
+        const r = resolveFrom(f, spec);
+        if (r) stack.push(r);
+      }
+    }
+    return seen;
+  };
+  const routes = readdirSync('src/pages/property', { recursive: true })
+    .map((n) => join('src/pages/property', String(n)))
+    .filter((f) => /\.(astro|ts)$/.test(f));
 
-  it('no property page module imports localities/data or localities.json', () => {
-    const offenders = files.filter((f) => /localities\/data['"]|from ['"]\.\/data['"]|localities\.json/.test(readFileSync(f, 'utf8')));
-    expect(offenders).toEqual([]);
+  it('finds the property routes', () => {
+    expect(routes).toContain(join('src/pages/property', '[id].astro'));
+  });
+
+  it.each(routes)('%s does not reach localities/data.ts or localities.json', (route) => {
+    const hits = [...reach(route)].filter((f) => f.endsWith(join('features', 'localities', 'data.ts')) || f.endsWith(join('data', 'localities.json')));
+    expect(hits).toEqual([]);
   });
 });

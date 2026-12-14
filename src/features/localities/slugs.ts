@@ -4,7 +4,7 @@
  * src/data/localities.json that `data.ts` reads. Every cold start of a Worker
  * route that imports `data.ts` parses that file inside the request's CPU time.
  */
-import { displayName, isGeneratedSeedName, isScrapedName as isScrapedNameOf } from './thin';
+import { displayName, isGeneratedSeedName, isScrapedName as isScrapedNameOf, isThinLocalityName } from './thin';
 
 export { displayName };
 
@@ -50,7 +50,7 @@ export const isGeneratedSeed = (l: Pick<Locality, 'name'>) => isGeneratedSeedNam
  * real twin, see src/data/locality-redirects.json) but carry noindex and are not listed or linked anywhere,
  * including the sitemap. Undo: make this return false.
  */
-export const isThinLocality = (l: Pick<Locality, 'name'>) => isScrapedName(l) || isGeneratedSeed(l);
+export const isThinLocality = (l: Pick<Locality, 'name'>) => isThinLocalityName(l.name);
 
 /** A locality page is noindex when the place is unknown or thin. Shared by the page and the intent page. */
 export const isNoindexLocality = (l: Pick<Locality, 'name'> | null | undefined) => !l || isThinLocality(l);
