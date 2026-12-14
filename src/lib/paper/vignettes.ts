@@ -10,28 +10,7 @@
 import { groundPts, layer, makeTools, type Layer, type Pt } from './shapes';
 import { FAR, LEAF, MAIN, MID, NEAR, SHEET } from './tones';
 
-export const VIGNETTE_THEMES = [
-  'home',
-  'tower',
-  'society',
-  'office',
-  'metro',
-  'document',
-  'calculator',
-  'map',
-  'key',
-  'camera',
-  'plot',
-  'villa',
-  'pg',
-  'shop',
-  'warehouse',
-  'hospital',
-  'mall',
-  'school',
-  'park',
-] as const;
-export type VignetteTheme = (typeof VIGNETTE_THEMES)[number];
+export type VignetteTheme = keyof typeof builders;
 /** The drawing used when a place has no theme of its own. */
 export const DEFAULT_THEME: VignetteTheme = 'society';
 
@@ -762,7 +741,7 @@ function park(seed: string): Layer[] {
   ];
 }
 
-const builders: Record<VignetteTheme, (seed: string) => Layer[]> = {
+const builders = {
   home,
   tower,
   society,
@@ -782,7 +761,9 @@ const builders: Record<VignetteTheme, (seed: string) => Layer[]> = {
   mall,
   school,
   park,
-};
+} satisfies Record<string, (seed: string) => Layer[]>;
+
+export const VIGNETTE_THEMES: readonly VignetteTheme[] = Object.keys(builders) as VignetteTheme[];
 
 const cache = new Map<string, Layer[]>();
 
