@@ -5,7 +5,7 @@
  */
 import { formatNum } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
-import { displayName, TYPE_LABEL } from './data';
+import { displayName, TYPE_LABEL } from './slugs';
 
 type Item = { name: string; href: string; type: string; city: string; live: number };
 type Props = { groups: Map<string, Item[]>; letters: string[]; locale: Locale };
