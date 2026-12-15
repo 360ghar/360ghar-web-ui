@@ -69,7 +69,7 @@ export type TourFrameTarget = {
   setAttribute(name: string, value: string): void;
 };
 /**
- * Writes tourFrameAttrs(url) to el: src, allow and referrerPolicy as properties, then title and allowFullscreen = true.
+ * Writes tourFrameAttrs(url) to el: the sandbox, allow, referrerPolicy, title and allowFullscreen = true, then src last (D16).
  * Calls el.setAttribute('sandbox', attrs.sandbox) only when attrs.sandbox is not null (no call for other hosts).
  * Call it before the frame goes into the document. It does not throw for '' or a URL that does not parse.
  */
@@ -185,7 +185,7 @@ NOT-RUN checks (cannot run in this environment):
 
 ## Progress
 
-- [ ] T1 Tour frame contract, `TourFrame` and headers module
+- [x] T1 Tour frame contract, `TourFrame` and headers module. Result: `tourFrame.ts`, `TourEmbed.tsx`, `src/lib/securityHeaders.ts` (middleware imports it, values unchanged); 78 new unit tests in `tourFrame.test.tsx` and `securityHeaders.test.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (884 files); `pnpm test` 172 files, 1235 passed, 1 skipped. No NOT-RUN items in T1.
 - [ ] T2 Gallery, virtual tour page and loaders use the contract
 - [ ] T3 Create link and store env module
 - [ ] T4 CTA components with English and Hindi copy
@@ -211,3 +211,9 @@ Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), a
 - **D13. Store URLs are checked by host.** `readToursStoreLinks` keeps only `https://apps.apple.com/...` and `https://play.google.com/...`, so a wrong env value hides the badge instead of linking somewhere else.
 - **D14. The component file is `TourEmbed.tsx`, not `TourFrame.tsx` (review fix).** The disk is case-insensitive (macOS). With `tourFrame.ts` and `TourFrame.tsx` in one folder, `import { TourFrame } from './TourFrame'` resolves to `tourFrame.ts`, because TypeScript tries `.ts` before `.tsx`. The reviewer reproduced this with the repo's tsc 5.9.3: TS2305, TS1261 and TS1149. So `pnpm typecheck` fails in T1 and T2. The component export stays `TourFrame`. `tourFrame.ts` keeps its name, because the scans, the Astro `<script>` import and `tourFrame.test.tsx` use it. Do not rename the file back. No other new file name in this plan differs from an existing name only in case.
 - **D15. The virtual tour page script calls `applyTourFrame` (review fix).** The `<script>` in `VirtualTourPage.astro` builds the iframe in the browser, so `renderToStaticMarkup` cannot test it, and the property e2e is NOT-RUN. The attribute logic (allow, referrer policy, title, full screen, and sandbox only for a tours embed) moves into the pure helper `applyTourFrame` in `tourFrame.ts`. T1 unit-tests it with a plain fake element. The script only creates the iframe, calls the helper and appends the iframe. A T2 source scan checks the call and checks that the page has no `sandbox` string of its own. The React component keeps `tourFrameAttrs` in JSX, because React sets the attributes itself.
+- **D16. `applyTourFrame` writes `src` last (T1).** It sets the sandbox (tours embeds only), `allow`, `referrerPolicy`, `title` and `allowFullscreen` first, and `src` last. The result is the same for a frame that is not in the document yet. If a later caller passes a frame that is already in the document, the load that `src` starts already has the sandbox and the permissions. The tests check the calls and the values, not the order.
+
+## Surprises
+
+- **T1.** `renderToStaticMarkup` keeps the React prop case for two iframe attributes: it writes `referrerPolicy="..."` and `allowFullScreen=""`, not lower case. HTML attribute names are not case-sensitive, so the markup is correct. The `TourFrame` tests match these two names without case.
+- **T1.** The site has no CSP, so the CSP and Permissions-Policy guards in `securityHeaders.test.ts` pass on the real headers without their block branches. The test file also runs the helpers on synthetic policies (for example `frame-src 'self'`, `gyroscope=(self)`), so that the guards can fail. The CSP helper follows CSP3 for scheme upgrade (`http://tours.360ghar.com` allows the https frame) and for path sources.

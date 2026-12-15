@@ -2,17 +2,8 @@ import { defineMiddleware } from 'astro:middleware';
 import { localeFromPath } from '@/lib/i18n/locale';
 import { redirectLocation } from '@/lib/redirects';
 import { PH_PROXY, proxyPostHog } from '@/lib/analytics/proxy';
-
-// Security headers every response carried on Netlify (the /* rule in
-// netlify.toml). Workers _headers applies only to static files, so Worker
-// (SSR) responses set them here; static files get the same values from
-// public/_headers.
-const SECURITY_HEADERS: Record<string, string> = {
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'SAMEORIGIN',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
-};
+// Security headers for Worker (SSR) responses. Static files get the same values from public/_headers.
+import { SECURITY_HEADERS } from '@/lib/securityHeaders';
 
 // AI-discovery links advertised on the homepage. Netlify set this Link header on
 // "/" (netlify.toml); _headers never touches Worker responses, so it is part of
