@@ -59,14 +59,31 @@ export type TourFrameAttrs = { src: string; allow: string; referrerPolicy: 'stri
 export function tourFrameAttrs(url: string): TourFrameAttrs;
 /** "Open in a new tab" target: https://tours.360ghar.com/view/{tourId} for a tours embed URL, else the URL unchanged. */
 export function tourOpenUrl(url: string): string;
+/** The iframe members that applyTourFrame writes. HTMLIFrameElement matches this type. Tests use a plain object (Vitest runs in node, no DOM). */
+export type TourFrameTarget = {
+  src: string;
+  title: string;
+  allow: string;
+  referrerPolicy: string;
+  allowFullscreen: boolean;
+  setAttribute(name: string, value: string): void;
+};
+/**
+ * Writes tourFrameAttrs(url) to el: src, allow and referrerPolicy as properties, then title and allowFullscreen = true.
+ * Calls el.setAttribute('sandbox', attrs.sandbox) only when attrs.sandbox is not null (no call for other hosts).
+ * Call it before the frame goes into the document. It does not throw for '' or a URL that does not parse.
+ */
+export function applyTourFrame(el: TourFrameTarget, url: string, title: string): void;
 ```
 
-`src/features/property/TourFrame.tsx` (T1):
+`src/features/property/TourEmbed.tsx` (T1). The file name is not `TourFrame.tsx` (D14). The export name is `TourFrame`:
 
 ```tsx
 /** The tour iframe: tourFrameAttrs(url) plus title, className and allowFullScreen. No sandbox attribute at all when attrs.sandbox is null. */
 export function TourFrame(props: { url: string; title: string; className?: string }): JSX.Element;
 ```
+
+Import it as `import { TourFrame } from './TourEmbed';` (in `Gallery.tsx`) and the pure contract as `from './tourFrame'`.
 
 `src/lib/securityHeaders.ts` (T1): `export const SECURITY_HEADERS: Record<string, string>`, moved from `src/middleware.ts` without a change of value. The CSP and Permissions-Policy checks are helpers inside the test file only (D3).
 
@@ -122,8 +139,8 @@ Tasks run in this order. Each task ends with its gates green and a commit of its
 
 | Task | Deliverable | Main files |
 |---|---|---|
-| T1 | Tour frame contract, `TourFrame` component, headers module; unit tests | `tourFrame.ts`, `TourFrame.tsx`, `tourFrame.test.tsx`, `src/lib/securityHeaders.ts`, `src/middleware.ts` |
-| T2 | Gallery, virtual tour page and loaders use the contract; scan tests; e2e spec (NOT-RUN) | `Gallery.tsx`, `VirtualTourPage.astro`, `load.ts`, `loadTour.ts`, `tests/e2e/property.spec.ts` |
+| T1 | Tour frame contract (with `applyTourFrame`), `TourFrame` component in `TourEmbed.tsx`, headers module; unit tests | `tourFrame.ts`, `TourEmbed.tsx`, `tourFrame.test.tsx`, `src/lib/securityHeaders.ts`, `src/middleware.ts` |
+| T2 | Gallery, virtual tour page and loaders use the contract; scan tests; e2e spec (NOT-RUN) | `Gallery.tsx`, `VirtualTourPage.astro`, `load.ts`, `loadTour.ts`, `tourFrame.test.tsx`, `tests/e2e/property.spec.ts` |
 | T3 | Create link and store env module | `src/features/tours-app/links.ts`, `src/env.d.ts`, `.env.example` |
 | T4 | CTA components with English and Hindi copy | `src/features/tours-app/copy.ts`, `src/features/tours-app/CreateTour.tsx` |
 | T5 | CTA in the owner flows; e2e edits | `Account.tsx`, `PostProperty.tsx`, `tests/e2e/account.spec.ts`, `tests/e2e/post-property.spec.ts` |
@@ -136,7 +153,7 @@ End of lane (T6): `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Stop
 
 New unit tests:
 
-- `src/features/property/tourFrame.test.tsx`: T1 adds the pure-function cases and `TourFrame` markup (tours URL: `src`, `allow`, `referrerpolicy`, `sandbox`; Kuula URL: no `sandbox` attribute at all). T2 adds source scans: `Gallery.tsx` uses `TourFrame` and `tourOpenUrl`; `VirtualTourPage.astro` imports `tourFrameAttrs` and `tourOpenUrl`; `load.ts` and `loadTour.ts` call `withSafeTour`; the literal `xr-spatial-tracking` is in no file under `src/` except `tourFrame.ts` and tests.
+- `src/features/property/tourFrame.test.tsx`: T1 adds the pure-function cases, `applyTourFrame` with a fake element, and `TourFrame` markup (tours URL: `src`, `allow`, `referrerpolicy`, `sandbox`; Kuula URL: no `sandbox` attribute at all). The `applyTourFrame` cases: a tours URL makes exactly one `setAttribute('sandbox', TOURS_EMBED_SANDBOX)` call and sets `src`, `allow`, `referrerPolicy`, `title` and `allowFullscreen`; a Kuula URL makes no `sandbox` call and gets the same `allow` and referrer policy; `''` does not throw and makes no `sandbox` call. T2 adds source scans: `Gallery.tsx` imports `TourFrame` from `./TourEmbed` and uses `<TourFrame` and `tourOpenUrl`; `VirtualTourPage.astro` imports `applyTourFrame` and `tourOpenUrl`, calls `applyTourFrame(`, and does not contain the string `sandbox`; `load.ts` and `loadTour.ts` call `withSafeTour(`; the literal `xr-spatial-tracking` is in no file under `src/` except `tourFrame.ts` and tests.
 - `src/lib/securityHeaders.test.ts`: no CSP blocks `https://tours.360ghar.com` frames (no CSP key, or its `frame-src`, else `child-src`, else `default-src` allows the origin); Permissions-Policy does not deny the four features; `SECURITY_HEADERS`, the `/*` block of `public/_headers` and the `/*` block of `netlify.toml` have the same values.
 - `src/features/tours-app/links.test.ts`: `createTourUrl`, `readToursStoreLinks`.
 - `src/features/tours-app/CreateTour.test.tsx`: `renderToStaticMarkup` for English and Hindi, store links set and unset.
@@ -192,3 +209,5 @@ Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), a
 - **D11. No custom analytics event.** PostHog autocapture already records link clicks with their `href`. A `track()` call just before a same-tab navigation is often lost, and the `AcctState` `secondary` link cannot carry a handler.
 - **D12. No feature flag; release order instead.** The backend lane adds the tours entry to the deep-link registry in this phase. The site deploys by hand from `main` (`AGENTS.md` rule 7). Release precondition: the backend with `/tours/create/*` is live before this web change deploys. T6 writes this into `docs/backend-gaps.md`.
 - **D13. Store URLs are checked by host.** `readToursStoreLinks` keeps only `https://apps.apple.com/...` and `https://play.google.com/...`, so a wrong env value hides the badge instead of linking somewhere else.
+- **D14. The component file is `TourEmbed.tsx`, not `TourFrame.tsx` (review fix).** The disk is case-insensitive (macOS). With `tourFrame.ts` and `TourFrame.tsx` in one folder, `import { TourFrame } from './TourFrame'` resolves to `tourFrame.ts`, because TypeScript tries `.ts` before `.tsx`. The reviewer reproduced this with the repo's tsc 5.9.3: TS2305, TS1261 and TS1149. So `pnpm typecheck` fails in T1 and T2. The component export stays `TourFrame`. `tourFrame.ts` keeps its name, because the scans, the Astro `<script>` import and `tourFrame.test.tsx` use it. Do not rename the file back. No other new file name in this plan differs from an existing name only in case.
+- **D15. The virtual tour page script calls `applyTourFrame` (review fix).** The `<script>` in `VirtualTourPage.astro` builds the iframe in the browser, so `renderToStaticMarkup` cannot test it, and the property e2e is NOT-RUN. The attribute logic (allow, referrer policy, title, full screen, and sandbox only for a tours embed) moves into the pure helper `applyTourFrame` in `tourFrame.ts`. T1 unit-tests it with a plain fake element. The script only creates the iframe, calls the helper and appends the iframe. A T2 source scan checks the call and checks that the page has no `sandbox` string of its own. The React component keeps `tourFrameAttrs` in JSX, because React sets the attributes itself.
