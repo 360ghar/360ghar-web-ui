@@ -1,0 +1,194 @@
+# Tours v2 on 360ghar.com: tour embed and "Create 360 tour" link (phase P0, web-ui lane)
+
+Date: 2026-12-16. Status: planned. Branch: `refactor/untangle-2026-12-15` (work in place).
+
+Sources: `360-tours/docs/design/2026-12-15-tours-v2-design.md` (WS3 "360ghar.com and the 360Ghar app", WS7 step 4 "Entry points"), the phase brief (fixed contracts), `AGENTS.md`, `docs/conventions.md`, `docs/design-system.md`.
+
+`AGENTS.md` names no plan folder and no plan format. This plan uses `docs/plans/` and the headings Purpose, Context, Plan of work, Validation, Progress, Decision Log.
+
+## Purpose
+
+1. A property whose `virtual_tour_url` is `https://tours.360ghar.com/embed/{tourId}` shows the tour on 360ghar.com: in the gallery viewer (`src/features/property/Gallery.tsx`) and on `/property/:id/virtual-tour` (`src/features/property/VirtualTourPage.astro`). The frame gets the permissions that the tours embed needs (fullscreen, gyroscope, accelerometer, WebXR) and the same sandbox as the official tours embed code. Old tours on other hosts (Kuula) keep working.
+2. Property owners get a "Create 360 tour" link where the site has an owner flow. The link opens the 360 Tours app through the universal link, with the property selected. Store links for the 360 Tours app come from env vars and are hidden when the vars are not set. English and Hindi copy.
+
+## Context
+
+### Fixed contracts (decided centrally; do not change)
+
+- Create link (universal link): `https://api.360ghar.com/tours/create/{propertyId}`. Use `new` as the id when there is no property. The backend deep-link registry (`360ghar-backend/app/services/deeplinks/registry.py`, path `/{path_prefix}/{entity}/{id}`) gets a tours-app entry with `path_prefix="tours"` (backend lane). The custom-scheme fallback `tours360://create/{propertyId}` is for apps only; the web does not use it (D6).
+- Embed URL in `virtual_tour_url`: `https://tours.360ghar.com/embed/{tourId}`. Tour ids are UUID strings (`360ghar-backend/app/models/tours.py`, `String(36)`). The backend fills the field on publish (backend lane).
+- Store page URLs are config values, empty by default. Hide a store button when its value is empty.
+
+### What the code does today
+
+- `Gallery.tsx:301-303`: the tour mode renders `<iframe src={media.tour} allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer" allowFullScreen>` for any URL. "Open in a new tab" (`Gallery.tsx:268-273`) points at the raw URL. The iframe exists only after a click (React state), so `renderToStaticMarkup` of `Gallery` cannot see it.
+- `VirtualTourPage.astro:23` reads `p?.virtual_tour_url`. Its `<script>` (lines 269-283) builds the iframe on click with the same `allow` literal. "Open in a new tab" (line 81) points at the raw URL. The same value goes to `video=` (og) and the `VideoObject` `embedUrl`.
+- Both property routes pass the API record through `withDevTour` (`src/features/property/load.ts:46`): `src/pages/property/[id].astro:21` (after `loadProperty`) and `src/features/property/loadTour.ts:11`. `withDevTour` adds a dev-only `?_tour=https://...` override. `[id].astro:42` passes `video={p?.virtual_tour_url}`, and `schema.ts:73-81` puts it in JSON-LD. Nothing checks the protocol of the API value.
+- No Content-Security-Policy exists: not in `src/middleware.ts` (`SECURITY_HEADERS`, lines 10-15), not in `public/_headers`, not in `netlify.toml`. `Permissions-Policy` is `camera=(), microphone=(), geolocation=(self)` in all three files. It does not name fullscreen, gyroscope, accelerometer or xr-spatial-tracking, so the iframe `allow` attribute can delegate them. Nothing blocks a `tours.360ghar.com` frame today.
+- The tours web app (`360-tours/web/src/utils/embedCode.ts`, other lane, read only) defines the embed contract: `EMBED_IFRAME_ALLOW = 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope'`, `EMBED_IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms'`, `EMBED_IFRAME_REFERRER_POLICY = 'strict-origin-when-cross-origin'`. Its routes are `/embed/:id` and `/view/:id` (`360-tours/web/src/constants/routes.ts`). Its `public/_headers` sends no `X-Frame-Options` and no `frame-ancestors` for `/embed/*`.
+- Owner flows on this site:
+  - `/account?tab=listings`: `Listings` in `src/features/account/Account.tsx` (line 845) lists `GET /api/v1/properties/me` items (`Property`: `id: number`, `virtual_tour_url?: string | null`). `ListingFacts` (line 824) shows an "Add photos" nudge link. The empty state (line 891) is `AcctState` (`src/features/account/AcctState.tsx`), which takes `secondary?: { label; href?; onClick? }` and renders it as a `.link`.
+  - `/post-property`: `PostProperty.tsx` shows a success sheet when `done: Property | null` is set (lines 758-812). The sheet already has its one `.btn-primary` ("See the listing"), a "What happens next" list, and links.
+  - `/list-property-free` is a notice page under review. It is not an owner flow (D8).
+- `src/lib/apps.ts` `APPS` drives the footer, `/app`, JSON-LD and QR codes through `APP_KEYS`. `src/ui/StoreBadges.astro` renders the official badges (`/badges/google-play-{en|hi}.png` 443/444 x 132, `/badges/app-store.svg` 119.66 x 40, shown 44 px tall, `rel="noopener"`, `aria-label` on the link, `alt=""` on the image). The tours app must not go into `APPS` yet (D5).
+- Design rules (`docs/conventions.md`): one `.btn-primary` per view; `.link` already has `min-height: 44px`; no em dashes in new copy; island text tables are small `{ en, hi }` objects in the feature folder; dense screens (account, forms) stay flat.
+- Unit tests: Vitest, `environment: 'node'` (`vitest.config.ts`). Component tests use `renderToStaticMarkup` (for example `src/features/projects/ProjectSections.test.tsx`). Source-scan tests read files with `readFileSync` (for example `src/lib/apps.test.ts`). `src/lib/clientImports.test.ts` fails when a `.tsx` under `src/features` reaches server-only code.
+- e2e: `tests/e2e/account.spec.ts` and `tests/e2e/post-property.spec.ts` mock the API with `page.route` (the pages are prerendered and client-only). `tests/e2e/property.spec.ts` needs live listing 182 through the server-side API, and stubs only Kuula and Google Maps frames (`stubFrames`). The local `.env` sets `API_ORIGIN=https://api.360ghar.com` and a Maps key, and the dev proxy `/dev-api` forwards to `process.env.API_ORIGIN` (default production, `astro.config.mjs:21`). An unmocked call in a local e2e run reaches production unless the env is overridden (see Validation).
+
+## Plan of work
+
+### Interfaces (produced by this plan)
+
+`src/features/property/tourFrame.ts` (T1, pure, client-safe):
+
+```ts
+export const TOURS_ORIGIN = 'https://tours.360ghar.com';
+/** Same literal as EMBED_IFRAME_ALLOW in 360-tours/web/src/utils/embedCode.ts. */
+export const TOUR_FRAME_ALLOW = 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope';
+/** Same literal as EMBED_IFRAME_SANDBOX. Applied to tours.360ghar.com embeds only. */
+export const TOURS_EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms';
+export const TOUR_FRAME_REFERRER_POLICY = 'strict-origin-when-cross-origin';
+/** The trimmed URL when it parses and its protocol is https:, else null. */
+export function safeTourUrl(raw: string | null | undefined): string | null;
+/** A copy of p with virtual_tour_url passed through safeTourUrl (same object when nothing changes). */
+export function withSafeTour<T extends { virtual_tour_url?: string | null }>(p: T): T;
+/** The tour id of https://tours.360ghar.com/embed/{tourId}: exact host, one path segment, optional trailing slash, any query or hash; id matches /^[A-Za-z0-9_-]{1,64}$/. Else null. */
+export function toursTourId(url: string | null | undefined): string | null;
+export type TourFrameAttrs = { src: string; allow: string; referrerPolicy: 'strict-origin-when-cross-origin'; sandbox: string | null };
+/** sandbox is TOURS_EMBED_SANDBOX for a tours embed URL, null for other hosts. */
+export function tourFrameAttrs(url: string): TourFrameAttrs;
+/** "Open in a new tab" target: https://tours.360ghar.com/view/{tourId} for a tours embed URL, else the URL unchanged. */
+export function tourOpenUrl(url: string): string;
+```
+
+`src/features/property/TourFrame.tsx` (T1):
+
+```tsx
+/** The tour iframe: tourFrameAttrs(url) plus title, className and allowFullScreen. No sandbox attribute at all when attrs.sandbox is null. */
+export function TourFrame(props: { url: string; title: string; className?: string }): JSX.Element;
+```
+
+`src/lib/securityHeaders.ts` (T1): `export const SECURITY_HEADERS: Record<string, string>`, moved from `src/middleware.ts` without a change of value. The CSP and Permissions-Policy checks are helpers inside the test file only (D3).
+
+`src/features/tours-app/links.ts` (T3):
+
+```ts
+export const TOURS_CREATE_BASE = 'https://api.360ghar.com/tours/create';
+/** `${TOURS_CREATE_BASE}/${id}` for a positive safe integer id, else `${TOURS_CREATE_BASE}/new`. */
+export function createTourUrl(propertyId?: number | null): string;
+export type ToursStoreLinks = { ios: string | null; android: string | null };
+export type ToursStoreEnv = { PUBLIC_TOURS_APP_STORE_URL?: string; PUBLIC_TOURS_PLAY_STORE_URL?: string };
+/** Trims each value. Keeps ios only as an https: URL on apps.apple.com, android only as an https: URL on play.google.com. Else null. */
+export function readToursStoreLinks(env: ToursStoreEnv): ToursStoreLinks;
+/** Read once from the two PUBLIC_ vars, named one by one so that Vite inlines only them. */
+export const TOURS_STORE_LINKS: ToursStoreLinks;
+```
+
+Env vars (T3), build time, empty by default: `PUBLIC_TOURS_APP_STORE_URL` (App Store page), `PUBLIC_TOURS_PLAY_STORE_URL` (Google Play page). Declared in `src/env.d.ts`, documented in `.env.example`.
+
+`src/features/tours-app/copy.ts` and `src/features/tours-app/CreateTour.tsx` (T4):
+
+```ts
+export type CreateTourCopy = { create: string; title: string; body: string; getApp: string; appStoreLabel: string; playLabel: string };
+export const CREATE_TOUR_COPY: Record<Locale, CreateTourCopy>;
+/** <a class="link" href={createTourUrl(propertyId)}> with the "tour" icon and the arrow-up-right icon. Same tab, no target, no handler. */
+export function CreateTourLink(props: { propertyId: number | null; locale: Locale }): JSX.Element;
+/** <ul aria-label={getApp}> of official badges for the set links only. null when both are null. */
+export function ToursAppStores(props: { locale: Locale; links?: ToursStoreLinks }): JSX.Element | null;
+/** <section aria-labelledby> with a heading (title), body, CreateTourLink and ToursAppStores. links defaults to TOURS_STORE_LINKS. */
+export function CreateTourCta(props: { propertyId: number | null; locale: Locale; links?: ToursStoreLinks; headingLevel?: 2 | 3 }): JSX.Element;
+```
+
+Copy (T4). No em dashes. Hindi follows the site style ("360° टूर").
+
+| Key | English | Hindi |
+|---|---|---|
+| `create` | Create 360 tour | 360° टूर बनाएँ |
+| `title` | Make the 360° tour yourself | 360° टूर खुद बनाएँ |
+| `body` | Use the 360 Tours app on your phone to shoot each room. | अपने फ़ोन पर 360 Tours ऐप से हर कमरे की फ़ोटो लें। |
+| `getApp` | Get the 360 Tours app | 360 Tours ऐप पाएँ |
+| `appStoreLabel` | Download 360 Tours on the App Store | 360 Tours App Store पर डाउनलोड करें |
+| `playLabel` | Get 360 Tours on Google Play | 360 Tours Google Play पर पाएँ |
+
+Placements (T5, D8):
+
+- `Account.tsx` `ListingFacts`: `<CreateTourLink propertyId={p.id} locale={locale} />` after the "Add photos" link, only when `!p.virtual_tour_url`.
+- `Account.tsx` `Listings` empty state: `secondary={{ label: CREATE_TOUR_COPY[locale].create, href: createTourUrl(null) }}` on the existing `AcctState`.
+- `PostProperty.tsx` success sheet: `<CreateTourCta propertyId={done.id} locale={locale} headingLevel={3} />` between the "What happens next" block and the action row, only when `!done.virtual_tour_url` (new and edit).
+
+### Tasks
+
+Tasks run in this order. Each task ends with its gates green and a commit of its own paths only.
+
+| Task | Deliverable | Main files |
+|---|---|---|
+| T1 | Tour frame contract, `TourFrame` component, headers module; unit tests | `tourFrame.ts`, `TourFrame.tsx`, `tourFrame.test.tsx`, `src/lib/securityHeaders.ts`, `src/middleware.ts` |
+| T2 | Gallery, virtual tour page and loaders use the contract; scan tests; e2e spec (NOT-RUN) | `Gallery.tsx`, `VirtualTourPage.astro`, `load.ts`, `loadTour.ts`, `tests/e2e/property.spec.ts` |
+| T3 | Create link and store env module | `src/features/tours-app/links.ts`, `src/env.d.ts`, `.env.example` |
+| T4 | CTA components with English and Hindi copy | `src/features/tours-app/copy.ts`, `src/features/tours-app/CreateTour.tsx` |
+| T5 | CTA in the owner flows; e2e edits | `Account.tsx`, `PostProperty.tsx`, `tests/e2e/account.spec.ts`, `tests/e2e/post-property.spec.ts` |
+| T6 | Lane docs and full lane gates | `docs/inventory.md`, `docs/backend-gaps.md`, `docs/quality.md`, this plan |
+
+## Validation
+
+Per task, from `360ghar-web-ui/`: `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+End of lane (T6): `pnpm lint && pnpm typecheck && pnpm test && pnpm build`. Stop any dev server before `pnpm build` (`AGENTS.md` rule 1).
+
+New unit tests:
+
+- `src/features/property/tourFrame.test.tsx`: T1 adds the pure-function cases and `TourFrame` markup (tours URL: `src`, `allow`, `referrerpolicy`, `sandbox`; Kuula URL: no `sandbox` attribute at all). T2 adds source scans: `Gallery.tsx` uses `TourFrame` and `tourOpenUrl`; `VirtualTourPage.astro` imports `tourFrameAttrs` and `tourOpenUrl`; `load.ts` and `loadTour.ts` call `withSafeTour`; the literal `xr-spatial-tracking` is in no file under `src/` except `tourFrame.ts` and tests.
+- `src/lib/securityHeaders.test.ts`: no CSP blocks `https://tours.360ghar.com` frames (no CSP key, or its `frame-src`, else `child-src`, else `default-src` allows the origin); Permissions-Policy does not deny the four features; `SECURITY_HEADERS`, the `/*` block of `public/_headers` and the `/*` block of `netlify.toml` have the same values.
+- `src/features/tours-app/links.test.ts`: `createTourUrl`, `readToursStoreLinks`.
+- `src/features/tours-app/CreateTour.test.tsx`: `renderToStaticMarkup` for English and Hindi, store links set and unset.
+
+e2e:
+
+- `tests/e2e/account.spec.ts`, `tests/e2e/post-property.spec.ts` (T5). The API is mocked, but unmocked calls go through the dev proxy. Run only with the env overridden, so that no request reaches production:
+
+  ```bash
+  API_ORIGIN=http://127.0.0.1:9 PUBLIC_GOOGLE_MAPS_API_KEY= pnpm dev   # the only dev server, port 4321
+  curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:4321/dev-api/api/v1/properties?limit=1'   # must not print 200
+  pnpm exec playwright test tests/e2e/account.spec.ts tests/e2e/post-property.spec.ts --project=desktop --project=phone -g "listings show status|an empty account|posts the payload"
+  ```
+
+  If the curl prints 200, stop the server and report the run as NOT-RUN. The tests assert the create link `href` only. They never click it.
+- `tests/e2e/property.spec.ts` (T2, tours embed test): NOT-RUN (item 1 below).
+
+NOT-RUN checks (cannot run in this environment):
+
+1. `tests/e2e/property.spec.ts`: the property pages load listing 182 on the server through `API_ORIGIN`. No local backend serves that listing, the local `.env` points at production, and the brief forbids live API calls in tests.
+2. The deployed tours Worker lets `360ghar.com` frame `https://tours.360ghar.com/embed/{tourId}`: needs the live host.
+3. A published tour linked to a test property shows on 360ghar.com end to end: needs the backend fill rule (backend lane) and a deploy.
+4. Gyroscope on a real phone and WebXR on a Quest inside the frame: needs devices.
+5. The universal link `https://api.360ghar.com/tours/create/{id}` opens the 360 Tours app, and the association files cover the tours app: needs the backend registry entry (backend lane), a deploy and a device.
+6. The backend fallback page at `/tours/create/*` when the app is not installed: backend lane, live host.
+7. Real store URLs: the store pages do not exist yet (WS7). Unit tests cover set and unset values.
+8. Screenshots at 360, 768 and 1440 px checked by eye: no visual review step in this lane run.
+9. Conditional: the account and post-property e2e runs, if the env override check fails or Chrome cannot start.
+
+## Progress
+
+- [ ] T1 Tour frame contract, `TourFrame` and headers module
+- [ ] T2 Gallery, virtual tour page and loaders use the contract
+- [ ] T3 Create link and store env module
+- [ ] T4 CTA components with English and Hindi copy
+- [ ] T5 CTA in the owner flows
+- [ ] T6 Lane docs and full lane gates
+
+Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), and commits this file with its own paths.
+
+## Decision Log
+
+- **D1. No host allow list for tour frames.** Every https `virtual_tour_url` still renders. Listing 75 has a live Kuula tour, and the e2e spec uses Kuula. The "allow list" in the goal is the iframe `allow` attribute (permissions), not a host filter.
+- **D2. https only, applied once at the load boundary.** `withSafeTour` runs in `loadProperty` (`load.ts`) and `loadTour` (`loadTour.ts`), before `withDevTour`. So the gallery, the virtual tour page, `video=` (og), the JSON-LD `embedUrl` and the SEO text all see the same value. A URL that does not parse or is not https (for example `javascript:`) becomes null, which means "no tour". Listing cards from search are not changed: they show only a "360° tour" mark, never a frame.
+- **D3. No CSP is added.** The site has none, so nothing blocks the frame, and a new site-wide CSP could break analytics, maps and video frames. A guard test fails if a later CSP or Permissions-Policy blocks `https://tours.360ghar.com` or the four features. The check helpers live in the test file, not in product code. If a builder changes headers, `src/lib/securityHeaders.ts`, `public/_headers` and `netlify.toml` change together.
+- **D4. Sandbox only for the tours host.** Tours embeds get the tours contract literals (`TOURS_EMBED_SANDBOX`, `TOUR_FRAME_ALLOW`, referrer policy). Other hosts keep today's frame (no sandbox), because their needs are unknown. The `allow` value for all hosts becomes the tours literal (same four features as today, new order). `360-tours/web/src/utils/embedCode.ts` is not changed (other lane, embed-parity rule).
+- **D5. The tours app stays out of `APPS`.** `APP_KEYS` feeds the footer, `/app` and JSON-LD; the tours app has no store pages yet. Store links come from `PUBLIC_TOURS_APP_STORE_URL` and `PUBLIC_TOURS_PLAY_STORE_URL`. These are build-time values: a change needs a rebuild.
+- **D6. Universal link only, plain anchor.** The web links to `https://api.360ghar.com/tours/create/{id|new}` with a plain `<a href>` in the same tab: universal links do not fire from script navigation. The deep-link origin is a constant, not `PUBLIC_API_BASE` (that is `/dev-api` in dev and empty in production). The web never uses `tours360://`.
+- **D7. The create link shows when both store URLs are unset.** The backend fallback page handles a phone without the app. Only the store badges hide.
+- **D8. Placements.** Account listings rows (`p.id`, only when the listing has no `virtual_tour_url`, as a nudge link next to "Add photos"), the empty listings state (`new`, as the `AcctState` `secondary` link), and the post-property success sheet (`done.id`, only when `done.virtual_tour_url` is empty). Not on `/list-property-free` (notice page under review). Not on `/property/:id` or `/property/:id/virtual-tour`: they are CDN-cached SSR pages with no owner identity. The CTA uses `.link` styles, so the sheet keeps its one `.btn-primary`.
+- **D9. "Open in a new tab" for a tours embed goes to `/view/{tourId}`,** the full public viewer of the tours app, not the bare embed.
+- **D10. No capture-mode or device decisions here.** This lane does not touch the capture mode (the M5 gate did not run).
+- **D11. No custom analytics event.** PostHog autocapture already records link clicks with their `href`. A `track()` call just before a same-tab navigation is often lost, and the `AcctState` `secondary` link cannot carry a handler.
+- **D12. No feature flag; release order instead.** The backend lane adds the tours entry to the deep-link registry in this phase. The site deploys by hand from `main` (`AGENTS.md` rule 7). Release precondition: the backend with `/tours/create/*` is live before this web change deploys. T6 writes this into `docs/backend-gaps.md`.
+- **D13. Store URLs are checked by host.** `readToursStoreLinks` keeps only `https://apps.apple.com/...` and `https://play.google.com/...`, so a wrong env value hides the badge instead of linking somewhere else.
