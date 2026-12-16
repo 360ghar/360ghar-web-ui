@@ -186,7 +186,7 @@ NOT-RUN checks (cannot run in this environment):
 ## Progress
 
 - [x] T1 Tour frame contract, `TourFrame` and headers module. Result: `tourFrame.ts`, `TourEmbed.tsx`, `src/lib/securityHeaders.ts` (middleware imports it, values unchanged); 78 new unit tests in `tourFrame.test.tsx` and `securityHeaders.test.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (884 files); `pnpm test` 172 files, 1235 passed, 1 skipped. No NOT-RUN items in T1.
-- [ ] T2 Gallery, virtual tour page and loaders use the contract
+- [x] T2 Gallery, virtual tour page and loaders use the contract. Result: `Gallery.tsx` renders `TourFrame` and opens a tours embed on `/view/{tourId}`; the `VirtualTourPage.astro` script calls `applyTourFrame` and its new-tab link uses `tourOpenUrl`; `loadProperty` and `loadTour` pass the API record through `withSafeTour`. 5 new source-scan tests in `tourFrame.test.tsx`; a new tours embed test and two Kuula no-sandbox checks in `tests/e2e/property.spec.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (884 files); `pnpm test` 172 files, 1240 passed, 1 skipped. NOT-RUN: `tests/e2e/property.spec.ts` (NOT-RUN item 1).
 - [ ] T3 Create link and store env module
 - [ ] T4 CTA components with English and Hindi copy
 - [ ] T5 CTA in the owner flows
@@ -212,6 +212,8 @@ Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), a
 - **D14. The component file is `TourEmbed.tsx`, not `TourFrame.tsx` (review fix).** The disk is case-insensitive (macOS). With `tourFrame.ts` and `TourFrame.tsx` in one folder, `import { TourFrame } from './TourFrame'` resolves to `tourFrame.ts`, because TypeScript tries `.ts` before `.tsx`. The reviewer reproduced this with the repo's tsc 5.9.3: TS2305, TS1261 and TS1149. So `pnpm typecheck` fails in T1 and T2. The component export stays `TourFrame`. `tourFrame.ts` keeps its name, because the scans, the Astro `<script>` import and `tourFrame.test.tsx` use it. Do not rename the file back. No other new file name in this plan differs from an existing name only in case.
 - **D15. The virtual tour page script calls `applyTourFrame` (review fix).** The `<script>` in `VirtualTourPage.astro` builds the iframe in the browser, so `renderToStaticMarkup` cannot test it, and the property e2e is NOT-RUN. The attribute logic (allow, referrer policy, title, full screen, and sandbox only for a tours embed) moves into the pure helper `applyTourFrame` in `tourFrame.ts`. T1 unit-tests it with a plain fake element. The script only creates the iframe, calls the helper and appends the iframe. A T2 source scan checks the call and checks that the page has no `sandbox` string of its own. The React component keeps `tourFrameAttrs` in JSX, because React sets the attributes itself.
 - **D16. `applyTourFrame` writes `src` last (T1).** It sets the sandbox (tours embeds only), `allow`, `referrerPolicy`, `title` and `allowFullscreen` first, and `src` last. The result is the same for a frame that is not in the document yet. If a later caller passes a frame that is already in the document, the load that `src` starts already has the sandbox and the permissions. The tests check the calls and the values, not the order.
+
+- **D17. Only the new-tab link changes to the tours viewer (T2).** `data-tour`, the `video=` og value and the JSON-LD `VideoObject` `embedUrl` keep the embed URL, because they name the frame source. The e2e spec also checks the new-tab link on `/virtual-tour`, and checks that a Kuula frame has no `sandbox` attribute in the gallery and on `/virtual-tour`.
 
 ## Surprises
 

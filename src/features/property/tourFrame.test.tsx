@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TourFrame } from './TourEmbed';
@@ -228,5 +231,65 @@ describe('TourFrame', () => {
     expect(html).toContain(`allow="${TOUR_FRAME_ALLOW}"`);
     expect(html).toMatch(new RegExp(`referrerpolicy="${TOUR_FRAME_REFERRER_POLICY}"`, 'i'));
     expect(html).not.toContain('sandbox');
+  });
+});
+
+/** The text of a file in this folder. */
+function source(name: string): string {
+  return readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
+}
+
+/** A named import of `name` from `from`, with single quotes, as the code style writes it. Case-sensitive (D14). */
+function importsFrom(name: string, from: string): RegExp {
+  const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`import\\s*\\{[^}]*\\b${esc(name)}\\b[^}]*\\}\\s*from\\s*'${esc(from)}'`);
+}
+
+const SRC = fileURLToPath(new URL('../../', import.meta.url));
+
+/** Every file under src/, as paths relative to src/ with forward slashes. Skips the generated src/pages/hi/. */
+function srcFiles(dir = SRC): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    const rel = relative(SRC, full).split('\\').join('/');
+    if (rel === 'pages/hi') continue;
+    if (statSync(full).isDirectory()) out.push(...srcFiles(full));
+    else out.push(rel);
+  }
+  return out;
+}
+
+describe('the tour frame contract is used where tours render', () => {
+  it('the gallery renders TourFrame and opens tours embeds on the tours viewer', () => {
+    const src = source('Gallery.tsx');
+    expect(src).toMatch(importsFrom('TourFrame', './TourEmbed'));
+    expect(src).toMatch(importsFrom('tourOpenUrl', './tourFrame'));
+    expect(src).toContain('<TourFrame');
+    expect(src).toContain('tourOpenUrl(');
+    expect(src).not.toContain('src={media.tour}');
+  });
+
+  it('the virtual tour page script calls applyTourFrame and has no frame rules of its own', () => {
+    const src = source('VirtualTourPage.astro');
+    expect(src).toMatch(importsFrom('applyTourFrame', './tourFrame'));
+    expect(src).toMatch(importsFrom('tourOpenUrl', './tourFrame'));
+    expect(src).toContain('applyTourFrame(');
+    expect(src).toContain('tourOpenUrl(tour)');
+    expect(src).not.toContain('sandbox');
+    expect(src).not.toMatch(/\bf\.(src|allow|title|allowFullscreen)\s*=/);
+  });
+
+  it.each(['load.ts', 'loadTour.ts'])('%s passes the API record through withSafeTour', (name) => {
+    const src = source(name);
+    expect(src).toMatch(importsFrom('withSafeTour', './tourFrame'));
+    expect(src).toContain('withSafeTour(');
+  });
+
+  it('only tourFrame.ts holds the iframe allow literal (tests excepted)', () => {
+    const files = srcFiles();
+    expect(files).toContain('features/property/Gallery.tsx');
+    const hits = files.filter((rel) => !/\.test\./.test(rel) && readFileSync(join(SRC, rel), 'utf8').includes('xr-spatial-tracking'));
+    expect(hits).toEqual(['features/property/tourFrame.ts']);
   });
 });

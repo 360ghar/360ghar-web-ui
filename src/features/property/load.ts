@@ -2,11 +2,12 @@ import { api, attempt } from '@/lib/api/client';
 import type { ApiError } from '@/lib/api/errors';
 import { isPlaceholderPrice } from '@/lib/listings/prices';
 import type { Property, PropertyDetail } from '@/lib/api/types';
+import { withSafeTour } from './tourFrame';
 
 /** `peers`: homes of the same type for sale in the same locality, for the price context. */
 type PropertyData = { property: PropertyDetail | null; error: ApiError | null; similar: Property[]; peers: Property[] };
 
-/** Loads one property, a few similar homes and its locality peers. Never throws. */
+/** Loads one property, a few similar homes and its locality peers. Never throws. A tour URL that is not https becomes null (withSafeTour). */
 export async function loadProperty(id: number): Promise<PropertyData> {
   const res = await attempt(api.GET('/api/v1/properties/{property_id}', { params: { path: { property_id: id } } }));
   const property = res.data;
@@ -34,7 +35,7 @@ export async function loadProperty(id: number): Promise<PropertyData> {
       : Promise.resolve(null),
   ]);
   const similar = (sim.data?.items ?? []).filter((p) => p.id !== id).slice(0, 4);
-  return { property, error: null, similar, peers: peers?.data?.items ?? [] };
+  return { property: withSafeTour(property), error: null, similar, peers: peers?.data?.items ?? [] };
 }
 
 /**
