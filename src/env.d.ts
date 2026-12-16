@@ -17,4 +17,6 @@ interface ImportMetaEnv {
   readonly PUBLIC_GOOGLE_MAPS_API_KEY?: string;
   readonly PUBLIC_GA_ID?: string;
   readonly PUBLIC_AI_OWNER_TOOLS?: string;
+  readonly PUBLIC_TOURS_APP_STORE_URL?: string;
+  readonly PUBLIC_TOURS_PLAY_STORE_URL?: string;
 }

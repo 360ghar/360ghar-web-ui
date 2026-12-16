@@ -187,7 +187,7 @@ NOT-RUN checks (cannot run in this environment):
 
 - [x] T1 Tour frame contract, `TourFrame` and headers module. Result: `tourFrame.ts`, `TourEmbed.tsx`, `src/lib/securityHeaders.ts` (middleware imports it, values unchanged); 78 new unit tests in `tourFrame.test.tsx` and `securityHeaders.test.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (884 files); `pnpm test` 172 files, 1235 passed, 1 skipped. No NOT-RUN items in T1.
 - [x] T2 Gallery, virtual tour page and loaders use the contract. Result: `Gallery.tsx` renders `TourFrame` and opens a tours embed on `/view/{tourId}`; the `VirtualTourPage.astro` script calls `applyTourFrame` and its new-tab link uses `tourOpenUrl`; `loadProperty` and `loadTour` pass the API record through `withSafeTour`. 5 new source-scan tests in `tourFrame.test.tsx`; a new tours embed test and two Kuula no-sandbox checks in `tests/e2e/property.spec.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (884 files); `pnpm test` 172 files, 1240 passed, 1 skipped. NOT-RUN: `tests/e2e/property.spec.ts` (NOT-RUN item 1).
-- [ ] T3 Create link and store env module
+- [x] T3 Create link and store env module. Result: `src/features/tours-app/links.ts` (`createTourUrl`, `readToursStoreLinks`, `TOURS_STORE_LINKS`); `PUBLIC_TOURS_APP_STORE_URL` and `PUBLIC_TOURS_PLAY_STORE_URL` in `src/env.d.ts` and `.env.example` (empty); 22 new unit tests in `links.test.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (886 files); `pnpm test` 173 files, 1262 passed, 1 skipped. NOT-RUN: real store URLs (NOT-RUN item 7).
 - [ ] T4 CTA components with English and Hindi copy
 - [ ] T5 CTA in the owner flows
 - [ ] T6 Lane docs and full lane gates
@@ -214,6 +214,8 @@ Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), a
 - **D16. `applyTourFrame` writes `src` last (T1).** It sets the sandbox (tours embeds only), `allow`, `referrerPolicy`, `title` and `allowFullscreen` first, and `src` last. The result is the same for a frame that is not in the document yet. If a later caller passes a frame that is already in the document, the load that `src` starts already has the sandbox and the permissions. The tests check the calls and the values, not the order.
 
 - **D17. Only the new-tab link changes to the tours viewer (T2).** `data-tour`, the `video=` og value and the JSON-LD `VideoObject` `embedUrl` keep the embed URL, because they name the frame source. The e2e spec also checks the new-tab link on `/virtual-tour`, and checks that a Kuula frame has no `sandbox` attribute in the gallery and on `/virtual-tour`.
+
+- **D18. Store links keep the trimmed env value (T3).** `readToursStoreLinks` returns the trimmed text, not the `href` that the URL parser makes, the same as `safeTourUrl`. The host check is an exact `hostname` match, so `apps.apple.com.evil.test` and `https://play.google.com@evil.test/` become null. The unit test of `TOURS_STORE_LINKS` checks only the shape (null or an accepted host), because a local `.env` can set the two vars.
 
 ## Surprises
 
