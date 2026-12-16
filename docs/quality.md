@@ -95,3 +95,31 @@ Deploy preview, Lighthouse mobile (single run, simulated slow 4G). SEO reads 69 
 | `/` | 88 | 100 | 96 | 2.3 s | 0 | 20 ms |
 | `/properties` | 89 | 99 | 96 | 2.6 s | 0 | 20 ms |
 | `/property/182` | 86 | 100 | 96 | 2.8 s | 0 | 10 ms |
+
+## 2026-12-16 tours v2 P0
+
+Lane web-ui of tours v2 phase P0 (plan `docs/plans/2026-12-16-tours-v2-create-tour-link.md`). The checks ran on `e3550a2`, the last code commit of the lane. The T6 commit changes docs only. No dev server ran during the build.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | 0 problems (exit 0) |
+| `pnpm typecheck` (astro check + tsc) | 0 errors, 0 warnings, 5 hints, 889 files. The 5 hints are in files that this lane did not change |
+| `pnpm test` (Vitest) | 1279 pass, 1 skipped, 174 files. The lane added 122 tests in 4 new files: `tourFrame.test.tsx` and `securityHeaders.test.ts` (83, with the 5 T2 source scans), `links.test.ts` (22), `CreateTour.test.tsx` (17) |
+| `pnpm build` | ok (exit 0). The bundled `/virtual-tour` page script calls `applyTourFrame` from the `tourFrame` chunk. The `CreateTour` chunk has `PUBLIC_TOURS_APP_STORE_URL` and `PUBLIC_TOURS_PLAY_STORE_URL` as `undefined`, so no store badge renders |
+| `playwright test tests/e2e/account.spec.ts tests/e2e/post-property.spec.ts --project=desktop --project=phone -g "the overview shows\|edit mode: loads\|listings show status\|an empty account\|posts the payload"` | 10 pass (T6 run on the committed spec files). Env: `API_ORIGIN=http://127.0.0.1:9 PUBLIC_GOOGLE_MAPS_API_KEY= pnpm dev`; the proxy check `GET /dev-api/api/v1/properties?limit=1` printed 502, so an API call that a spec did not mock could not reach production. The two pages are prerendered and make no API call on the server. T5: the 3 named tests failed at the new assertions before the change (6 failed) and passed after it (6 pass) |
+
+Notes:
+
+- The build prerenders `/faq`, which reads `GET /api/v1/faqs/public` at build time. `API_ORIGIN=http://127.0.0.1:9` in the shell does not change the server origin that the build inlines: the value in `.env` (`https://api.360ghar.com`) wins. So this build read the public FAQ list from production for `/faq` and `/hi/faq` (read-only GET requests, no writes). The other prerendered routes each took 26 ms or less, so none of them waited on the network.
+- The production build was not deployed.
+
+Not run (reasons):
+
+1. `tests/e2e/property.spec.ts` (the tours embed test and the Kuula no-sandbox checks): the property pages load listing 182 on the server through `API_ORIGIN`. No local backend serves that listing, `.env` points at production, and the lane forbids live API calls in tests. Unit tests of `applyTourFrame`, `TourFrame` and the source scans cover the logic.
+2. The deployed tours Worker lets `360ghar.com` frame `https://tours.360ghar.com/embed/{tourId}`: needs the live host.
+3. A published tour linked to a test property shows on 360ghar.com end to end: needs the backend fill rule (`backend-gaps.md` R28) and a deploy.
+4. Gyroscope on a real phone and WebXR on a Quest inside the frame: needs devices.
+5. The universal link `https://api.360ghar.com/tours/create/{id}` opens the 360 Tours app, and the association files cover the app: needs the backend registry entry (R28), a deploy and a device.
+6. The backend fallback page at `/tours/create/*` when the app is not installed: backend lane, live host.
+7. Real store URLs: the 360 Tours store pages do not exist yet. Unit tests cover set, unset and invalid values. Nobody saw the store badges in a browser.
+8. Screenshots at 360, 768 and 1440 px checked by eye: this lane run has no visual review step.

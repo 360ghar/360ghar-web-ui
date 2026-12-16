@@ -1,6 +1,6 @@
 # Tours v2 on 360ghar.com: tour embed and "Create 360 tour" link (phase P0, web-ui lane)
 
-Date: 2026-12-16. Status: planned. Branch: `refactor/untangle-2026-12-15` (work in place).
+Date: 2026-12-16. Status: done (T1 to T6). Branch: `refactor/untangle-2026-12-15` (work in place).
 
 Sources: `360-tours/docs/design/2026-12-15-tours-v2-design.md` (WS3 "360ghar.com and the 360Ghar app", WS7 step 4 "Entry points"), the phase brief (fixed contracts), `AGENTS.md`, `docs/conventions.md`, `docs/design-system.md`.
 
@@ -190,7 +190,7 @@ NOT-RUN checks (cannot run in this environment):
 - [x] T3 Create link and store env module. Result: `src/features/tours-app/links.ts` (`createTourUrl`, `readToursStoreLinks`, `TOURS_STORE_LINKS`); `PUBLIC_TOURS_APP_STORE_URL` and `PUBLIC_TOURS_PLAY_STORE_URL` in `src/env.d.ts` and `.env.example` (empty); 22 new unit tests in `links.test.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (886 files); `pnpm test` 173 files, 1262 passed, 1 skipped. NOT-RUN: real store URLs (NOT-RUN item 7).
 - [x] T4 CTA components with English and Hindi copy. Result: `src/features/tours-app/copy.ts` (`CREATE_TOUR_COPY`, the plan Copy table, checked by bytes) and `CreateTour.tsx` (`CreateTourLink`, `ToursAppStores`, `CreateTourCta`); 17 new unit tests in `CreateTour.test.tsx` (markup for en and hi, store links set and unset, heading level, and a source scan for D11). Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (889 files); `pnpm test` 174 files, 1279 passed, 1 skipped. NOT-RUN: real store URLs (NOT-RUN item 7), screenshots (NOT-RUN item 8).
 - [x] T5 CTA in the owner flows. Result: `Account.tsx` `ListingFacts` takes `tourLink` (only the listings tab passes it) and shows `CreateTourLink` for a listing with no `virtual_tour_url`; the empty listings state has the `secondary` create link (`new`); the `PostProperty.tsx` success sheet shows `CreateTourCta` (h3) between "What happens next" and the action row, new and edit, when `done.virtual_tour_url` is empty. e2e: 5 tests changed in `account.spec.ts` and `post-property.spec.ts` (D20). Run with the env override (proxy check printed 502, 0 Maps requests): the 3 named tests failed at the new assertions before the change (6 failed) and passed after it (6 passed, desktop and phone); with the overview and edit-mode tests, 10 passed. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (889 files); `pnpm test` 174 files, 1279 passed, 1 skipped. NOT-RUN: items 5 and 6 (universal link and fallback page), item 7 (real store URLs), item 8 (screenshots).
-- [ ] T6 Lane docs and full lane gates
+- [x] T6 Lane docs and full lane gates. Result: `docs/inventory.md` (the `/property/:id/virtual-tour`, `/account` and `/post-property` rows), `docs/backend-gaps.md` (request R28: `/tours/create/*`, the tours-app registry entry, the `virtual_tour_url` fill rule, release order D12), `docs/quality.md` (section "2026-12-16 tours v2 P0"). Full lane gates on `e3550a2`, no dev server running: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors, 0 warnings, 5 hints (889 files, none in lane files); `pnpm test` 174 files, 1279 passed, 1 skipped; `pnpm build` exit 0. e2e re-run of the committed T5 specs with the env override (proxy check 502): 10 passed, desktop and phone (D21). NOT-RUN: items 1 to 8; item 9 did not apply (the e2e ran).
 
 Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), and commits this file with its own paths.
 
@@ -221,9 +221,16 @@ Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), a
 
 - **D20. Two guard assertions beyond the task list (T5).** `account: the overview shows ...` checks that the compact "Your listings" card has no "Create 360 tour" link. `edit mode: loads the listing and saves with PUT` checks the CTA link `.../tours/create/4242` on the edit sheet. So the e2e run proves both rules of D8: only the listings tab, and new and edit. The `posts the payload` test expects one link and no store list in the CTA, which holds only while `PUBLIC_TOURS_APP_STORE_URL` and `PUBLIC_TOURS_PLAY_STORE_URL` are unset for the dev server.
 
+- **D21. T6 ran the T5 e2e tests again (T6).** T5 removed a temporary Maps counter after its last run, so nobody had run the committed spec files. T6 ran the same 5 tests on desktop and phone with the env override of the Validation section: 10 passed.
+
+- **D22. Store badges are in the `/post-property` row of `docs/inventory.md` only (T6).** The T6 task text puts the store badge note on the `/account` row too. The account page shows only `CreateTourLink`, never `ToursAppStores`, so the `/account` row names the create link only.
+
+- **D23. The backend request is R28 in the Requests table of `docs/backend-gaps.md` (T6).** R27 was the highest id. The row also records the `virtual_tour_url` fill rule (WS3), because without it no listing gets a tours embed.
+
 ## Surprises
 
 - **T1.** `renderToStaticMarkup` keeps the React prop case for two iframe attributes: it writes `referrerPolicy="..."` and `allowFullScreen=""`, not lower case. HTML attribute names are not case-sensitive, so the markup is correct. The `TourFrame` tests match these two names without case.
 - **T1.** The site has no CSP, so the CSP and Permissions-Policy guards in `securityHeaders.test.ts` pass on the real headers without their block branches. The test file also runs the helpers on synthetic policies (for example `frame-src 'self'`, `gyroscope=(self)`), so that the guards can fail. The CSP helper follows CSP3 for scheme upgrade (`http://tours.360ghar.com` allows the https frame) and for path sources.
 - **T5.** `pnpm dev` (astro 7.4.4) starts the dev server as a detached process: the log prints `Dev server running at http://127.0.0.1:4321 (pid N)` and the `pnpm` process exits. Stop it with `pnpm exec astro dev stop`, not by a kill of the `pnpm` PID. The server binds `127.0.0.1`; Playwright `http://localhost:4321` reaches it.
 - **T5.** The Maps check used a temporary `page.route(/maps\.googleapis\.com/)` counter that aborted the requests, so nothing left the machine. It counted 0 requests in each run. The counter is not in the commit.
+- **T6.** `pnpm build` prerenders `/faq`, which reads `GET /api/v1/faqs/public` at build time. `API_ORIGIN=http://127.0.0.1:9 pnpm build` still inlines `https://api.360ghar.com` as the server origin: the `.env` value wins for this variable that has no `PUBLIC_` prefix. So the T6 build read the public FAQ list from production (read-only GET requests). The dev proxy in `astro.config.mjs` reads `process.env.API_ORIGIN`, so the shell override does work for `pnpm dev` (proxy check 502).
