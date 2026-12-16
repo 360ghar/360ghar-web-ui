@@ -15285,6 +15285,66 @@
         ]
       }
     },
+    "/api/v1/flatmates/maintenance/pause-stale-listings": {
+      "post": {
+        "tags": [
+          "flatmates-admin"
+        ],
+        "summary": "Pause stale flatmate listings (cron)",
+        "description": "Auto-pause flatmate/PG listings that have not been updated recently.\n\nCron-only (``X-Cron-Secret``). Runs nightly from\n``.github/workflows/flatmates-maintenance-nightly.yml``; it used to run\ninline on every property browse/search/recommendation request and on the\nadmin moderation queue, which opened a write transaction (and a Supavisor\nclient) before the search cache was even checked.",
+        "operationId": "pause_stale_listings_api_v1_flatmates_maintenance_pause_stale_listings_post",
+        "parameters": [
+          {
+            "name": "x-cron-secret",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Cron-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleListingPauseResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/notifications/devices/register": {
       "post": {
         "tags": [
@@ -24563,6 +24623,136 @@
         ]
       }
     },
+    "/api/v1/ai/jobs": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "List AI jobs",
+        "description": "List the current user's AI jobs with optional tour and status filters.",
+        "operationId": "list_ai_jobs_api_v1_ai_jobs_get",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by tour",
+              "title": "Tour Id"
+            },
+            "description": "Filter by tour"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AIJobStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by job status",
+              "title": "Status"
+            },
+            "description": "Filter by job status"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor from a prior response's next_cursor.",
+              "title": "Cursor"
+            },
+            "description": "Opaque pagination cursor from a prior response's next_cursor."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Max items to return (1-100).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Max items to return (1-100)."
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "If true, include a total count (extra COUNT query).",
+              "default": false,
+              "title": "Include Total"
+            },
+            "description": "If true, include a total count (extra COUNT query)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_AIJobBase_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/ai/jobs/{job_id}": {
       "get": {
         "tags": [
@@ -26944,7 +27134,7 @@
           "data-hub"
         ],
         "summary": "List micro-markets",
-        "description": "List micro-markets, optionally filtered to one city.",
+        "description": "List micro-markets, optionally filtered to one city.\n\nAt most ``MICRO_MARKET_LIMIT`` rows. When more exist, the response carries\n``X-Result-Truncated: true`` so a client knows the list is not complete and\ncan filter by ``city``.",
         "operationId": "list_micro_markets_api_v1_data_hub_micro_markets_get",
         "parameters": [
           {
@@ -39534,6 +39724,58 @@
         ],
         "title": "CursorPage[AIConversationSummary]"
       },
+      "CursorPage_AIJobBase_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AIJobBase"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "Set only when the request sets include_total=true; otherwise null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more",
+          "limit",
+          "total"
+        ],
+        "title": "CursorPage[AIJobBase]"
+      },
       "CursorPage_ActivityItem_": {
         "properties": {
           "items": {
@@ -43740,6 +43982,7 @@
           "project_count": {
             "type": "integer",
             "title": "Project Count",
+            "description": "Projects counted at computed_at (snapshot).",
             "default": 0
           },
           "delivered_count": {
@@ -43755,6 +43998,7 @@
           "complaint_count": {
             "type": "integer",
             "title": "Complaint Count",
+            "description": "Complaints counted at computed_at (snapshot).",
             "default": 0
           },
           "computed_at": {
@@ -43767,7 +44011,8 @@
         "required": [
           "computed_at"
         ],
-        "title": "DeveloperScoreResponse"
+        "title": "DeveloperScoreResponse",
+        "description": "A developer's score as computed at ``computed_at``.\n\nThe counts here are the inputs the score was computed from, a snapshot at\n``computed_at``. They can differ from the live counts on the developer itself."
       },
       "DeveloperSummaryResponse": {
         "properties": {
@@ -57610,6 +57855,28 @@
               }
             ],
             "title": "Compatibility Score"
+          },
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          },
+          "tour_cover_pano_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Cover Pano Url"
           }
         },
         "type": "object",
@@ -59228,6 +59495,28 @@
             ],
             "title": "Compatibility Score"
           },
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          },
+          "tour_cover_pano_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Cover Pano Url"
+          },
           "user_has_scheduled_visit": {
             "anyOf": [
               {
@@ -60801,6 +61090,17 @@
           "id": {
             "type": "string",
             "title": "Id"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
           },
           "title": {
             "type": "string",
@@ -64547,6 +64847,20 @@
         "title": "StaircaseInfo",
         "description": "Information about staircase."
       },
+      "StaleListingPauseResult": {
+        "properties": {
+          "paused": {
+            "type": "integer",
+            "title": "Paused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paused"
+        ],
+        "title": "StaleListingPauseResult",
+        "description": "How many flatmate/PG listings the maintenance job auto-paused."
+      },
       "StampDutyCalculationRequest": {
         "properties": {
           "property_value": {
@@ -65391,6 +65705,17 @@
             "type": "string",
             "title": "Id"
           },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -65822,6 +66147,19 @@
                 "type": "null"
               }
             ]
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id",
+            "description": "Listing this tour shows. The caller must own it."
           }
         },
         "additionalProperties": false,
@@ -66287,6 +66625,19 @@
               }
             ],
             "title": "Thumbnail Url"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id",
+            "description": "Listing this tour shows. null unlinks it."
           }
         },
         "additionalProperties": false,
@@ -66309,6 +66660,17 @@
           "id": {
             "type": "string",
             "title": "Id"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
           },
           "title": {
             "type": "string",
@@ -68451,7 +68813,17 @@
           "alert_prefs": {
             "anyOf": [
               {
-                "additionalProperties": true,
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "watchlist_price_change",
+                    "watchlist_stage_change",
+                    "watchlist_possession_change",
+                    "watchlist_new_filing"
+                  ]
+                },
                 "type": "object"
               },
               {
