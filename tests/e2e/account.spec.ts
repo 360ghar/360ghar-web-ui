@@ -271,6 +271,34 @@ test('account: listings show status and counts; remove asks first', async ({ pag
   await w.check();
 });
 
+test('account: listings use the tour rule of the property pages for Create 360 tour', async ({ page }) => {
+  const w = watch(page);
+  await signedIn(page);
+  await mockAccount(page);
+  // Registered after mockAccount, so this answer wins for /properties/me.
+  await page.route(/\/api\/v1\/properties\/me/, (r) =>
+    r.fulfill({
+      json: page_([
+        // The property pages show no tour for an http URL, so the owner gets the link.
+        home(7, { main_image_url: '/og-image-home.jpg', virtual_tour_url: 'http://kuula.co/share/collection/old' }),
+        // A linked, published tour (tour_id from the backend) is a tour, also with no virtual_tour_url.
+        home(8, { main_image_url: '/og-image-home.jpg', virtual_tour_url: null, tour_id: '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b' }),
+        // An https tour on another host is a tour.
+        home(9, { main_image_url: '/og-image-home.jpg', virtual_tour_url: 'https://kuula.co/share/collection/live' }),
+      ]),
+    }),
+  );
+  await page.goto('/account?tab=listings');
+  await hydrated(page);
+  const list = page.getByRole('list', { name: 'My listings' });
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  // The link is not clicked.
+  const create = list.getByRole('link', { name: 'Create 360 tour' });
+  await expect(create).toHaveCount(1);
+  await expect(create).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/7');
+  await w.check();
+});
+
 test('account: profile saves the name; security has sign out and delete', async ({ page }) => {
   const w = watch(page);
   await signedIn(page);

@@ -17,6 +17,7 @@ import { supabase } from '@/features/auth/supabase';
 import FavouriteButton from '@/features/favourites/FavouriteButton';
 import { useFavourites } from '@/features/favourites/store';
 import { PropertyCardSkeleton, PropertyCardView } from '@/features/property/PropertyCardView';
+import { listingTourUrl } from '@/features/property/tourFrame';
 import { COMPARE_MAX, compareHref, toggleCompare, useCompareStore } from '@/features/search/compare';
 import { CreateTourLink } from '@/features/tours-app/CreateTour';
 import { CREATE_TOUR_COPY } from '@/features/tours-app/copy';
@@ -826,6 +827,7 @@ function Visits({ locale, t }: { locale: Locale; t: Strings }) {
 /**
  * Status and the listing's own counts from the API, plus a nudge when it has no photo.
  * With tourLink, a listing that has no 360 tour also links to the 360 Tours app (the listings tab only, not the compact overview card).
+ * "No tour" is the rule of the property pages (listingTourUrl): no https virtual_tour_url and no tour_id.
  */
 function ListingFacts({ p, t, locale, tourLink = false }: { p: Property; t: Strings; locale: Locale; tourLink?: boolean }) {
   // A new or edited PG or flatmate listing waits for review before it shows on the site (listing_preferences.moderation_status).
@@ -844,7 +846,7 @@ function ListingFacts({ p, t, locale, tourLink = false }: { p: Property; t: Stri
           {t.addPhotos}
         </a>
       ) : null}
-      {tourLink && !p.virtual_tour_url ? <CreateTourLink propertyId={p.id} locale={locale} /> : null}
+      {tourLink && !listingTourUrl(p) ? <CreateTourLink propertyId={p.id} locale={locale} /> : null}
     </p>
   );
 }

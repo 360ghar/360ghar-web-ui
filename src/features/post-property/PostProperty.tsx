@@ -13,6 +13,7 @@ import { Segmented } from '@/ui/react/Segmented';
 import { initAuth, useAuthStore } from '@/features/auth/store';
 import { useAuth } from '@/features/auth/useAuth';
 import { PropertyCardView } from '@/features/property/PropertyCardView';
+import { listingTourUrl } from '@/features/property/tourFrame';
 import { PlacesInput } from '@/features/search/PlacesInput';
 import { CreateTourCta } from '@/features/tours-app/CreateTour';
 import { api, call, multipart, timeoutMs, UPLOAD_TIMEOUT_MS } from '@/lib/api/client';
@@ -781,8 +782,12 @@ function Wizard({ locale }: { locale: Locale }) {
               </ol>
             </div>
           ) : null}
-          {/* New or edited, a listing with no 360 tour gets the 360 Tours app link. Link styles only: "See the listing" stays the one primary button. */}
-          {!done.virtual_tour_url ? <CreateTourCta propertyId={done.id} locale={locale} headingLevel={3} /> : null}
+          {/* New or edited, a listing with no 360 tour (listingTourUrl, the rule of the property pages) gets the 360 Tours app link.
+              PUT and POST return no tour_id, so an edit takes it from the listing that the form loaded.
+              Link styles only: "See the listing" stays the one primary button. */}
+          {!listingTourUrl({ virtual_tour_url: done.virtual_tour_url, tour_id: done.tour_id ?? existing.data?.tour_id }) ? (
+            <CreateTourCta propertyId={done.id} locale={locale} headingLevel={3} />
+          ) : null}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <a className="btn btn-primary" href={localizePath(`/property/${done.id}`, locale)}>
               {t.view}

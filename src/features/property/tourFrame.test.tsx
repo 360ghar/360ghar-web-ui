@@ -5,12 +5,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TourFrame } from './TourEmbed';
 import {
+  OTHER_TOUR_SANDBOX,
   TOUR_FRAME_ALLOW,
   TOUR_FRAME_REFERRER_POLICY,
   TOURS_EMBED_SANDBOX,
   TOURS_ORIGIN,
   applyTourFrame,
+  listingTourUrl,
   safeTourUrl,
+  toursEmbedUrl,
   toursTourId,
   tourFrameAttrs,
   tourOpenUrl,
@@ -32,6 +35,21 @@ describe('tour frame contract literals', () => {
     expect(TOURS_EMBED_SANDBOX).toBe('allow-scripts allow-same-origin allow-popups allow-forms');
     expect(TOUR_FRAME_REFERRER_POLICY).toBe('strict-origin-when-cross-origin');
     expect(iframeFits).toBe(true);
+  });
+
+  it('give other hosts the tours tokens plus orientation and pointer lock', () => {
+    expect(OTHER_TOUR_SANDBOX).toBe('allow-scripts allow-same-origin allow-popups allow-forms allow-orientation-lock allow-pointer-lock');
+    expect(OTHER_TOUR_SANDBOX.startsWith(`${TOURS_EMBED_SANDBOX} `)).toBe(true);
+  });
+
+  it.each([
+    ['TOURS_EMBED_SANDBOX', TOURS_EMBED_SANDBOX],
+    ['OTHER_TOUR_SANDBOX', OTHER_TOUR_SANDBOX],
+  ])('%s does not let the frame or its popups navigate this page', (_name, sandbox) => {
+    const tokens = sandbox.split(' ');
+    expect(tokens.filter((t) => t.startsWith('allow-top-navigation'))).toEqual([]);
+    expect(tokens).not.toContain('allow-popups-to-escape-sandbox');
+    expect(new Set(tokens).size).toBe(tokens.length);
   });
 });
 
@@ -86,6 +104,60 @@ describe('withSafeTour', () => {
   it('turns an empty string into null', () => {
     expect(withSafeTour({ virtual_tour_url: '' })).toEqual({ virtual_tour_url: null });
   });
+
+  it('fills an empty or unsafe URL with the tours embed of tour_id', () => {
+    expect(withSafeTour({ id: 7, virtual_tour_url: null, tour_id: UUID })).toEqual({ id: 7, virtual_tour_url: TOURS_EMBED, tour_id: UUID });
+    expect(withSafeTour({ id: 7, tour_id: UUID })).toEqual({ id: 7, virtual_tour_url: TOURS_EMBED, tour_id: UUID });
+    expect(withSafeTour({ virtual_tour_url: 'http://kuula.co/share/abc', tour_id: UUID }).virtual_tour_url).toBe(TOURS_EMBED);
+  });
+
+  it('keeps a safe URL and the same object when tour_id is also set', () => {
+    const p = { id: 8, virtual_tour_url: KUULA, tour_id: UUID };
+    expect(withSafeTour(p)).toBe(p);
+  });
+
+  it('ignores a tour_id that is not a tours id', () => {
+    const p = { id: 9, virtual_tour_url: null, tour_id: '../x' };
+    expect(withSafeTour(p)).toBe(p);
+  });
+});
+
+describe('toursEmbedUrl', () => {
+  it('builds the tours embed URL of a tour id', () => {
+    expect(toursEmbedUrl(UUID)).toBe(TOURS_EMBED);
+    expect(toursEmbedUrl('Ab_9-z')).toBe(`${TOURS_ORIGIN}/embed/Ab_9-z`);
+    expect(toursTourId(toursEmbedUrl(UUID))).toBe(UUID);
+  });
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['empty', ''],
+    ['a slash', 'a/b'],
+    ['a dot', 'a.b'],
+    ['a space', ' abc'],
+    ['a query', 'abc?x=1'],
+    ['65 characters', 'a'.repeat(65)],
+  ])('returns null for %s', (_name, id) => {
+    expect(toursEmbedUrl(id)).toBeNull();
+  });
+});
+
+describe('listingTourUrl', () => {
+  it.each([
+    ['a safe URL', { virtual_tour_url: KUULA }, KUULA],
+    ['a trimmed safe URL', { virtual_tour_url: ` ${KUULA} ` }, KUULA],
+    ['a safe URL before tour_id', { virtual_tour_url: KUULA, tour_id: UUID }, KUULA],
+    ['tour_id only', { tour_id: UUID }, TOURS_EMBED],
+    ['tour_id with a null URL', { virtual_tour_url: null, tour_id: UUID }, TOURS_EMBED],
+    ['tour_id with an http URL', { virtual_tour_url: 'http://kuula.co/share/abc', tour_id: UUID }, TOURS_EMBED],
+    ['an http URL', { virtual_tour_url: 'http://kuula.co/share/abc' }, null],
+    ['an http URL and a null tour_id', { virtual_tour_url: 'http://kuula.co/share/abc', tour_id: null }, null],
+    ['a tour_id that is not a tours id', { virtual_tour_url: null, tour_id: 'a.b' }, null],
+    ['nothing', {}, null],
+  ])('%s', (_name, p, want) => {
+    expect(listingTourUrl(p)).toBe(want);
+  });
 });
 
 describe('toursTourId', () => {
@@ -135,19 +207,20 @@ describe('tourFrameAttrs', () => {
     });
   });
 
-  it('does not sandbox other hosts', () => {
+  it('gives other hosts the other-host sandbox', () => {
     expect(tourFrameAttrs(KUULA)).toEqual({
       src: KUULA,
       allow: TOUR_FRAME_ALLOW,
       referrerPolicy: TOUR_FRAME_REFERRER_POLICY,
-      sandbox: null,
+      sandbox: OTHER_TOUR_SANDBOX,
     });
-    expect(tourFrameAttrs(`https://x.tours.360ghar.com/embed/${UUID}`).sandbox).toBeNull();
+    expect(tourFrameAttrs('https://evil.example/tour').sandbox).toBe(OTHER_TOUR_SANDBOX);
+    expect(tourFrameAttrs(`https://x.tours.360ghar.com/embed/${UUID}`).sandbox).toBe(OTHER_TOUR_SANDBOX);
   });
 
-  it('does not throw for an empty or unparsable URL', () => {
-    expect(tourFrameAttrs('').sandbox).toBeNull();
-    expect(tourFrameAttrs('::not a url::').sandbox).toBeNull();
+  it('does not throw for an empty or unparsable URL, and still sandboxes it', () => {
+    expect(tourFrameAttrs('').sandbox).toBe(OTHER_TOUR_SANDBOX);
+    expect(tourFrameAttrs('::not a url::').sandbox).toBe(OTHER_TOUR_SANDBOX);
   });
 });
 
@@ -192,10 +265,10 @@ describe('applyTourFrame', () => {
     expect(el.allowFullscreen).toBe(true);
   });
 
-  it('writes no sandbox to a frame on another host', () => {
+  it('writes the other-host sandbox to a frame on another host', () => {
     const { el, calls } = fakeFrame();
     applyTourFrame(el, KUULA, 'Tour');
-    expect(calls).toEqual([]);
+    expect(calls).toEqual([['sandbox', OTHER_TOUR_SANDBOX]]);
     expect(el.src).toBe(KUULA);
     expect(el.allow).toBe(TOUR_FRAME_ALLOW);
     expect(el.referrerPolicy).toBe(TOUR_FRAME_REFERRER_POLICY);
@@ -203,11 +276,11 @@ describe('applyTourFrame', () => {
     expect(el.allowFullscreen).toBe(true);
   });
 
-  it('does not throw for an empty or unparsable URL and writes no sandbox', () => {
+  it('does not throw for an empty or unparsable URL and still writes a sandbox', () => {
     for (const url of ['', 'not a url']) {
       const { el, calls } = fakeFrame();
       expect(() => applyTourFrame(el, url, 'Tour')).not.toThrow();
-      expect(calls).toEqual([]);
+      expect(calls).toEqual([['sandbox', OTHER_TOUR_SANDBOX]]);
       expect(el.src).toBe(url);
     }
   });
@@ -225,18 +298,18 @@ describe('TourFrame', () => {
     expect(html).toMatch(/allowfullscreen/i);
   });
 
-  it('renders a Kuula tour with no sandbox attribute at all', () => {
+  it('renders a Kuula tour with the other-host sandbox', () => {
     const html = renderToStaticMarkup(<TourFrame url="https://kuula.co/share/collection/7abcd" title="Tour" />);
     expect(html).toContain('src="https://kuula.co/share/collection/7abcd"');
     expect(html).toContain(`allow="${TOUR_FRAME_ALLOW}"`);
     expect(html).toMatch(new RegExp(`referrerpolicy="${TOUR_FRAME_REFERRER_POLICY}"`, 'i'));
-    expect(html).not.toContain('sandbox');
+    expect(html).toContain(`sandbox="${OTHER_TOUR_SANDBOX}"`);
   });
 });
 
-/** The text of a file in this folder. */
+/** The text of a file, relative to this folder. */
 function source(name: string): string {
-  return readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
+  return readFileSync(new URL(name.startsWith('.') ? name : `./${name}`, import.meta.url), 'utf8');
 }
 
 /** A named import of `name` from `from`, with single quotes, as the code style writes it. Case-sensitive (D14). */
@@ -284,6 +357,20 @@ describe('the tour frame contract is used where tours render', () => {
     const src = source(name);
     expect(src).toMatch(importsFrom('withSafeTour', './tourFrame'));
     expect(src).toContain('withSafeTour(');
+  });
+
+  it.each([
+    ['../account/Account.tsx', '!p.virtual_tour_url'],
+    ['../post-property/PostProperty.tsx', '!done.virtual_tour_url'],
+  ])('%s decides "no tour" with listingTourUrl, the rule of the property pages', (name, rawGuard) => {
+    const src = source(name);
+    expect(src).toMatch(importsFrom('listingTourUrl', '@/features/property/tourFrame'));
+    expect(src).toContain('!listingTourUrl(');
+    expect(src).not.toContain(rawGuard);
+  });
+
+  it('the post-property success sheet takes tour_id from the loaded listing, because PUT returns none', () => {
+    expect(source('../post-property/PostProperty.tsx')).toContain('tour_id: done.tour_id ?? existing.data?.tour_id');
   });
 
   it('only tourFrame.ts holds the iframe allow literal (tests excepted)', () => {

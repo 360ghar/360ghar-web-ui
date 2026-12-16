@@ -15,6 +15,8 @@ const TOURS_ID = '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b';
 const TOURS_EMBED = `https://tours.360ghar.com/embed/${TOURS_ID}`;
 // The same literals as the official tours embed code (360-tours/web/src/utils/embedCode.ts).
 const TOURS_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms';
+// Tours on other hosts (Kuula) get this sandbox (OTHER_TOUR_SANDBOX in src/features/property/tourFrame.ts): no top navigation.
+const OTHER_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
 const TOURS_ALLOW = 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope';
 
 /** Waits until the islands inside `root` have hydrated (client:visible islands wait for the scroll). */
@@ -247,8 +249,8 @@ test('property: the 360° tour poster loads the tour only on click', async ({ pa
   await poster.click();
   const viewer = page.getByRole('dialog', { name: 'Media viewer' });
   await expect(viewer.locator('iframe[title^="360° tour"]')).toBeVisible();
-  // A tour on another host keeps today's frame: no sandbox.
-  await expect(viewer.locator('iframe[title^="360° tour"]')).not.toHaveAttribute('sandbox');
+  // A tour on another host gets the other-host sandbox, so it cannot navigate this page.
+  await expect(viewer.locator('iframe[title^="360° tour"]')).toHaveAttribute('sandbox', OTHER_SANDBOX);
   await expect(viewer.getByRole('button', { name: '360° tour' })).toHaveAttribute('aria-pressed', 'true');
   await expect(viewer.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute('href', TOUR);
   expect(frames.length).toBeGreaterThan(0);
@@ -274,7 +276,7 @@ test('property: the virtual tour page, with and without a tour', async ({ page }
   await expect(stage).toHaveAttribute('data-ready', '');
   await page.getByRole('button', { name: 'Start the tour' }).click();
   await expect(stage.locator('iframe')).toBeVisible();
-  await expect(stage.locator('iframe')).not.toHaveAttribute('sandbox');
+  await expect(stage.locator('iframe')).toHaveAttribute('sandbox', OTHER_SANDBOX);
   await expect(page.getByRole('button', { name: 'Start the tour' })).toHaveCount(0);
   await w.check();
 

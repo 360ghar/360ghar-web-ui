@@ -2,7 +2,7 @@ import { tourFrameAttrs } from './tourFrame';
 
 /**
  * The tour iframe: tourFrameAttrs(url) plus title, className and allowFullScreen. A 360 Tours embed gets the tours
- * sandbox. Other hosts get no sandbox attribute at all.
+ * sandbox. Other hosts get OTHER_TOUR_SANDBOX. Every tour frame has a sandbox.
  *
  * The file name is TourEmbed.tsx, not TourFrame.tsx: on a case-insensitive disk, './TourFrame' resolves to
  * ./tourFrame.ts (plan decision D14).
@@ -16,7 +16,7 @@ export function TourFrame({ url, title, className }: { url: string; title: strin
       title={title}
       allow={attrs.allow}
       referrerPolicy={attrs.referrerPolicy}
-      sandbox={attrs.sandbox ?? undefined}
+      sandbox={attrs.sandbox}
       allowFullScreen
     />
   );

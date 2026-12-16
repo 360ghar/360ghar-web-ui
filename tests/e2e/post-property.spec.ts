@@ -177,6 +177,39 @@ test('edit mode: loads the listing and saves with PUT', async ({ page }) => {
   await expect(page.getByText('Step 5 of 6')).toBeVisible();
 });
 
+test('edit mode: a listing with a linked 360 tour gets no Create 360 tour link', async ({ page }) => {
+  await signedIn(page);
+  // GET returns tour_id (attach_tour_links). PUT does not run attach_tour_links, so it returns tour_id null.
+  const listing = {
+    id: 4343, title: '2 BHK Apartment for rent in Sector 57', property_type: 'apartment', purpose: 'rent', base_price: 28000, monthly_rent: 28000,
+    full_address: 'Tower C, Sector 57, Gurugram', locality: 'Sector 57', city: 'Gurugram', bedrooms: 2, bathrooms: 2, owner_name: 'Asha Verma',
+    owner_contact: '+919876543210', amenities: [], images: [], virtual_tour_url: null, tour_id: '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b',
+  };
+  let saved = false;
+  await page.route(/\/api\/v1\/properties\/4343$/, async (route) => {
+    if (route.request().method() === 'PUT') {
+      saved = true;
+      return route.fulfill({ json: { ...listing, ...(route.request().postDataJSON() as Record<string, unknown>), tour_id: null } });
+    }
+    return route.fulfill({ json: listing });
+  });
+  await page.goto('/post-property?edit=4343');
+  await hydrated(page);
+  await expect(page.getByRole('radio', { name: 'Apartment' })).toHaveAttribute('aria-checked', 'true');
+  const next = page.getByRole('button', { name: 'Continue' });
+  for (const k of [2, 3, 4, 5, 6]) {
+    await next.click();
+    await expect(page.getByText(`Step ${k} of 6`)).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('heading', { name: 'Changes saved' })).toBeVisible();
+  expect(saved).toBe(true);
+  await expect(page.getByRole('link', { name: 'Go to My listings' })).toBeVisible();
+  // The tour_id of the loaded listing counts, so the sheet has no 360 Tours app link.
+  await expect(page.getByRole('region', { name: 'Make the 360° tour yourself' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create 360 tour' })).toHaveCount(0);
+});
+
 /** The live preview: the sticky aside from 1024 px, else the strip above the form (its content is in the page even when closed). */
 const preview = (page: Page) => page.locator((page.viewportSize()?.width ?? 0) >= 1024 ? '.post-aside .post-preview' : '.post-peek .post-preview');
 

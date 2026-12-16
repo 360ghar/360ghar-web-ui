@@ -9,7 +9,7 @@ export async function loadTour(Astro: AstroGlobal) {
   const raw = Astro.params.id ?? '';
   const id = /^\d{1,9}$/.test(raw) ? Number(raw) : null;
   const res = id ? await attempt(api.GET('/api/v1/properties/{property_id}', { params: { path: { property_id: id } } })) : null;
-  // A tour URL that is not https becomes null before the dev override, as in loadProperty.
+  // withSafeTour runs before the dev override, as in loadProperty: no https URL means no tour, and tour_id fills an empty URL.
   const p = withDevTour(res?.data ? withSafeTour(res.data) : null, Astro.url);
   const down = Boolean(res?.error && res.error.kind !== 'not_found');
   respond(Astro, 'short', { notFound: !p && !down, error: !p });

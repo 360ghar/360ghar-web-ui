@@ -7,7 +7,10 @@ import { withSafeTour } from './tourFrame';
 /** `peers`: homes of the same type for sale in the same locality, for the price context. */
 type PropertyData = { property: PropertyDetail | null; error: ApiError | null; similar: Property[]; peers: Property[] };
 
-/** Loads one property, a few similar homes and its locality peers. Never throws. A tour URL that is not https becomes null (withSafeTour). */
+/**
+ * Loads one property, a few similar homes and its locality peers. Never throws. virtual_tour_url becomes the tour that
+ * the site shows (withSafeTour): a URL that is not https becomes null, and an empty one takes the tours embed of tour_id.
+ */
 export async function loadProperty(id: number): Promise<PropertyData> {
   const res = await attempt(api.GET('/api/v1/properties/{property_id}', { params: { path: { property_id: id } } }));
   const property = res.data;
