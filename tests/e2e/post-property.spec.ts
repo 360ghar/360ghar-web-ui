@@ -75,6 +75,13 @@ test('signed in: posts the payload and shows the listing link', async ({ page })
   await expect(page.getByRole('link', { name: 'See the listing' })).toHaveAttribute('href', '/property/9999');
   await expect(page.getByText('What happens next')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Go to My listings' })).toHaveAttribute('href', '/account?tab=listings');
+  // The new listing has no 360 tour: the sheet links to the 360 Tours app with the listing selected. The link is not clicked.
+  const tour = page.getByRole('region', { name: 'Make the 360° tour yourself' });
+  await expect(tour).toBeVisible();
+  await expect(tour.getByRole('link', { name: 'Create 360 tour' })).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/9999');
+  // No store badges while PUBLIC_TOURS_APP_STORE_URL and PUBLIC_TOURS_PLAY_STORE_URL are unset.
+  await expect(tour.getByRole('link')).toHaveCount(1);
+  await expect(tour.getByRole('list')).toHaveCount(0);
   await axe(page);
   await page.getByRole('button', { name: 'Post another property' }).click();
   await expect(page.getByText('Step 1 of 6')).toBeVisible();
@@ -161,6 +168,8 @@ test('edit mode: loads the listing and saves with PUT', async ({ page }) => {
   expect(put).not.toHaveProperty('gender_preference');
   expect((put as unknown as Record<string, unknown>).title).toBe(listing.title);
   await expect(page.getByRole('link', { name: 'Go to My listings' })).toBeVisible();
+  // An edited listing with no 360 tour also gets the 360 Tours app link. The link is not clicked.
+  await expect(page.getByRole('region', { name: 'Make the 360° tour yourself' }).getByRole('link', { name: 'Create 360 tour' })).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/4242');
 
   // "Add photos" in My listings opens the photo step of the edit form.
   await page.goto('/post-property?edit=4242&step=photos');

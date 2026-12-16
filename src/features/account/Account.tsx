@@ -18,6 +18,9 @@ import FavouriteButton from '@/features/favourites/FavouriteButton';
 import { useFavourites } from '@/features/favourites/store';
 import { PropertyCardSkeleton, PropertyCardView } from '@/features/property/PropertyCardView';
 import { COMPARE_MAX, compareHref, toggleCompare, useCompareStore } from '@/features/search/compare';
+import { CreateTourLink } from '@/features/tours-app/CreateTour';
+import { CREATE_TOUR_COPY } from '@/features/tours-app/copy';
+import { createTourUrl } from '@/features/tours-app/links';
 import { api, call, multipart, timeoutMs, UPLOAD_TIMEOUT_MS } from '@/lib/api/client';
 import { ApiError, describeError } from '@/lib/api/errors';
 import type { components } from '@/lib/api/schema';
@@ -820,8 +823,11 @@ function Visits({ locale, t }: { locale: Locale; t: Strings }) {
   );
 }
 
-/** Status and the listing's own counts from the API, plus a nudge when it has no photo. */
-function ListingFacts({ p, t, locale }: { p: Property; t: Strings; locale: Locale }) {
+/**
+ * Status and the listing's own counts from the API, plus a nudge when it has no photo.
+ * With tourLink, a listing that has no 360 tour also links to the 360 Tours app (the listings tab only, not the compact overview card).
+ */
+function ListingFacts({ p, t, locale, tourLink = false }: { p: Property; t: Strings; locale: Locale; tourLink?: boolean }) {
   // A new or edited PG or flatmate listing waits for review before it shows on the site (listing_preferences.moderation_status).
   const review = p.listing_preferences?.moderation_status === 'pending_review';
   const live = !review && p.status === 'available' && p.is_available !== false;
@@ -838,6 +844,7 @@ function ListingFacts({ p, t, locale }: { p: Property; t: Strings; locale: Local
           {t.addPhotos}
         </a>
       ) : null}
+      {tourLink && !p.virtual_tour_url ? <CreateTourLink propertyId={p.id} locale={locale} /> : null}
     </p>
   );
 }
@@ -888,7 +895,16 @@ function Listings({ locale, t }: { locale: Locale; t: Strings }) {
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorView error={q.error} locale={locale} retry={() => void q.refetch()} />;
   const items = q.data.pages.flatMap((p) => p.items);
-  if (!items.length) return <AcctState name="listings" title={t.noListings} body={t.noListingsBody} action={{ label: t.post, href: localizePath('/post-property', locale) }} />;
+  if (!items.length)
+    return (
+      <AcctState
+        name="listings"
+        title={t.noListings}
+        body={t.noListingsBody}
+        action={{ label: t.post, href: localizePath('/post-property', locale) }}
+        secondary={{ label: CREATE_TOUR_COPY[locale].create, href: createTourUrl(null) }}
+      />
+    );
   return (
     <>
       <ul className="acct-table" aria-label={t.tabs.listings}>
@@ -908,7 +924,7 @@ function Listings({ locale, t }: { locale: Locale; t: Strings }) {
                     {price.period}
                   </span>
                 </p>
-                <ListingFacts p={p} t={t} locale={locale} />
+                <ListingFacts p={p} t={t} locale={locale} tourLink />
               </div>
               <div className="acct-row-actions">
                 <a className="btn btn-quiet" href={`${localizePath('/post-property', locale)}?edit=${p.id}`}>

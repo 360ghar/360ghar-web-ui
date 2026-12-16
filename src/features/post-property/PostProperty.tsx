@@ -14,6 +14,7 @@ import { initAuth, useAuthStore } from '@/features/auth/store';
 import { useAuth } from '@/features/auth/useAuth';
 import { PropertyCardView } from '@/features/property/PropertyCardView';
 import { PlacesInput } from '@/features/search/PlacesInput';
+import { CreateTourCta } from '@/features/tours-app/CreateTour';
 import { api, call, multipart, timeoutMs, UPLOAD_TIMEOUT_MS } from '@/lib/api/client';
 import { fetchAmenities } from '@/lib/api/amenities';
 import { ApiError, applyFieldErrors, describeError } from '@/lib/api/errors';
@@ -780,6 +781,8 @@ function Wizard({ locale }: { locale: Locale }) {
               </ol>
             </div>
           ) : null}
+          {/* New or edited, a listing with no 360 tour gets the 360 Tours app link. Link styles only: "See the listing" stays the one primary button. */}
+          {!done.virtual_tour_url ? <CreateTourCta propertyId={done.id} locale={locale} headingLevel={3} /> : null}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <a className="btn btn-primary" href={localizePath(`/property/${done.id}`, locale)}>
               {t.view}
