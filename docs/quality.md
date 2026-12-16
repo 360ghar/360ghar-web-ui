@@ -110,7 +110,7 @@ Lane web-ui of tours v2 phase P0 (plan `docs/plans/2026-12-16-tours-v2-create-to
 
 Notes:
 
-- The build prerenders `/faq`, which reads `GET /api/v1/faqs/public` at build time. `API_ORIGIN=http://127.0.0.1:9` in the shell does not change the server origin that the build inlines: the value in `.env` (`https://api.360ghar.com`) wins. So this build read the public FAQ list from production for `/faq` and `/hi/faq` (read-only GET requests, no writes). The other prerendered routes each took 26 ms or less, so none of them waited on the network.
+- The build prerenders `/faq`, which reads `GET /api/v1/faqs/public` at build time. `API_ORIGIN=http://127.0.0.1:9` in the shell does not change the server origin that the build inlines: the value in `.env` (`https://api.360ghar.com`) wins. So this build read the public FAQ list from production (read-only GET, no writes). `/faq` took 773 ms to prerender and has 14 questions. `/hi/faq` took 9 ms and has the same 14 questions: most likely the server-side GET cache of `src/lib/api/client.ts` (`caches.default`) served it. The other prerendered routes each took 26 ms or less.
 - The production build was not deployed.
 
 Not run (reasons):
