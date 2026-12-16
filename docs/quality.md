@@ -123,3 +123,23 @@ Not run (reasons):
 6. The backend fallback page at `/tours/create/*` when the app is not installed: backend lane, live host.
 7. Real store URLs: the 360 Tours store pages do not exist yet. Unit tests cover set, unset and invalid values. Nobody saw the store badges in a browser.
 8. Screenshots at 360, 768 and 1440 px checked by eye: this lane run has no visual review step.
+
+## 2026-12-16 tours v2 P0 review fixes
+
+Review fixes F1 to F3 of the web-ui lane (plan decisions D24 to D26). The checks ran on `a34190f`, the code commit of the fixes. No dev server ran during the build.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | 0 problems (exit 0) |
+| `pnpm typecheck` (astro check + tsc) | 0 errors, 0 warnings, 5 hints, 889 files. The same 5 hints as before |
+| `pnpm test` (Vitest) | 1307 pass, 1 skipped, 174 files. 28 new cases in `tourFrame.test.tsx`. 30 cases failed on the old sources (red run) |
+| `pnpm build` | ok (exit 0). The `tourFrame` client chunk has `OTHER_TOUR_SANDBOX`. The build prerendered `/faq` from the production FAQ list again (read-only GET; see the notes of the section above) |
+| `playwright test tests/e2e/account.spec.ts tests/e2e/post-property.spec.ts --project=desktop --project=phone -g "listings show status\|an empty account\|posts the payload\|the overview shows\|edit mode\|tour rule of the property pages"` | 14 pass. Env: `API_ORIGIN=http://127.0.0.1:9 PUBLIC_GOOGLE_MAPS_API_KEY= pnpm dev`; the proxy check printed 502. The two new tests failed on the old `Create 360 tour` guards (red run, desktop): the account test got the link for listing 8 (with `tour_id`) and not for listing 7 (with an `http://` URL); the edit test found the link on a listing with `tour_id` |
+| `pnpm check:api` | exit 0 after the API sync (`573cf44`) |
+
+Not run (reasons):
+
+1. `tests/e2e/property.spec.ts` (the two Kuula checks now expect `OTHER_TOUR_SANDBOX`): the same reason as item 1 of the section above (live listing 182 through `API_ORIGIN`).
+2. A real Kuula tour under `OTHER_TOUR_SANDBOX` (load, drag, gyroscope, full screen, VR mode): needs the live Kuula host and devices.
+3. A listing with only `tour_id` (no `virtual_tour_url`) on the live API: no test listing has a linked, published tour. Unit tests and the mocked e2e tests cover the rule.
+4. Items 2 to 8 of the section above still apply.
