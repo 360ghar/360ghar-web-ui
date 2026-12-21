@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { TourFrame } from './TourEmbed';
 import {
   OTHER_TOUR_SANDBOX,
+  SITE_ORIGINS,
+  SITE_ORIGIN_TOUR_SANDBOX,
   TOUR_FRAME_ALLOW,
   TOUR_FRAME_REFERRER_POLICY,
   TOURS_EMBED_SANDBOX,
@@ -42,9 +44,17 @@ describe('tour frame contract literals', () => {
     expect(OTHER_TOUR_SANDBOX.startsWith(`${TOURS_EMBED_SANDBOX} `)).toBe(true);
   });
 
+  it('give a URL on the origin of this site the other-host tokens without allow-same-origin', () => {
+    expect(SITE_ORIGINS).toEqual(['https://360ghar.com', 'https://www.360ghar.com']);
+    expect(SITE_ORIGIN_TOUR_SANDBOX).toBe('allow-scripts allow-popups allow-forms allow-orientation-lock allow-pointer-lock');
+    expect(SITE_ORIGIN_TOUR_SANDBOX.split(' ')).not.toContain('allow-same-origin');
+    expect(SITE_ORIGIN_TOUR_SANDBOX).toBe(OTHER_TOUR_SANDBOX.replace('allow-same-origin ', ''));
+  });
+
   it.each([
     ['TOURS_EMBED_SANDBOX', TOURS_EMBED_SANDBOX],
     ['OTHER_TOUR_SANDBOX', OTHER_TOUR_SANDBOX],
+    ['SITE_ORIGIN_TOUR_SANDBOX', SITE_ORIGIN_TOUR_SANDBOX],
   ])('%s does not let the frame or its popups navigate this page', (_name, sandbox) => {
     const tokens = sandbox.split(' ');
     expect(tokens.filter((t) => t.startsWith('allow-top-navigation'))).toEqual([]);
@@ -218,6 +228,20 @@ describe('tourFrameAttrs', () => {
     expect(tourFrameAttrs(`https://x.tours.360ghar.com/embed/${UUID}`).sandbox).toBe(OTHER_TOUR_SANDBOX);
   });
 
+  it.each([
+    'https://360ghar.com/property/182/virtual-tour',
+    'https://www.360ghar.com/blog',
+    'https://360GHAR.com:443/property/182',
+  ])('gives %s, a URL on the origin of this site, no allow-same-origin', (url) => {
+    expect(tourFrameAttrs(url).sandbox).toBe(SITE_ORIGIN_TOUR_SANDBOX);
+  });
+
+  it('keeps allow-same-origin for other 360ghar.com hosts, which have another origin', () => {
+    expect(tourFrameAttrs(`${TOURS_ORIGIN}/view/${UUID}`).sandbox).toBe(OTHER_TOUR_SANDBOX);
+    expect(tourFrameAttrs('https://vr.360ghar.com/t/1').sandbox).toBe(OTHER_TOUR_SANDBOX);
+    expect(tourFrameAttrs('https://360ghar.com:8443/x').sandbox).toBe(OTHER_TOUR_SANDBOX);
+  });
+
   it('does not throw for an empty or unparsable URL, and still sandboxes it', () => {
     expect(tourFrameAttrs('').sandbox).toBe(OTHER_TOUR_SANDBOX);
     expect(tourFrameAttrs('::not a url::').sandbox).toBe(OTHER_TOUR_SANDBOX);
@@ -276,6 +300,13 @@ describe('applyTourFrame', () => {
     expect(el.allowFullscreen).toBe(true);
   });
 
+  it('writes the site-origin sandbox to a frame on the origin of this site', () => {
+    const { el, calls } = fakeFrame();
+    applyTourFrame(el, 'https://360ghar.com/property/182', 'Tour');
+    expect(calls).toEqual([['sandbox', SITE_ORIGIN_TOUR_SANDBOX]]);
+    expect(el.src).toBe('https://360ghar.com/property/182');
+  });
+
   it('does not throw for an empty or unparsable URL and still writes a sandbox', () => {
     for (const url of ['', 'not a url']) {
       const { el, calls } = fakeFrame();
@@ -304,6 +335,12 @@ describe('TourFrame', () => {
     expect(html).toContain(`allow="${TOUR_FRAME_ALLOW}"`);
     expect(html).toMatch(new RegExp(`referrerpolicy="${TOUR_FRAME_REFERRER_POLICY}"`, 'i'));
     expect(html).toContain(`sandbox="${OTHER_TOUR_SANDBOX}"`);
+  });
+
+  it('renders a URL on the origin of this site with the site-origin sandbox', () => {
+    const html = renderToStaticMarkup(<TourFrame url="https://360ghar.com/property/182" title="Tour" />);
+    expect(html).toContain(`sandbox="${SITE_ORIGIN_TOUR_SANDBOX}"`);
+    expect(html).not.toContain('allow-same-origin');
   });
 });
 

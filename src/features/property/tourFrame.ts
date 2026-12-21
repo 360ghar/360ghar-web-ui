@@ -4,8 +4,9 @@
  *
  * A 360 Tours embed (https://tours.360ghar.com/embed/{tourId}) gets the same allow, sandbox and referrer policy as
  * the official embed code (360-tours/web/src/utils/embedCode.ts). Tours on other hosts (for example Kuula) get the
- * same allow and referrer policy, and the sandbox OTHER_TOUR_SANDBOX. Owners can set any https URL, so no tour frame
- * is without a sandbox, and no sandbox lets the frame navigate this page.
+ * same allow and referrer policy, and the sandbox OTHER_TOUR_SANDBOX. A URL on the origin of this site gets
+ * SITE_ORIGIN_TOUR_SANDBOX, which has no allow-same-origin. Owners can set any https URL, so no tour frame is without a
+ * sandbox, and no sandbox lets the frame navigate this page.
  *
  * Pure functions only: no DOM globals, so server code, islands and page scripts can all import this file.
  */
@@ -26,6 +27,17 @@ export const TOURS_EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-popups
  * (mouse look). Neither token lets the frame navigate this page.
  */
 export const OTHER_TOUR_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
+
+/** The origins that serve this site. A frame on one of them has the same origin as the page. */
+export const SITE_ORIGINS: readonly string[] = ['https://360ghar.com', 'https://www.360ghar.com'];
+
+/**
+ * The sandbox for a tour URL on the origin of this site: OTHER_TOUR_SANDBOX less allow-same-origin. A frame with
+ * allow-scripts, allow-same-origin and the origin of the page can remove its own sandbox through the parent document.
+ * Without allow-same-origin the frame gets an opaque origin and cannot reach this page. Other hosts keep
+ * allow-same-origin: their own origin cannot reach this page, and 360 viewers need it for their storage and requests.
+ */
+export const SITE_ORIGIN_TOUR_SANDBOX = 'allow-scripts allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
 
 /** Same literal as EMBED_IFRAME_REFERRER_POLICY. */
 export const TOUR_FRAME_REFERRER_POLICY = 'strict-origin-when-cross-origin';
@@ -94,13 +106,23 @@ export type TourFrameAttrs = {
   sandbox: string;
 };
 
-/** The iframe attributes for a tour URL. sandbox is TOURS_EMBED_SANDBOX for a tours embed URL, else OTHER_TOUR_SANDBOX. */
+/** TOURS_EMBED_SANDBOX for a tours embed URL, SITE_ORIGIN_TOUR_SANDBOX for a URL on SITE_ORIGINS, else OTHER_TOUR_SANDBOX. */
+function tourSandbox(url: string): string {
+  if (toursTourId(url) !== null) return TOURS_EMBED_SANDBOX;
+  const origin = parse(url)?.origin;
+  return origin !== undefined && SITE_ORIGINS.includes(origin) ? SITE_ORIGIN_TOUR_SANDBOX : OTHER_TOUR_SANDBOX;
+}
+
+/**
+ * The iframe attributes for a tour URL. sandbox is TOURS_EMBED_SANDBOX for a tours embed URL, SITE_ORIGIN_TOUR_SANDBOX
+ * for a URL on the origin of this site, else OTHER_TOUR_SANDBOX.
+ */
 export function tourFrameAttrs(url: string): TourFrameAttrs {
   return {
     src: url,
     allow: TOUR_FRAME_ALLOW,
     referrerPolicy: TOUR_FRAME_REFERRER_POLICY,
-    sandbox: toursTourId(url) === null ? OTHER_TOUR_SANDBOX : TOURS_EMBED_SANDBOX,
+    sandbox: tourSandbox(url),
   };
 }
 
