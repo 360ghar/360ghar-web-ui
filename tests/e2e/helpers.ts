@@ -21,8 +21,10 @@ export function watch(page: Page) {
  * answers 204, so no request leaves the machine and the page stays (a 204 response does not replace the document).
  */
 export async function clickExternalLink(page: Page, link: Locator, url: string) {
-  // Match the exact URL, not a glob: store URLs have a query (?id=...).
-  const href = new URL(url).href;
+  // Match the exact URL, not a glob: store URLs have a query (?id=...). A request URL has no fragment, so drop it.
+  const expected = new URL(url);
+  expected.hash = '';
+  const href = expected.href;
   const matches = (u: URL | string) => (typeof u === 'string' ? u : u.href) === href;
   const handler = (route: Route) => route.fulfill({ status: 204, body: '' });
   await page.route(matches, handler);
