@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TOURS_ORIGIN } from '@/features/property/tourFrame';
-import { SECURITY_HEADERS } from './securityHeaders';
+import { SAME_ORIGIN_FRAME_HEADERS, SAME_ORIGIN_FRAME_PATH, SECURITY_HEADERS } from './securityHeaders';
 
 /**
  * Guards the tour frame. Property pages frame https://tours.360ghar.com/embed/{tourId}, and the frame asks for
@@ -103,6 +103,25 @@ function headersFileBlock(text: string): Record<string, string> {
   return out;
 }
 
+/** The rules of public/_headers by path: the headers that a rule sets and the names that it removes with "! ". */
+function headersFileRules(text: string): Map<string, { set: Record<string, string>; unset: string[] }> {
+  const rules = new Map<string, { set: Record<string, string>; unset: string[] }>();
+  let rule: { set: Record<string, string>; unset: string[] } | undefined;
+  for (const line of text.split(/\r?\n/)) {
+    if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      rule = { set: {}, unset: [] };
+      rules.set(line.trim(), rule);
+      continue;
+    }
+    const unset = /^\s+!\s+([A-Za-z0-9-]+)\s*$/.exec(line);
+    if (unset) rule?.unset.push(unset[1]!);
+    const m = /^\s+([A-Za-z0-9-]+):\s*(.*?)\s*$/.exec(line);
+    if (m && rule) rule.set[m[1]!] = m[2]!;
+  }
+  return rules;
+}
+
 /** The [headers.values] of the [[headers]] block for "/*" in netlify.toml. */
 function netlifyBlock(text: string): Record<string, string> {
   const lines = text.split(/\r?\n/);
@@ -125,6 +144,42 @@ describe('SECURITY_HEADERS and the tour frame', () => {
 
   it('has a Permissions-Policy that does not deny the tour frame features', () => {
     expect(deniedFrameFeatures(headerValue(SECURITY_HEADERS, 'Permissions-Policy'), TOURS_ORIGIN)).toEqual([]);
+  });
+});
+
+describe('frame headers (plan D27)', () => {
+  const headersFile = () => readFileSync(new URL('../../public/_headers', import.meta.url), 'utf8');
+
+  it('no page of the site can load in a frame, also not in a frame of this site', () => {
+    expect(headerValue(SECURITY_HEADERS, 'X-Frame-Options')).toBe('DENY');
+    const csp = cspDirectives(headerValue(SECURITY_HEADERS, 'Content-Security-Policy') ?? '');
+    expect(csp.get('frame-ancestors')).toEqual(["'none'"]);
+    // Only frame-ancestors: the policy does not limit what a page loads or frames.
+    expect([...csp.keys()]).toEqual(['frame-ancestors']);
+  });
+
+  it('lets only this origin frame /blueprint3d/, and removes the values of /* first', () => {
+    const rule = headersFileRules(headersFile()).get(SAME_ORIGIN_FRAME_PATH);
+    expect(rule).toBeDefined();
+    expect(rule!.unset.sort()).toEqual(['Content-Security-Policy', 'X-Frame-Options']);
+    expect(rule!.set).toEqual(SAME_ORIGIN_FRAME_HEADERS);
+    expect(SAME_ORIGIN_FRAME_HEADERS).toEqual({ 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "frame-ancestors 'self'" });
+  });
+
+  it('has no other rule that changes a frame header', () => {
+    const frameHeaders = ['x-frame-options', 'content-security-policy'];
+    for (const [path, rule] of headersFileRules(headersFile())) {
+      if (path === '/*' || path === SAME_ORIGIN_FRAME_PATH) continue;
+      expect(Object.keys(rule.set).map((h) => h.toLowerCase()).filter((h) => frameHeaders.includes(h)), path).toEqual([]);
+      expect(rule.unset.map((h) => h.toLowerCase()).filter((h) => frameHeaders.includes(h)), path).toEqual([]);
+    }
+  });
+
+  it('the design blueprint tool frames a page under /blueprint3d/, the one framable folder', () => {
+    const src = readFileSync(new URL('../features/tools/blueprint/Blueprint.tsx', import.meta.url), 'utf8');
+    const frameSrc = /const SRC = '([^']+)'/.exec(src)?.[1];
+    expect(frameSrc).toBeDefined();
+    expect(frameSrc!.startsWith(SAME_ORIGIN_FRAME_PATH.slice(0, -1))).toBe(true);
   });
 });
 

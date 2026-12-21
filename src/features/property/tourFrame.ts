@@ -37,10 +37,10 @@ export const SITE_ORIGINS: readonly string[] = ['https://360ghar.com', 'https://
  * Without allow-same-origin the frame gets an opaque origin and cannot reach this page. Other hosts keep
  * allow-same-origin, because 360 viewers (Kuula) need their own origin for their storage and requests.
  *
- * Limit: this check sees only the URL string. A URL on another host can redirect the frame, or its script can navigate
- * the frame, to a page on this site. That page then loads with allow-same-origin. A page on this site runs only site
- * code, so abuse also needs script that an attacker controls on this origin. The plan (D27) lists the fixes that close
- * this, which need a decision.
+ * This check sees only the URL string. A URL on another host can redirect the frame, or its script can navigate the
+ * frame, to a page on this site. The pages of this site send X-Frame-Options: DENY and frame-ancestors 'none'
+ * (src/lib/securityHeaders.ts, plan D27), so the browser does not load them in the frame. Only the static
+ * /blueprint3d/ folder can load in a frame of this site.
  */
 export const SITE_ORIGIN_TOUR_SANDBOX = 'allow-scripts allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
 
