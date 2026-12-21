@@ -21,7 +21,11 @@ for (const file of ENV_FILES) {
   Object.assign(fromFiles, parseEnv(text));
 }
 for (const name of ['PUBLIC_AI_OWNER_TOOLS', 'PUBLIC_TOURS_APP_STORE_URL', 'PUBLIC_TOURS_PLAY_STORE_URL']) {
-  if (process.env[name] === undefined && fromFiles[name] !== undefined) process.env[name] = fromFiles[name];
+  const value = fromFiles[name];
+  if (process.env[name] !== undefined || value === undefined) continue;
+  // Vite expands $NAME and ${NAME} in the env files; parseEnv does not. Stop, so the specs never test another value.
+  if (value.includes('$')) throw new Error(`${name} in an env file has a $: only Vite expands it. Set ${name} in the shell.`);
+  process.env[name] = value;
 }
 
 const baseURL = process.env.BASE_URL ?? 'http://localhost:4321';
