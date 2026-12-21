@@ -81,12 +81,18 @@ test('signed in: posts the payload and shows the listing link', async ({ page })
   await expect(tour).toBeVisible();
   const createTour = tour.getByRole('link', { name: 'Create 360 tour' });
   await expect(createTour).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/9999');
-  // One store badge for each store URL of the dev server (playwright.config.ts reads them from .env), none when both are unset.
+  // One store badge for each store URL of the dev server (playwright.config.ts reads its env files), Google Play first,
+  // none when both are unset. A click on each badge opens its store page in this tab.
   const stores = readToursStoreLinks(process.env);
-  const badges = [stores.ios, stores.android].filter((url) => url !== null).length;
-  await expect(tour.getByRole('link')).toHaveCount(1 + badges);
-  await expect(tour.getByRole('list')).toHaveCount(badges > 0 ? 1 : 0);
+  const badgeUrls = [stores.android, stores.ios].filter((url) => url !== null);
+  await expect(tour.getByRole('link')).toHaveCount(1 + badgeUrls.length);
+  await expect(tour.getByRole('list')).toHaveCount(badgeUrls.length > 0 ? 1 : 0);
   await clickExternalLink(page, createTour, 'https://api.360ghar.com/tours/create/9999');
+  const badges = tour.getByRole('list').getByRole('link');
+  for (const [i, url] of badgeUrls.entries()) {
+    await expect(badges.nth(i)).toHaveAttribute('href', url);
+    await clickExternalLink(page, badges.nth(i), url);
+  }
   await axe(page);
   await page.getByRole('button', { name: 'Post another property' }).click();
   await expect(page.getByText('Step 1 of 6')).toBeVisible();

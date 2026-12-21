@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
 /** Fails on page errors and on horizontal scroll. */
 export function watch(page: Page) {
@@ -21,13 +21,17 @@ export function watch(page: Page) {
  * answers 204, so no request leaves the machine and the page stays (a 204 response does not replace the document).
  */
 export async function clickExternalLink(page: Page, link: Locator, url: string) {
-  await page.route(url, (route) => route.fulfill({ status: 204, body: '' }));
-  const request = page.waitForRequest(url);
+  // Match the exact URL, not a glob: store URLs have a query (?id=...).
+  const href = new URL(url).href;
+  const matches = (u: URL | string) => (typeof u === 'string' ? u : u.href) === href;
+  const handler = (route: Route) => route.fulfill({ status: 204, body: '' });
+  await page.route(matches, handler);
+  const request = page.waitForRequest((r) => matches(r.url()));
   await link.click();
   const r = await request;
   expect(r.isNavigationRequest()).toBe(true);
   expect(r.frame()).toBe(page.mainFrame());
-  await page.unroute(url);
+  await page.unroute(matches, handler);
 }
 
 /** WCAG 2.2 AA scan. Colour contrast on images is excluded (photos). */
