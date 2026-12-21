@@ -35304,7 +35304,7 @@ export interface operations {
     list_ai_jobs_api_v1_ai_jobs_get: {
         parameters: {
             query?: {
-                /** @description Filter by tour */
+                /** @description Filter by tour. Jobs of its scenes are included. */
                 tour_id?: string | null;
                 /** @description Filter by job status */
                 status?: components["schemas"]["AIJobStatus"] | null;

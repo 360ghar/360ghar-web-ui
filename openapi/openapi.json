@@ -26446,10 +26446,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by tour",
+              "description": "Filter by tour. Jobs of its scenes are included.",
               "title": "Tour Id"
             },
-            "description": "Filter by tour"
+            "description": "Filter by tour. Jobs of its scenes are included."
           },
           {
             "name": "status",
