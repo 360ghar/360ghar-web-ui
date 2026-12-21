@@ -45,17 +45,28 @@ Sources: `360-tours/docs/design/2026-12-15-tours-v2-design.md` (WS3 "360ghar.com
 export const TOURS_ORIGIN = 'https://tours.360ghar.com';
 /** Same literal as EMBED_IFRAME_ALLOW in 360-tours/web/src/utils/embedCode.ts. */
 export const TOUR_FRAME_ALLOW = 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope';
-/** Same literal as EMBED_IFRAME_SANDBOX. Applied to tours.360ghar.com embeds only. */
+/** Same literal as EMBED_IFRAME_SANDBOX. Applied to tours.360ghar.com embeds. */
 export const TOURS_EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms';
+/** Tours on other hosts (D24). No allow-top-navigation* and no allow-popups-to-escape-sandbox. */
+export const OTHER_TOUR_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
+/** The origins that serve this site (D27). */
+export const SITE_ORIGINS: readonly string[] = ['https://360ghar.com', 'https://www.360ghar.com'];
+/** A tour URL on SITE_ORIGINS (D27): OTHER_TOUR_SANDBOX less allow-same-origin. */
+export const SITE_ORIGIN_TOUR_SANDBOX = 'allow-scripts allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
 export const TOUR_FRAME_REFERRER_POLICY = 'strict-origin-when-cross-origin';
 /** The trimmed URL when it parses and its protocol is https:, else null. */
 export function safeTourUrl(raw: string | null | undefined): string | null;
-/** A copy of p with virtual_tour_url passed through safeTourUrl (same object when nothing changes). */
-export function withSafeTour<T extends { virtual_tour_url?: string | null }>(p: T): T;
+/** https://tours.360ghar.com/embed/{tourId} when tourId matches /^[A-Za-z0-9_-]{1,64}$/, else null (D25). */
+export function toursEmbedUrl(tourId: string | null | undefined): string | null;
+export type TourFields = { virtual_tour_url?: string | null; tour_id?: string | null };
+/** The tour that the site shows (D25): safeTourUrl(virtual_tour_url), else toursEmbedUrl(tour_id), else null. */
+export function listingTourUrl(p: TourFields): string | null;
+/** A copy of p with virtual_tour_url set to listingTourUrl(p), so the tour_id fallback applies (same object when nothing changes). */
+export function withSafeTour<T extends TourFields>(p: T): T;
 /** The tour id of https://tours.360ghar.com/embed/{tourId}: exact host, one path segment, optional trailing slash, any query or hash; id matches /^[A-Za-z0-9_-]{1,64}$/. Else null. */
 export function toursTourId(url: string | null | undefined): string | null;
-export type TourFrameAttrs = { src: string; allow: string; referrerPolicy: 'strict-origin-when-cross-origin'; sandbox: string | null };
-/** sandbox is TOURS_EMBED_SANDBOX for a tours embed URL, null for other hosts. */
+export type TourFrameAttrs = { src: string; allow: string; referrerPolicy: 'strict-origin-when-cross-origin'; sandbox: string };
+/** sandbox is TOURS_EMBED_SANDBOX for a tours embed URL, SITE_ORIGIN_TOUR_SANDBOX for a URL on SITE_ORIGINS, else OTHER_TOUR_SANDBOX (D24, D27). Never without a sandbox. */
 export function tourFrameAttrs(url: string): TourFrameAttrs;
 /** "Open in a new tab" target: https://tours.360ghar.com/view/{tourId} for a tours embed URL, else the URL unchanged. */
 export function tourOpenUrl(url: string): string;
@@ -70,7 +81,7 @@ export type TourFrameTarget = {
 };
 /**
  * Writes tourFrameAttrs(url) to el: the sandbox, allow, referrerPolicy, title and allowFullscreen = true, then src last (D16).
- * Calls el.setAttribute('sandbox', attrs.sandbox) only when attrs.sandbox is not null (no call for other hosts).
+ * Makes exactly one call el.setAttribute('sandbox', attrs.sandbox), for every URL (D24).
  * Call it before the frame goes into the document. It does not throw for '' or a URL that does not parse.
  */
 export function applyTourFrame(el: TourFrameTarget, url: string, title: string): void;
@@ -79,7 +90,7 @@ export function applyTourFrame(el: TourFrameTarget, url: string, title: string):
 `src/features/property/TourEmbed.tsx` (T1). The file name is not `TourFrame.tsx` (D14). The export name is `TourFrame`:
 
 ```tsx
-/** The tour iframe: tourFrameAttrs(url) plus title, className and allowFullScreen. No sandbox attribute at all when attrs.sandbox is null. */
+/** The tour iframe: tourFrameAttrs(url) plus title, className and allowFullScreen. The sandbox attribute is always set (D24). */
 export function TourFrame(props: { url: string; title: string; className?: string }): JSX.Element;
 ```
 
@@ -129,9 +140,9 @@ Copy (T4). No em dashes. Hindi follows the site style ("360° टूर").
 
 Placements (T5, D8):
 
-- `Account.tsx` `ListingFacts`: a new prop `tourLink?: boolean` (default `false`). When it is true and `!p.virtual_tour_url`, render `<CreateTourLink propertyId={p.id} locale={locale} />` after the "Add photos" link. Only the `Listings` tab passes `tourLink`; the compact overview card (line 1378) does not.
+- `Account.tsx` `ListingFacts`: a new prop `tourLink?: boolean` (default `false`). When it is true and `!listingTourUrl(p)` (D25: no https `virtual_tour_url` and no valid `tour_id`), render `<CreateTourLink propertyId={p.id} locale={locale} />` after the "Add photos" link. Only the `Listings` tab passes `tourLink`; the compact overview card (line 1378) does not.
 - `Account.tsx` `Listings` empty state: `secondary={{ label: CREATE_TOUR_COPY[locale].create, href: createTourUrl(null) }}` on the existing `AcctState`.
-- `PostProperty.tsx` success sheet: `<CreateTourCta propertyId={done.id} locale={locale} headingLevel={3} />` between the "What happens next" block and the action row, only when `!done.virtual_tour_url` (new and edit).
+- `PostProperty.tsx` success sheet: `<CreateTourCta propertyId={done.id} locale={locale} headingLevel={3} />` between the "What happens next" block and the action row, only when `!listingTourUrl({ virtual_tour_url: done.virtual_tour_url, tour_id: done.tour_id ?? existing.data?.tour_id })` (D25; new and edit).
 
 ### Tasks
 
@@ -189,7 +200,7 @@ NOT-RUN checks (cannot run in this environment):
 - [x] T2 Gallery, virtual tour page and loaders use the contract. Result: `Gallery.tsx` renders `TourFrame` and opens a tours embed on `/view/{tourId}`; the `VirtualTourPage.astro` script calls `applyTourFrame` and its new-tab link uses `tourOpenUrl`; `loadProperty` and `loadTour` pass the API record through `withSafeTour`. 5 new source-scan tests in `tourFrame.test.tsx`; a new tours embed test and two Kuula no-sandbox checks in `tests/e2e/property.spec.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (884 files); `pnpm test` 172 files, 1240 passed, 1 skipped. NOT-RUN: `tests/e2e/property.spec.ts` (NOT-RUN item 1).
 - [x] T3 Create link and store env module. Result: `src/features/tours-app/links.ts` (`createTourUrl`, `readToursStoreLinks`, `TOURS_STORE_LINKS`); `PUBLIC_TOURS_APP_STORE_URL` and `PUBLIC_TOURS_PLAY_STORE_URL` in `src/env.d.ts` and `.env.example` (empty); 22 new unit tests in `links.test.ts`. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (886 files); `pnpm test` 173 files, 1262 passed, 1 skipped. NOT-RUN: real store URLs (NOT-RUN item 7).
 - [x] T4 CTA components with English and Hindi copy. Result: `src/features/tours-app/copy.ts` (`CREATE_TOUR_COPY`, the plan Copy table, checked by bytes) and `CreateTour.tsx` (`CreateTourLink`, `ToursAppStores`, `CreateTourCta`); 17 new unit tests in `CreateTour.test.tsx` (markup for en and hi, store links set and unset, heading level, and a source scan for D11). Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (889 files); `pnpm test` 174 files, 1279 passed, 1 skipped. NOT-RUN: real store URLs (NOT-RUN item 7), screenshots (NOT-RUN item 8).
-- [x] T5 CTA in the owner flows. Result: `Account.tsx` `ListingFacts` takes `tourLink` (only the listings tab passes it) and shows `CreateTourLink` for a listing with no `virtual_tour_url`; the empty listings state has the `secondary` create link (`new`); the `PostProperty.tsx` success sheet shows `CreateTourCta` (h3) between "What happens next" and the action row, new and edit, when `done.virtual_tour_url` is empty. e2e: 5 tests changed in `account.spec.ts` and `post-property.spec.ts` (D20). Run with the env override (proxy check printed 502, 0 Maps requests): the 3 named tests failed at the new assertions before the change (6 failed) and passed after it (6 passed, desktop and phone); with the overview and edit-mode tests, 10 passed. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (889 files); `pnpm test` 174 files, 1279 passed, 1 skipped. NOT-RUN: items 5 and 6 (universal link and fallback page), item 7 (real store URLs), item 8 (screenshots).
+- [x] T5 CTA in the owner flows. Result: `Account.tsx` `ListingFacts` takes `tourLink` (only the listings tab passes it) and shows `CreateTourLink` for a listing with no `virtual_tour_url` (guard replaced by `listingTourUrl` in the review fixes, D25); the empty listings state has the `secondary` create link (`new`); the `PostProperty.tsx` success sheet shows `CreateTourCta` (h3) between "What happens next" and the action row, new and edit, when `done.virtual_tour_url` is empty. e2e: 5 tests changed in `account.spec.ts` and `post-property.spec.ts` (D20). Run with the env override (proxy check printed 502, 0 Maps requests): the 3 named tests failed at the new assertions before the change (6 failed) and passed after it (6 passed, desktop and phone); with the overview and edit-mode tests, 10 passed. Gates: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors (889 files); `pnpm test` 174 files, 1279 passed, 1 skipped. NOT-RUN: items 5 and 6 (universal link and fallback page), item 7 (real store URLs), item 8 (screenshots).
 - [x] T6 Lane docs and full lane gates. Result: `docs/inventory.md` (the `/property/:id/virtual-tour`, `/account` and `/post-property` rows), `docs/backend-gaps.md` (request R28: `/tours/create/*`, the tours-app registry entry, the `virtual_tour_url` fill rule, release order D12), `docs/quality.md` (section "2026-12-16 tours v2 P0"). Full lane gates on `e3550a2`, no dev server running: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors, 0 warnings, 5 hints (889 files, none in lane files); `pnpm test` 174 files, 1279 passed, 1 skipped; `pnpm build` exit 0. e2e re-run of the committed T5 specs with the env override (proxy check 502): 10 passed, desktop and phone (D21). NOT-RUN: items 1 to 8; item 9 did not apply (the e2e ran).
 
 - [x] Review fixes F1 to F3. Result: API sync (`573cf44`, D26); every tour frame has a sandbox (D24); `listingTourUrl` and `tour_id` for the property pages and both "Create 360 tour" guards (D25) (`a34190f`). New unit cases in `tourFrame.test.tsx` (30 of them failed on the old sources); new e2e tests `account: listings use the tour rule of the property pages for Create 360 tour` and `edit mode: a listing with a linked 360 tour gets no Create 360 tour link` (both failed on the old guards); the two Kuula checks in `property.spec.ts` now expect `OTHER_TOUR_SANDBOX`. Full lane gates on `a34190f`, no dev server running: `pnpm lint` 0 problems; `pnpm typecheck` 0 errors, 0 warnings, 5 hints (889 files); `pnpm test` 174 files, 1307 passed, 1 skipped; `pnpm build` exit 0. e2e with the env override (proxy check 502): 14 passed, desktop and phone. NOT-RUN: items 1 to 8, and a real Kuula tour under `OTHER_TOUR_SANDBOX` (live host and devices).
@@ -205,7 +216,7 @@ Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), a
 - **D5. The tours app stays out of `APPS`.** `APP_KEYS` feeds the footer, `/app` and JSON-LD; the tours app has no store pages yet. Store links come from `PUBLIC_TOURS_APP_STORE_URL` and `PUBLIC_TOURS_PLAY_STORE_URL`. These are build-time values: a change needs a rebuild.
 - **D6. Universal link only, plain anchor.** The web links to `https://api.360ghar.com/tours/create/{id|new}` with a plain `<a href>` in the same tab: universal links do not fire from script navigation. The deep-link origin is a constant, not `PUBLIC_API_BASE` (that is `/dev-api` in dev and empty in production). The web never uses `tours360://`.
 - **D7. The create link shows when both store URLs are unset.** The backend fallback page handles a phone without the app. Only the store badges hide.
-- **D8. Placements.** Account listings tab rows (`p.id`, only when the listing has no `virtual_tour_url`, as a nudge link next to "Add photos"; not in the compact overview card), the empty listings state (`new`, as the `AcctState` `secondary` link), and the post-property success sheet (`done.id`, only when `done.virtual_tour_url` is empty). Not on `/list-property-free` (notice page under review). Not on `/property/:id` or `/property/:id/virtual-tour`: they are CDN-cached SSR pages with no owner identity. The CTA uses `.link` styles, so the sheet keeps its one `.btn-primary`.
+- **D8. Placements.** Account listings tab rows (`p.id`, only when the listing has no tour by `listingTourUrl` (D25), as a nudge link next to "Add photos"; not in the compact overview card), the empty listings state (`new`, as the `AcctState` `secondary` link), and the post-property success sheet (`done.id`, only when `listingTourUrl` gives no tour; D25). Not on `/list-property-free` (notice page under review). Not on `/property/:id` or `/property/:id/virtual-tour`: they are CDN-cached SSR pages with no owner identity. The CTA uses `.link` styles, so the sheet keeps its one `.btn-primary`.
 - **D9. "Open in a new tab" for a tours embed goes to `/view/{tourId}`,** the full public viewer of the tours app, not the bare embed.
 - **D10. No capture-mode or device decisions here.** This lane does not touch the capture mode (the M5 gate did not run).
 - **D11. No custom analytics event.** PostHog autocapture already records link clicks with their `href`. A `track()` call just before a same-tab navigation is often lost, and the `AcctState` `secondary` link cannot carry a handler.
@@ -227,13 +238,14 @@ Each task ticks its line, adds a one-line result (gate counts, NOT-RUN items), a
 
 - **D22. Store badges are in the `/post-property` row of `docs/inventory.md` only (T6).** The T6 task text puts the store badge note on the `/account` row too. The account page shows only `CreateTourLink`, never `ToursAppStores`, so the `/account` row names the create link only.
 
-- **D23. The backend request is R28 in the Requests table of `docs/backend-gaps.md` (T6).** R27 was the highest id. The row also records the `virtual_tour_url` fill rule (WS3), because without it no listing gets a tours embed.
+- **D23. The backend request is R28 in the Requests table of `docs/backend-gaps.md` (T6).** R27 was the highest id. The row also records the `virtual_tour_url` fill rule (WS3), because without it `virtual_tour_url` stays empty for a tours tour (since D25 the property pages fall back to `tour_id`; the search cards do not).
 
 - **D24. Every tour frame has a sandbox (review fix F1, supersedes D4).** The owner of a listing sets `virtual_tour_url` (`POST` and `PUT /properties` take any absolute URL), so a frame on another host can hold any https page. With no sandbox, that page could navigate 360ghar.com to a look-alike page after one user gesture in the frame. A host allow list (option a of the review) was not chosen: the hosts of live tours cannot be listed here without live API calls, and a wrong list hides real tours (listing 75 has a Kuula tour). So `tourFrameAttrs` and `applyTourFrame` give a host other than `tours.360ghar.com` the new `OTHER_TOUR_SANDBOX`: `allow-scripts allow-same-origin allow-popups allow-forms allow-orientation-lock allow-pointer-lock`. It has no `allow-top-navigation*` token. It has no `allow-popups-to-escape-sandbox` token (the review example had it): a window that escapes the sandbox holds a handle to the frame and could navigate this page. The two lock tokens let 360 viewers lock the screen orientation (VR mode) and the pointer (mouse look); they do not let the frame navigate. `TOURS_EMBED_SANDBOX` is not changed (embed parity). `sandbox` in `TourFrameAttrs` is now `string`, not `string | null`, and `applyTourFrame` always makes one `setAttribute('sandbox', ...)` call. The `allow` value (fullscreen, xr-spatial-tracking, accelerometer, gyroscope) for all hosts was the same before this lane (`Gallery.tsx` and `VirtualTourPage.astro` at `f90475d`); Kuula needs the sensors, so it stays. A real Kuula tour under the new sandbox is not checked (NOT-RUN).
 
 - **D25. One tour rule, `listingTourUrl`, with `tour_id` (review fixes F2 and F3).** Since 2026-11-29 the backend sets `tour_id` and `tour_cover_pano_url` through `attach_tour_links` on `GET /properties/me`, the list routes and the detail route, for a linked, public, published tour. The `virtual_tour_url` fill rule (R28) is not on the backend yet. `listingTourUrl(p)` in `tourFrame.ts` gives the tour that the site shows: a safe (`https:`) `virtual_tour_url` first, else `https://tours.360ghar.com/embed/{tour_id}` when `tour_id` matches `/^[A-Za-z0-9_-]{1,64}$/` (`toursEmbedUrl`), else null. `withSafeTour` uses it, so `loadProperty` and `loadTour` show such a tour. The "Create 360 tour" guards in `Account.tsx` (My listings) and `PostProperty.tsx` (success sheet) use it too, so the nudges and the property pages agree (an `http://` URL is "no tour" on both). `POST` and `PUT /properties` do not run `attach_tour_links`, so `done.tour_id` is always null; the edit sheet uses `done.tour_id ?? existing.data?.tour_id`. Search cards still read `virtual_tour_url` only (D2); `backend-gaps.md` R28 records this.
 
 - **D26. API contract sync (review fix F2).** `openapi/openapi.json` is now `360ghar-backend/docs/openapi.json` at `5fd27e3`, and `src/lib/api/schema.d.ts` is regenerated (`pnpm api:types`). The diff is additive: `tour_id` and `tour_cover_pano_url` on `Property` and `PropertyDetail`, the AI job list and the stale flatmate pause route. Lint, typecheck and the unit tests passed on the sync commit before any code change.
+- **D27. No allow-same-origin for a tour URL on this site (second review, web-ui#56 F3).** `X-Frame-Options: SAMEORIGIN` (`src/lib/securityHeaders.ts`) lets a 360ghar.com page load in the tour frame, and an owner can set `virtual_tour_url` to such a page. With `allow-scripts`, `allow-same-origin` and the origin of the page, the frame can remove its own sandbox through the parent document. So a URL whose origin is in `SITE_ORIGINS` (`https://360ghar.com`, `https://www.360ghar.com`) gets `SITE_ORIGIN_TOUR_SANDBOX`: the `OTHER_TOUR_SANDBOX` tokens less `allow-same-origin`. Other hosts keep `allow-same-origin`. Their origin cannot reach this page, and 360 viewers (Kuula) need their own origin for storage and requests; to remove the token for all hosts is a user decision, because a real Kuula tour under the stricter sandbox is not checked (NOT-RUN, as in D24). A preview origin (for example `*.workers.dev`) is not in `SITE_ORIGINS`. `TOURS_EMBED_SANDBOX` is not changed (embed parity).
 
 ## Surprises
 
