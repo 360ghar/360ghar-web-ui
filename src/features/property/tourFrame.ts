@@ -35,7 +35,12 @@ export const SITE_ORIGINS: readonly string[] = ['https://360ghar.com', 'https://
  * The sandbox for a tour URL on the origin of this site: OTHER_TOUR_SANDBOX less allow-same-origin. A frame with
  * allow-scripts, allow-same-origin and the origin of the page can remove its own sandbox through the parent document.
  * Without allow-same-origin the frame gets an opaque origin and cannot reach this page. Other hosts keep
- * allow-same-origin: their own origin cannot reach this page, and 360 viewers need it for their storage and requests.
+ * allow-same-origin, because 360 viewers (Kuula) need their own origin for their storage and requests.
+ *
+ * Limit: this check sees only the URL string. A URL on another host can redirect the frame, or its script can navigate
+ * the frame, to a page on this site. That page then loads with allow-same-origin. A page on this site runs only site
+ * code, so abuse also needs script that an attacker controls on this origin. The plan (D27) lists the fixes that close
+ * this, which need a decision.
  */
 export const SITE_ORIGIN_TOUR_SANDBOX = 'allow-scripts allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
 
