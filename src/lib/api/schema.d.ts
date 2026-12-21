@@ -4616,7 +4616,8 @@ export interface paths {
          *     upload with 64 MiB parts; all part URLs come in this response. Limits:
          *     pano_original 200 MiB (JPEG, PNG, WebP; no HEIC), video 4 GiB (MP4,
          *     QuickTime), capture_log 500 MiB (ZIP), floor_plan 50 MiB (raster image or
-         *     PDF), roomplan 200 MiB (JSON, USDZ).
+         *     PDF), roomplan 200 MiB (JSON, USDZ), capture_frame 50 MiB (JPEG; one frame
+         *     of a capture session).
          */
         post: operations["create_tour_upload_api_v1_tours__tour_id__uploads_post"];
         delete?: never;
@@ -5456,7 +5457,9 @@ export interface paths {
          *     - Optionally suggest hotspot placements using spatial doorway detection
          *
          *     The credits are checked before the upload. Too few credits give 402
-         *     QUOTA_EXCEEDED and nothing is uploaded.
+         *     QUOTA_EXCEEDED and nothing is uploaded. When a parallel request uses the
+         *     credits first, the 402 comes after the upload and the uploaded files are
+         *     deleted.
          */
         post: operations["generate_tour_api_v1_ai_tours_generate_post"];
         delete?: never;
@@ -7187,14 +7190,14 @@ export interface components {
         AIJobStatusResponse: {
             job: components["schemas"]["AIJobBase"];
             /** Result */
-            result?: components["schemas"]["TourGenerationResult"] | components["schemas"]["OptimizeTourResult"] | components["schemas"]["FloorPlanAnalysisResult"] | components["schemas"]["SpatialConnectResult"] | components["schemas"]["HotspotSuggestionsResult"] | components["schemas"]["SceneAnalysisJobResult"] | components["schemas"]["DescriptionJobResult"] | components["schemas"]["StitchResult"] | components["schemas"]["TourMediaPurgeResult"] | components["schemas"]["PanoDeriveResult"] | components["schemas"]["GpuJobResult"] | null;
+            result?: components["schemas"]["TourGenerationResult"] | components["schemas"]["OptimizeTourResult"] | components["schemas"]["FloorPlanAnalysisResult"] | components["schemas"]["SpatialConnectResult"] | components["schemas"]["HotspotSuggestionsResult"] | components["schemas"]["SceneAnalysisJobResult"] | components["schemas"]["DescriptionJobResult"] | components["schemas"]["StitchResult"] | components["schemas"]["TourMediaPurgeResult"] | components["schemas"]["PanoDeriveResult"] | components["schemas"]["PanoPreprocessResult"] | components["schemas"]["GpuJobResult"] | null;
         };
         /**
          * AIJobType
          * @description Job types the tour AI services write to ai_jobs.job_type.
          * @enum {string}
          */
-        AIJobType: "analyze_scene" | "analyze_scenes" | "generate_description" | "generate_descriptions" | "generate_tour" | "optimize_tour" | "spatial_connect" | "analyze_floor_plan" | "suggest_hotspots" | "suggest_tour_hotspots" | "panorama_stitch" | "pano_derive" | "tour_media_purge" | "pano_stitch_v3" | "floorplan_build" | "floorplan_render" | "video_to_tour" | "video_to_world" | "depth" | "blur" | "inpaint";
+        AIJobType: "analyze_scene" | "analyze_scenes" | "generate_description" | "generate_descriptions" | "generate_tour" | "optimize_tour" | "spatial_connect" | "analyze_floor_plan" | "suggest_hotspots" | "suggest_tour_hotspots" | "panorama_stitch" | "pano_derive" | "tour_media_purge" | "pano_stitch_v3" | "floorplan_build" | "floorplan_render" | "video_to_tour" | "video_to_world" | "depth" | "blur" | "inpaint" | "pano_preprocess";
         /** ActivityItem */
         ActivityItem: {
             /**
@@ -7973,6 +7976,70 @@ export interface components {
          * @enum {string}
          */
         ApplicationFieldType: "text" | "textarea" | "number" | "date" | "boolean" | "select";
+        /**
+         * AssemblyHotspots
+         * @description Navigation hotspot step: who placed the links, how many were made and removed.
+         */
+        AssemblyHotspots: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "geometry" | "llm" | "none";
+            /**
+             * Created
+             * @default 0
+             */
+            created?: number;
+            /**
+             * Removed
+             * @default 0
+             */
+            removed?: number;
+        };
+        /**
+         * AssemblyPlanModel
+         * @description Estimated plan model step (plan_models, source=panoramas, verified=false).
+         */
+        AssemblyPlanModel: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "written" | "kept_verified" | "kept_other_source" | "not_run";
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * AssemblyPositions
+         * @description Position step. kept_confirmed lists scenes whose confirmed position was kept.
+         */
+        AssemblyPositions: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "estimated" | "not_run";
+            /** Method */
+            method?: string | null;
+            /** Scale Source */
+            scale_source?: ("pose_depth" | "assumed") | null;
+            /** Kept Confirmed */
+            kept_confirmed?: string[];
+        };
+        /**
+         * AssemblySkippedScene
+         * @description A scene that the assembly did not use, and why.
+         */
+        AssemblySkippedScene: {
+            /** Scene Id */
+            scene_id: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "failed" | "not_ready" | "processing";
+        };
         /**
          * AssetImage
          * @description A derived image (web variant or VR texture).
@@ -9983,7 +10050,7 @@ export interface components {
          * @description How device pose was estimated for a capture frame.
          * @enum {string}
          */
-        CaptureTrackingBackend: "none" | "imu_pdr" | "arkit" | "arcore";
+        CaptureTrackingBackend: "none" | "imu_pdr" | "arkit" | "arcore" | "coremotion" | "game_rotation_vector" | "synthetic";
         /**
          * CaptureWaypointPlan
          * @description Planned standing position inside a room.
@@ -15900,6 +15967,27 @@ export interface components {
             is_private?: boolean | null;
         };
         /**
+         * PanoCoverage
+         * @description The part of the sphere that a partial panorama covers, in degrees.
+         *
+         *     Yaw uses the panorama convention: yaw 0 is the centre column and positive
+         *     yaw turns right. A span over the ±180° seam has yaw_max_deg above 180.
+         *     estimated is true when the angles come from the aspect ratio, not from
+         *     GPano data. Clients build the PSV panoData from this block and the image size.
+         */
+        PanoCoverage: {
+            /** Yaw Min Deg */
+            yaw_min_deg: number;
+            /** Yaw Max Deg */
+            yaw_max_deg: number;
+            /** Pitch Min Deg */
+            pitch_min_deg: number;
+            /** Pitch Max Deg */
+            pitch_max_deg: number;
+            /** Estimated */
+            estimated: boolean;
+        };
+        /**
          * PanoDeriveResult
          * @description ai_jobs.result for pano_derive (web, VR and tiled assets from an R2 original).
          */
@@ -15923,6 +16011,27 @@ export interface components {
              * @default 0
              */
             tile_count?: number;
+        };
+        /**
+         * PanoPreprocessResult
+         * @description ai_jobs.result for pano_preprocess.
+         *
+         *     Level, nadir and depth do not run on a partial scene: they are null then.
+         *     derive is the result of the derive code that runs in the same job.
+         */
+        PanoPreprocessResult: {
+            /** Scene Id */
+            scene_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "full" | "partial";
+            level?: components["schemas"]["PreprocessLevel"] | null;
+            privacy: components["schemas"]["PreprocessPrivacy"];
+            nadir?: components["schemas"]["PreprocessNadir"] | null;
+            depth?: components["schemas"]["PreprocessDepth"] | null;
+            derive: components["schemas"]["PanoDeriveResult"];
         };
         /**
          * PasswordChangedPayload
@@ -16150,7 +16259,7 @@ export interface components {
          * @description Input of a metric plan model (plan_models.source).
          * @enum {string}
          */
-        PlanSource: "image" | "roomplan" | "video";
+        PlanSource: "image" | "roomplan" | "video" | "panoramas";
         /**
          * PlanWall
          * @description A wall from a to b, in metres.
@@ -16183,6 +16292,89 @@ export interface components {
             start?: string | null;
             /** End */
             end?: string | null;
+        };
+        /**
+         * PreprocessDepth
+         * @description Depth map (assets.depth_url) status.
+         */
+        PreprocessDepth: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "written" | "not_run";
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * PreprocessDetections
+         * @description Result of one privacy class. blurred needs at least one detection.
+         */
+        PreprocessDetections: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "blurred" | "none_found" | "not_run";
+            /**
+             * Count
+             * @default 0
+             */
+            count?: number;
+        };
+        /**
+         * PreprocessLevel
+         * @description Horizon levelling. The angles are null when no tilt was measured (source none).
+         */
+        PreprocessLevel: {
+            /** Applied */
+            applied: boolean;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "gpano" | "lines" | "none";
+            /** Pitch Deg */
+            pitch_deg?: number | null;
+            /** Roll Deg */
+            roll_deg?: number | null;
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence?: number;
+        };
+        /**
+         * PreprocessNadir
+         * @description Nadir patch. fill_fraction is the part of the fill mask that was filled.
+         */
+        PreprocessNadir: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "none" | "inpaint" | "logo";
+            /** Applied */
+            applied: boolean;
+            /** Radius Deg */
+            radius_deg: number;
+            /**
+             * Fill Fraction
+             * @default 0
+             */
+            fill_fraction?: number;
+        };
+        /**
+         * PreprocessPrivacy
+         * @description Face and plate blur. A class that no detector checked is not_run, never blurred.
+         */
+        PreprocessPrivacy: {
+            /** Detector */
+            detector: string;
+            faces: components["schemas"]["PreprocessDetections"];
+            plates: components["schemas"]["PreprocessDetections"];
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * PresignedUploadItem
@@ -17579,6 +17771,8 @@ export interface components {
         /**
          * PublicSceneAssets
          * @description Scene assets a viewer may see. There is no original.
+         *
+         *     coverage is null for a full sphere; a partial panorama sets it.
          */
         PublicSceneAssets: {
             web?: components["schemas"]["AssetImage"] | null;
@@ -17588,6 +17782,7 @@ export interface components {
             depth_url?: string | null;
             /** Fill Mask Url */
             fill_mask_url?: string | null;
+            coverage?: components["schemas"]["PanoCoverage"] | null;
             /** Variants */
             variants?: components["schemas"]["SceneVariant"][];
         };
@@ -18480,6 +18675,7 @@ export interface components {
             depth_url?: string | null;
             /** Fill Mask Url */
             fill_mask_url?: string | null;
+            coverage?: components["schemas"]["PanoCoverage"] | null;
             /** Variants */
             variants?: components["schemas"]["SceneVariant"][];
             original?: components["schemas"]["AssetOriginal"] | null;
@@ -19503,6 +19699,32 @@ export interface components {
             daily_views?: components["schemas"]["DailyView"][];
         };
         /**
+         * TourAssemblyReport
+         * @description Report of assembly v2 (TourGenerationResult.assembly).
+         *
+         *     scenes is the number of ready scenes that the assembly used. room_types
+         *     maps a scene id to its room type.
+         */
+        TourAssemblyReport: {
+            /**
+             * Version
+             * @default 2
+             * @constant
+             */
+            version?: 2;
+            /** Scenes */
+            scenes: number;
+            /** Room Types */
+            room_types?: {
+                [key: string]: string;
+            };
+            positions: components["schemas"]["AssemblyPositions"];
+            hotspots: components["schemas"]["AssemblyHotspots"];
+            plan_model: components["schemas"]["AssemblyPlanModel"];
+            /** Skipped Scenes */
+            skipped_scenes?: components["schemas"]["AssemblySkippedScene"][];
+        };
+        /**
          * TourBrandingSettings
          * @description Branding settings for a tour. Stored only in tours.settings.branding.
          */
@@ -19672,6 +19894,7 @@ export interface components {
             /** Created Hotspots */
             created_hotspots?: string[];
             spatial_summary?: components["schemas"]["SpatialGraphSummary"] | null;
+            assembly?: components["schemas"]["TourAssemblyReport"] | null;
         };
         /**
          * TourGenerationSceneSummary
@@ -19901,7 +20124,7 @@ export interface components {
          * @description Kinds of presigned tour upload (API only, not stored).
          * @enum {string}
          */
-        TourUploadKind: "pano_original" | "video" | "capture_log" | "floor_plan" | "roomplan";
+        TourUploadKind: "pano_original" | "video" | "capture_log" | "floor_plan" | "roomplan" | "capture_frame";
         /** TourUploadPartDone */
         TourUploadPartDone: {
             /** Part Number */
@@ -32930,7 +33153,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlanModelResponse"];
                 };
             };
-            /** @description No tour of the caller, or no plan (PLAN_MODEL_NOT_FOUND). */
+            /** @description Not a tour of the caller (code TOUR_NOT_FOUND), or the floor has no plan (code PLAN_MODEL_NOT_FOUND). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -33035,7 +33258,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlanModelResponse"];
                 };
             };
-            /** @description No tour of the caller, or no plan (PLAN_MODEL_NOT_FOUND). */
+            /** @description Not a tour of the caller (code TOUR_NOT_FOUND), or the floor has no plan (code PLAN_MODEL_NOT_FOUND). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -33071,7 +33294,7 @@ export interface operations {
                 status?: components["schemas"]["AIJobStatus"] | null;
                 /** @description Job type. */
                 job_type?: components["schemas"]["AIJobType"] | null;
-                /** @description Owner of the job. */
+                /** @description Owner of the job (1..2147483647). */
                 user_id?: number | null;
                 /** @description cpu or gpu. */
                 queue?: components["schemas"]["AIJobQueue"] | null;
@@ -33191,6 +33414,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description User id (1..2147483647). */
                 user_id: number;
             };
             cookie?: never;
@@ -33249,6 +33473,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description User id (1..2147483647). */
                 user_id: number;
             };
             cookie?: never;
@@ -33311,6 +33536,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description User id (1..2147483647). */
                 user_id: number;
             };
             cookie?: never;

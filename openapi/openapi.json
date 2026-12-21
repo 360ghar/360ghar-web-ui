@@ -22498,7 +22498,7 @@
           "tours"
         ],
         "summary": "Start a tour file upload",
-        "description": "Get presigned URLs to upload one file into the tour's private storage.\n\nA file of at most 100 MiB gets one PUT URL. A larger file gets a multipart\nupload with 64 MiB parts; all part URLs come in this response. Limits:\npano_original 200 MiB (JPEG, PNG, WebP; no HEIC), video 4 GiB (MP4,\nQuickTime), capture_log 500 MiB (ZIP), floor_plan 50 MiB (raster image or\nPDF), roomplan 200 MiB (JSON, USDZ).",
+        "description": "Get presigned URLs to upload one file into the tour's private storage.\n\nA file of at most 100 MiB gets one PUT URL. A larger file gets a multipart\nupload with 64 MiB parts; all part URLs come in this response. Limits:\npano_original 200 MiB (JPEG, PNG, WebP; no HEIC), video 4 GiB (MP4,\nQuickTime), capture_log 500 MiB (ZIP), floor_plan 50 MiB (raster image or\nPDF), roomplan 200 MiB (JSON, USDZ), capture_frame 50 MiB (JPEG; one frame\nof a capture session).",
         "operationId": "create_tour_upload_api_v1_tours__tour_id__uploads_post",
         "parameters": [
           {
@@ -23072,7 +23072,7 @@
             }
           },
           "404": {
-            "description": "No tour of the caller, or no plan (PLAN_MODEL_NOT_FOUND).",
+            "description": "Not a tour of the caller (code TOUR_NOT_FOUND), or the floor has no plan (code PLAN_MODEL_NOT_FOUND).",
             "content": {
               "application/json": {
                 "schema": {
@@ -23230,7 +23230,7 @@
             }
           },
           "404": {
-            "description": "No tour of the caller, or no plan (PLAN_MODEL_NOT_FOUND).",
+            "description": "Not a tour of the caller (code TOUR_NOT_FOUND), or the floor has no plan (code PLAN_MODEL_NOT_FOUND).",
             "content": {
               "application/json": {
                 "schema": {
@@ -23320,16 +23320,17 @@
               "anyOf": [
                 {
                   "type": "integer",
+                  "maximum": 2147483647,
                   "exclusiveMinimum": 0
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Owner of the job.",
+              "description": "Owner of the job (1..2147483647).",
               "title": "User Id"
             },
-            "description": "Owner of the job."
+            "description": "Owner of the job (1..2147483647)."
           },
           {
             "name": "queue",
@@ -23555,8 +23556,12 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
+              "exclusiveMinimum": 0,
+              "description": "User id (1..2147483647).",
               "title": "User Id"
-            }
+            },
+            "description": "User id (1..2147483647)."
           }
         ],
         "responses": {
@@ -23631,8 +23636,12 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
+              "exclusiveMinimum": 0,
+              "description": "User id (1..2147483647).",
               "title": "User Id"
-            }
+            },
+            "description": "User id (1..2147483647)."
           }
         ],
         "requestBody": {
@@ -23719,8 +23728,12 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
+              "exclusiveMinimum": 0,
+              "description": "User id (1..2147483647).",
               "title": "User Id"
-            }
+            },
+            "description": "User id (1..2147483647)."
           }
         ],
         "requestBody": {
@@ -26109,7 +26122,7 @@
           "ai"
         ],
         "summary": "Generate tour",
-        "description": "Generate a new tour from uploaded 360 images using AI.\n\nAccepts multipart/form-data with image files and tour options.\nImages are uploaded to storage and then processed by AI to:\n- Detect room types\n- Generate scene titles and descriptions\n- Optionally suggest hotspot placements using spatial doorway detection\n\nThe credits are checked before the upload. Too few credits give 402\nQUOTA_EXCEEDED and nothing is uploaded.",
+        "description": "Generate a new tour from uploaded 360 images using AI.\n\nAccepts multipart/form-data with image files and tour options.\nImages are uploaded to storage and then processed by AI to:\n- Detect room types\n- Generate scene titles and descriptions\n- Optionally suggest hotspot placements using spatial doorway detection\n\nThe credits are checked before the upload. Too few credits give 402\nQUOTA_EXCEEDED and nothing is uploaded. When a parallel request uses the\ncredits first, the 402 comes after the upload and the uploaded files are\ndeleted.",
         "operationId": "generate_tour_api_v1_ai_tours_generate_post",
         "requestBody": {
           "required": true,
@@ -32264,6 +32277,9 @@
                 "$ref": "#/components/schemas/PanoDeriveResult"
               },
               {
+                "$ref": "#/components/schemas/PanoPreprocessResult"
+              },
+              {
                 "$ref": "#/components/schemas/GpuJobResult"
               },
               {
@@ -32303,7 +32319,8 @@
           "video_to_world",
           "depth",
           "blur",
-          "inpaint"
+          "inpaint",
+          "pano_preprocess"
         ],
         "title": "AIJobType",
         "description": "Job types the tour AI services write to ai_jobs.job_type."
@@ -34498,6 +34515,145 @@
         ],
         "title": "ApplicationFieldType",
         "description": "Input type of a custom question on a rental application form."
+      },
+      "AssemblyHotspots": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "geometry",
+              "llm",
+              "none"
+            ],
+            "title": "Source"
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Created",
+            "default": 0
+          },
+          "removed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Removed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "title": "AssemblyHotspots",
+        "description": "Navigation hotspot step: who placed the links, how many were made and removed."
+      },
+      "AssemblyPlanModel": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "written",
+              "kept_verified",
+              "kept_other_source",
+              "not_run"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "AssemblyPlanModel",
+        "description": "Estimated plan model step (plan_models, source=panoramas, verified=false)."
+      },
+      "AssemblyPositions": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "estimated",
+              "not_run"
+            ],
+            "title": "Status"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "scale_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pose_depth",
+                  "assumed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scale Source"
+          },
+          "kept_confirmed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kept Confirmed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "AssemblyPositions",
+        "description": "Position step. kept_confirmed lists scenes whose confirmed position was kept."
+      },
+      "AssemblySkippedScene": {
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "title": "Scene Id"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "not_ready",
+              "processing"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scene_id",
+          "reason"
+        ],
+        "title": "AssemblySkippedScene",
+        "description": "A scene that the assembly did not use, and why."
       },
       "AssetImage": {
         "properties": {
@@ -40364,7 +40520,10 @@
           "none",
           "imu_pdr",
           "arkit",
-          "arcore"
+          "arcore",
+          "coremotion",
+          "game_rotation_vector",
+          "synthetic"
         ],
         "title": "CaptureTrackingBackend",
         "description": "How device pose was estimated for a capture frame."
@@ -58229,6 +58388,49 @@
         "type": "object",
         "title": "PageUpdate"
       },
+      "PanoCoverage": {
+        "properties": {
+          "yaw_min_deg": {
+            "type": "number",
+            "exclusiveMaximum": 180.0,
+            "minimum": -180.0,
+            "title": "Yaw Min Deg"
+          },
+          "yaw_max_deg": {
+            "type": "number",
+            "exclusiveMaximum": 540.0,
+            "exclusiveMinimum": -180.0,
+            "title": "Yaw Max Deg"
+          },
+          "pitch_min_deg": {
+            "type": "number",
+            "exclusiveMaximum": 90.0,
+            "minimum": -90.0,
+            "title": "Pitch Min Deg"
+          },
+          "pitch_max_deg": {
+            "type": "number",
+            "maximum": 90.0,
+            "exclusiveMinimum": -90.0,
+            "title": "Pitch Max Deg"
+          },
+          "estimated": {
+            "type": "boolean",
+            "title": "Estimated"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "yaw_min_deg",
+          "yaw_max_deg",
+          "pitch_min_deg",
+          "pitch_max_deg",
+          "estimated"
+        ],
+        "title": "PanoCoverage",
+        "description": "The part of the sphere that a partial panorama covers, in degrees.\n\nYaw uses the panorama convention: yaw 0 is the centre column and positive\nyaw turns right. A span over the ±180° seam has yaw_max_deg above 180.\nestimated is true when the angles come from the aspect ratio, not from\nGPano data. Clients build the PSV panoData from this block and the image size."
+      },
       "PanoDeriveResult": {
         "properties": {
           "scene_id": {
@@ -58282,6 +58484,67 @@
         ],
         "title": "PanoDeriveResult",
         "description": "ai_jobs.result for pano_derive (web, VR and tiled assets from an R2 original)."
+      },
+      "PanoPreprocessResult": {
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "title": "Scene Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial"
+            ],
+            "title": "Kind"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreprocessLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PreprocessPrivacy"
+          },
+          "nadir": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreprocessNadir"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreprocessDepth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "derive": {
+            "$ref": "#/components/schemas/PanoDeriveResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scene_id",
+          "kind",
+          "privacy",
+          "derive"
+        ],
+        "title": "PanoPreprocessResult",
+        "description": "ai_jobs.result for pano_preprocess.\n\nLevel, nadir and depth do not run on a partial scene: they are null then.\nderive is the result of the derive code that runs in the same job."
       },
       "PasswordChangedPayload": {
         "properties": {
@@ -58998,7 +59261,8 @@
         "enum": [
           "image",
           "roomplan",
-          "video"
+          "video",
+          "panoramas"
         ],
         "title": "PlanSource",
         "description": "Input of a metric plan model (plan_models.source)."
@@ -59111,6 +59375,187 @@
           "net_income"
         ],
         "title": "PnLReport"
+      },
+      "PreprocessDepth": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "written",
+              "not_run"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "PreprocessDepth",
+        "description": "Depth map (assets.depth_url) status."
+      },
+      "PreprocessDetections": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "blurred",
+              "none_found",
+              "not_run"
+            ],
+            "title": "Status"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "PreprocessDetections",
+        "description": "Result of one privacy class. blurred needs at least one detection."
+      },
+      "PreprocessLevel": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "gpano",
+              "lines",
+              "none"
+            ],
+            "title": "Source"
+          },
+          "pitch_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch Deg"
+          },
+          "roll_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roll Deg"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "source"
+        ],
+        "title": "PreprocessLevel",
+        "description": "Horizon levelling. The angles are null when no tilt was measured (source none)."
+      },
+      "PreprocessNadir": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "inpaint",
+              "logo"
+            ],
+            "title": "Mode"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "radius_deg": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Radius Deg"
+          },
+          "fill_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fill Fraction",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "applied",
+          "radius_deg"
+        ],
+        "title": "PreprocessNadir",
+        "description": "Nadir patch. fill_fraction is the part of the fill mask that was filled."
+      },
+      "PreprocessPrivacy": {
+        "properties": {
+          "detector": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Detector"
+          },
+          "faces": {
+            "$ref": "#/components/schemas/PreprocessDetections"
+          },
+          "plates": {
+            "$ref": "#/components/schemas/PreprocessDetections"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detector",
+          "faces",
+          "plates"
+        ],
+        "title": "PreprocessPrivacy",
+        "description": "Face and plate blur. A class that no detector checked is not_run, never blurred."
       },
       "PresignedUploadItem": {
         "properties": {
@@ -64637,6 +65082,16 @@
             ],
             "title": "Fill Mask Url"
           },
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanoCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "variants": {
             "items": {
               "$ref": "#/components/schemas/SceneVariant"
@@ -64648,7 +65103,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PublicSceneAssets",
-        "description": "Scene assets a viewer may see. There is no original."
+        "description": "Scene assets a viewer may see. There is no original.\n\ncoverage is null for a full sphere; a partial panorama sets it."
       },
       "PublicSceneMetadata": {
         "properties": {
@@ -67454,6 +67909,16 @@
               }
             ],
             "title": "Fill Mask Url"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanoCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "variants": {
             "items": {
@@ -70297,6 +70762,53 @@
         "title": "TourAnalytics",
         "description": "Analytics data for a tour."
       },
+      "TourAssemblyReport": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 2,
+            "title": "Version",
+            "default": 2
+          },
+          "scenes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Scenes"
+          },
+          "room_types": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Room Types"
+          },
+          "positions": {
+            "$ref": "#/components/schemas/AssemblyPositions"
+          },
+          "hotspots": {
+            "$ref": "#/components/schemas/AssemblyHotspots"
+          },
+          "plan_model": {
+            "$ref": "#/components/schemas/AssemblyPlanModel"
+          },
+          "skipped_scenes": {
+            "items": {
+              "$ref": "#/components/schemas/AssemblySkippedScene"
+            },
+            "type": "array",
+            "title": "Skipped Scenes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenes",
+          "positions",
+          "hotspots",
+          "plan_model"
+        ],
+        "title": "TourAssemblyReport",
+        "description": "Report of assembly v2 (TourGenerationResult.assembly).\n\nscenes is the number of ready scenes that the assembly used. room_types\nmaps a scene id to its room type."
+      },
       "TourBrandingSettings": {
         "properties": {
           "logo_url": {
@@ -70766,6 +71278,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/SpatialGraphSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assembly": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TourAssemblyReport"
               },
               {
                 "type": "null"
@@ -71353,7 +71875,8 @@
           "video",
           "capture_log",
           "floor_plan",
-          "roomplan"
+          "roomplan",
+          "capture_frame"
         ],
         "title": "TourUploadKind",
         "description": "Kinds of presigned tour upload (API only, not stored)."
