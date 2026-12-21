@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { axe, backendDown, hydrated, signedIn, watch } from './helpers';
+import { axe, backendDown, clickExternalLink, hydrated, signedIn, watch } from './helpers';
 
 const page_ = <T>(items: T[]) => ({ items, next_cursor: null, has_more: false, limit: 20, total: items.length });
 const home = (id: number, extra: Record<string, unknown> = {}) => ({
@@ -117,8 +117,10 @@ test('account: an empty account shows a next step on every card and tab', async 
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
-  // My listings (the last tab opened) also offers the 360 Tours app, with no property selected. The link is not clicked.
-  await expect(page.getByRole('tabpanel').getByRole('link', { name: 'Create 360 tour' })).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/new');
+  // My listings (the last tab opened) also offers the 360 Tours app, with no property selected. The click opens it in this tab.
+  const createNew = page.getByRole('tabpanel').getByRole('link', { name: 'Create 360 tour' });
+  await expect(createNew).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/new');
+  await clickExternalLink(page, createNew, 'https://api.360ghar.com/tours/create/new');
   await w.check();
 });
 
@@ -253,11 +255,13 @@ test('account: listings show status and counts; remove asks first', async ({ pag
   // A listing with no photo links straight to the photo step of the edit form.
   await expect(list.getByRole('link', { name: 'Add photos' })).toHaveAttribute('href', '/post-property?edit=8&step=photos');
   await expect(list.getByRole('link', { name: 'Edit' }).first()).toHaveAttribute('href', '/post-property?edit=7');
-  // A listing with no 360 tour links to the 360 Tours app with that listing selected. The links are not clicked.
+  // A listing with no 360 tour links to the 360 Tours app with that listing selected. A click opens it in this tab.
   const create = list.getByRole('link', { name: 'Create 360 tour' });
   await expect(create).toHaveCount(2);
   await expect(create.nth(0)).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/7');
   await expect(create.nth(1)).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/8');
+  await clickExternalLink(page, create.nth(0), 'https://api.360ghar.com/tours/create/7');
+  await clickExternalLink(page, create.nth(1), 'https://api.360ghar.com/tours/create/8');
   await axe(page);
 
   await list.getByRole('button', { name: 'Remove' }).first().click();

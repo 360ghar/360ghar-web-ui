@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Fails on page errors and on horizontal scroll. */
 export function watch(page: Page) {
@@ -14,6 +14,20 @@ export function watch(page: Page) {
       expect(overflow, 'horizontal scroll').toBeLessThanOrEqual(0);
     },
   };
+}
+
+/**
+ * Clicks a link to an external page and checks that the click starts a navigation of this tab to `url`. The route
+ * answers 204, so no request leaves the machine and the page stays (a 204 response does not replace the document).
+ */
+export async function clickExternalLink(page: Page, link: Locator, url: string) {
+  await page.route(url, (route) => route.fulfill({ status: 204, body: '' }));
+  const request = page.waitForRequest(url);
+  await link.click();
+  const r = await request;
+  expect(r.isNavigationRequest()).toBe(true);
+  expect(r.frame()).toBe(page.mainFrame());
+  await page.unroute(url);
 }
 
 /** WCAG 2.2 AA scan. Colour contrast on images is excluded (photos). */

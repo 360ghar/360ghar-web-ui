@@ -4,13 +4,15 @@ import { defineConfig, devices } from '@playwright/test';
 // Node builds some fixtures (visit dates); give it the same zone as the browser.
 process.env.TZ = 'Asia/Kolkata';
 
-// The dev server reads .env; the specs must see the same flag (the owner AI tools change the tools list).
-if (process.env.PUBLIC_AI_OWNER_TOOLS === undefined) {
+// The dev server reads .env; the specs must see the same values. The owner AI tools flag changes the tools list, and
+// the two 360 Tours store URLs add store badges next to "Create 360 tour".
+for (const name of ['PUBLIC_AI_OWNER_TOOLS', 'PUBLIC_TOURS_APP_STORE_URL', 'PUBLIC_TOURS_PLAY_STORE_URL']) {
+  if (process.env[name] !== undefined) continue;
   try {
-    const m = /^PUBLIC_AI_OWNER_TOOLS=(.*)$/m.exec(readFileSync(new URL('./.env', import.meta.url), 'utf8'));
-    if (m) process.env.PUBLIC_AI_OWNER_TOOLS = m[1]!.trim();
+    const m = new RegExp(`^${name}=(.*)$`, 'm').exec(readFileSync(new URL('./.env', import.meta.url), 'utf8'));
+    if (m) process.env[name] = m[1]!.trim();
   } catch {
-    // No .env: the flag is off, as for the dev server.
+    // No .env: the value is unset, as for the dev server.
   }
 }
 

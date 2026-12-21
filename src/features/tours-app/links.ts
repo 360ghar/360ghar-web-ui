@@ -11,6 +11,8 @@
  * Pure functions only: no DOM globals, so server code, islands and page scripts can all import this file.
  */
 
+import { readToursStoreLinks, type ToursStoreLinks } from './storeLinks';
+
 export const TOURS_CREATE_BASE = 'https://api.360ghar.com/tours/create';
 
 /** `${TOURS_CREATE_BASE}/${id}` for a positive safe integer id, else `${TOURS_CREATE_BASE}/new`. */
@@ -19,29 +21,7 @@ export function createTourUrl(propertyId?: number | null): string {
   return id !== null && Number.isSafeInteger(id) && id > 0 ? `${TOURS_CREATE_BASE}/${id}` : `${TOURS_CREATE_BASE}/new`;
 }
 
-export type ToursStoreLinks = { ios: string | null; android: string | null };
-
-export type ToursStoreEnv = { PUBLIC_TOURS_APP_STORE_URL?: string; PUBLIC_TOURS_PLAY_STORE_URL?: string };
-
-/** The trimmed value when it parses as an https: URL with exactly this hostname, else null. */
-function storeUrl(raw: string | undefined, hostname: string): string | null {
-  const url = raw?.trim();
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && u.hostname === hostname ? url : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Trims each value. Keeps ios only as an https: URL on apps.apple.com, android only as an https: URL on play.google.com. Else null. */
-export function readToursStoreLinks(env: ToursStoreEnv): ToursStoreLinks {
-  return {
-    ios: storeUrl(env.PUBLIC_TOURS_APP_STORE_URL, 'apps.apple.com'),
-    android: storeUrl(env.PUBLIC_TOURS_PLAY_STORE_URL, 'play.google.com'),
-  };
-}
+export { readToursStoreLinks, type ToursStoreEnv, type ToursStoreLinks } from './storeLinks';
 
 /** Read once from the two PUBLIC_ vars, named one by one so that Vite inlines only them. A change needs a rebuild. */
 export const TOURS_STORE_LINKS: ToursStoreLinks = readToursStoreLinks({
