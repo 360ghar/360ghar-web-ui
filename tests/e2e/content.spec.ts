@@ -7,11 +7,12 @@
  * SHOTS=1 also writes full-page screenshots to docs/screenshots/content/.
  */
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { axe, backendDown, hydrated, watch } from './helpers';
 
 const SHOTS = process.env.SHOTS === '1';
-const SHOT_DIR = new URL('../../docs/screenshots/content/', import.meta.url).pathname;
+const SHOT_DIR = fileURLToPath(new URL('../../docs/screenshots/content/', import.meta.url));
 
 /** Any Formspree call that a test did not mock fails at the network layer. */
 test.beforeEach(async ({ page, context }) => {

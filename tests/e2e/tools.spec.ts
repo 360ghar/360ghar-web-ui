@@ -4,12 +4,14 @@
  * posted to production.
  */
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { axe, backendDown, hydrated, watch } from './helpers';
 
 const FIXTURE = readFileSync(new URL('./fixtures/vastu-response.json', import.meta.url), 'utf8');
-const PLAN = new URL('./fixtures/floorplan.png', import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: pathname keeps %20 for a space in the folder path.
+const PLAN = fileURLToPath(new URL('./fixtures/floorplan.png', import.meta.url));
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAYElEQVR42u3ZoRHAIAxAUcJ1IwaqZhUWqGYgZiqqsqqCcve+jcm7i0vcraSdy2nzAAAAAAAAAAAAAAAAAFZ1vA3Oa/xt116LEwIAAAAAAAAAAAAAAAAAeAqPbgAAAIAvTU9pBtmEvzhtAAAAAElFTkSuQmCC';
 
 async function open(page: Page, path: string) {
