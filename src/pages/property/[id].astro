@@ -2,7 +2,7 @@
 import Page from '@/layouts/Page.astro';
 import { respond } from '@/lib/cache';
 import { localizePath } from '@/lib/i18n/locale';
-import { loadProperty, withDevTour } from '@/features/property/load';
+import { loadProperty, parsePropertyId, withDevTour } from '@/features/property/load';
 import PropertyPage from '@/features/property/PropertyPage.astro';
 import { propertySchema } from '@/features/property/schema';
 import { propertyMeta } from '@/features/property/seo';
@@ -15,8 +15,7 @@ export const prerender = false;
 
 const locale = Astro.locals.locale;
 const hi = locale === 'hi';
-const raw = Astro.params.id ?? '';
-const id = /^\d{1,9}$/.test(raw) ? Number(raw) : null;
+const id = parsePropertyId(Astro.params.id);
 const [data, generated] = id ? await Promise.all([loadProperty(id), loadGenerated('property', String(id), locale)]) : [{ property: null, error: null, similar: [], peers: [] }, null];
 const p = withDevTour(data.property, Astro.url);
 const notFound = !p && (!data.error || data.error.kind === 'not_found');

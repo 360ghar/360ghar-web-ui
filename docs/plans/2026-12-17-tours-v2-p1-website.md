@@ -70,3 +70,11 @@ The Phase 1 design introduces no new public host.
 ## Outcomes and retrospective
 
 Pending validation.
+
+### Property ID check
+
+The capture link kept the full property ID. Both listing pages rejected
+any ID with more than nine digits. Three new tests failed. Use one parser
+for both routes. It accepts positive decimal IDs through the largest safe
+JavaScript integer. A rounded ID can point at the wrong property.
+After the change all 150 focused checks and the changed-file lint passed.

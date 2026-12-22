@@ -4,6 +4,13 @@ import { isPlaceholderPrice } from '@/lib/listings/prices';
 import type { Property, PropertyDetail } from '@/lib/api/types';
 import { withSafeTour } from './tourFrame';
 
+/** Match the capture link range. Never round a listing id to another property. */
+export function parsePropertyId(raw: string | undefined): number | null {
+  if (!raw || !/^\d{1,16}$/.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 /** `peers`: homes of the same type for sale in the same locality, for the price context. */
 type PropertyData = { property: PropertyDetail | null; error: ApiError | null; similar: Property[]; peers: Property[] };
 
