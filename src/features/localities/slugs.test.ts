@@ -34,8 +34,10 @@ describe('property pages stay off the locality data', () => {
     for (const e of EXT) if (existsSync(base + e) && statSync(base + e).isFile()) return base + e;
     return null;
   };
+  // Block comments and whole-line `//` comments are removed first, as in src/lib/clientImports.test.ts. `import type`
+  // is erased at build. `import { type A }` stays: with verbatimModuleSyntax the module still loads.
   const importsOf = (code: string) =>
-    [...code.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[\s;}])(?:import|export)\s+(type\s+)?(?:[\w*${}\s,]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)]
+    [...code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').matchAll(/(?:^|[\s;}])(?:import|export)\s+(type\s+)?(?:[\w*${}\s,]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)]
       .filter((m) => !m[1])
       .map((m) => m[2] ?? m[3]!);
   const reach = (entry: string) => {
@@ -59,6 +61,27 @@ describe('property pages stay off the locality data', () => {
 
   it('finds the property routes', () => {
     expect(routes).toContain(join('src/pages/property', '[id].astro'));
+  });
+
+  it('reads only the imports that load a module at runtime', () => {
+    const code = [
+      "// import { ALL_LOCALITIES } from '@/features/localities/data';",
+      "  // export * from './data';",
+      "/* import { x } from './block' */",
+      "import type { Locality } from './erased';",
+      "import { type Locality as L } from './kept-for-verbatim-module-syntax';",
+      "import { citySlug } from '@/features/localities/slugs';",
+      "import './side-effect';",
+      "export { a } from './reexport';",
+      "const url = 'https://example.com/a'; const lazy = () => import('./lazy');",
+    ].join('\n');
+    expect(importsOf(code)).toEqual([
+      './kept-for-verbatim-module-syntax',
+      '@/features/localities/slugs',
+      './side-effect',
+      './reexport',
+      './lazy',
+    ]);
   });
 
   it.each(routes)('%s does not reach localities/data.ts or localities.json', (route) => {
