@@ -54,7 +54,7 @@ cases and run the mocked owner tests in `tests/e2e/account.spec.ts` and
 
 ## Progress
 
-- [ ] T1. Backend review and contract check
+- [x] T1. Backend review and contract check
 - [ ] T2. Consumer checks
 - [ ] T3. Documentation and full gates
 

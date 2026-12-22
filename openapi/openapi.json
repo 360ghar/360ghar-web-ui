@@ -21464,6 +21464,29 @@
         "summary": "Create tour",
         "description": "Create a new virtual tour.\n\nCreates a tour in draft status. Add scenes and hotspots before publishing.",
         "operationId": "create_tour_api_v1_tours_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[!-~]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this key only to retry the same request as the same owner.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Reuse this key only to retry the same request as the same owner."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -22138,7 +22161,7 @@
           "tours"
         ],
         "summary": "Create a scene from an uploaded panorama",
-        "description": "Add a scene from a panorama original that the owner uploaded to R2.\n\nUpload the original first (POST /tours/{tour_id}/uploads, kind pano_original,\nthen /uploads/complete). The scene goes last. It has image_url \"\" and\nis_processed false until its pano_derive job makes the 4096 px web image, the\nthumbnail, the VR texture and the tiles. Follow the job on /ws/jobs/{job_id}.\nPublic views do not show the scene before then. Send the provenance that you\nknow; without it the scene stores null.",
+        "description": "Add a scene from a panorama original that the owner uploaded to R2.\n\nUpload the original first (POST /tours/{tour_id}/uploads, kind pano_original,\nthen /uploads/complete). The scene goes last. It has image_url \"\" and\nis_processed false until processing makes the 4096 px web image, the\nthumbnail, the VR texture and any tiles. Privacy blur is on by default.\nFollow the job on /ws/jobs/{job_id}.\nPublic views do not show the scene before then. Send the provenance that you\nknow; without it the scene stores null.",
         "operationId": "create_scene_from_upload_api_v1_tours__tour_id__scenes_from_upload_post",
         "parameters": [
           {
@@ -22492,13 +22515,408 @@
         ]
       }
     },
+    "/api/v1/tours/{tour_id}/location": {
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Get the tour location and north bearing",
+        "operationId": "get_tour_location_api_v1_tours__tour_id__location_get",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TourLocationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Correct the tour location and north bearing",
+        "description": "Send latitude and longitude together. Send null for both to remove the public fix.",
+        "operationId": "patch_tour_location_api_v1_tours__tour_id__location_patch",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TourLocationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TourLocationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/scene-positions": {
+      "put": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Correct and confirm scene positions",
+        "description": "Set positions in metres. A heading is clockwise from the plan's positive z axis.",
+        "operationId": "put_scene_positions_api_v1_tours__tour_id__scene_positions_put",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenePositionsPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenePositionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/scene-positions/confirm": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Confirm estimated scene positions",
+        "description": "Omit scene_ids to confirm all estimates. Scenes without a position stay unchanged.",
+        "operationId": "confirm_scene_positions_api_v1_tours__tour_id__scene_positions_confirm_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenePositionsConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenePositionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/property": {
+      "put": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Link a tour to a property or remove the link",
+        "description": "The caller must own both the tour and the property or be an administrator.",
+        "operationId": "put_tour_property_api_v1_tours__tour_id__property_put",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TourPropertyLinkPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TourPropertyLinkResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/scenes/from-uploads": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Attach up to 50 uploaded panoramas",
+        "description": "Return the scene and job or a file error at each index. Retry with the same original key.",
+        "operationId": "create_scenes_from_uploads_api_v1_tours__tour_id__scenes_from_uploads_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneBatchFromUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneBatchDeriveResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/tours/{tour_id}/uploads": {
       "post": {
         "tags": [
           "tours"
         ],
         "summary": "Start a tour file upload",
-        "description": "Get presigned URLs to upload one file into the tour's private storage.\n\nA file of at most 100 MiB gets one PUT URL. A larger file gets a multipart\nupload with 64 MiB parts; all part URLs come in this response. Limits:\npano_original 200 MiB (JPEG, PNG, WebP; no HEIC), video 4 GiB (MP4,\nQuickTime), capture_log 500 MiB (ZIP), floor_plan 50 MiB (raster image or\nPDF), roomplan 200 MiB (JSON, USDZ), capture_frame 50 MiB (JPEG; one frame\nof a capture session).",
+        "description": "Get presigned URLs to upload one file into the tour's private storage.\n\nA file of at most 100 MiB gets one PUT URL. A larger file gets a multipart\nupload with 64 MiB parts; all part URLs come in this response. Limits:\npano_original 200 MiB (JPEG, PNG, WebP, HEIC or HEIF), video 4 GiB (MP4,\nQuickTime), capture_log 500 MiB (ZIP), floor_plan 50 MiB (raster image or\nPDF), roomplan 200 MiB (JSON, USDZ), capture_frame 50 MiB (JPEG; one frame\nof a capture session).",
         "operationId": "create_tour_upload_api_v1_tours__tour_id__uploads_post",
         "parameters": [
           {
@@ -22558,6 +22976,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/uploads/refresh": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Renew the part URLs for an upload",
+        "description": "Keep the ETags of completed parts. PUT only the missing parts to the new URLs.",
+        "operationId": "refresh_tour_upload_api_v1_tours__tour_id__uploads_refresh_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TourUploadRefresh"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TourUploadTicket"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown tour or key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "R2 storage is not configured (code R2_NOT_CONFIGURED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
                 }
               }
             }
@@ -22875,7 +23381,7 @@
           "tours"
         ],
         "summary": "Add a tour world",
-        "description": "Add a 3D world file (https URL) to the caller's tour.\n\nSend the provenance of the file. The status is ready unless the body says\notherwise. A ready world lets the tour be published without a scene.",
+        "description": "Add a 3D world file (https URL) to the caller's tour.\n\nSend the provenance of a ready file. Only a build job can create a pending world.\nA ready world lets the tour be published without a scene.",
         "operationId": "create_tour_world_api_v1_tours__tour_id__worlds_post",
         "parameters": [
           {
@@ -24007,6 +24513,94 @@
         ]
       }
     },
+    "/api/v1/scenes/{scene_id}/preprocess": {
+      "post": {
+        "tags": [
+          "scenes"
+        ],
+        "summary": "Repeat panorama processing",
+        "description": "Use the attached private original. Keep the current photo until the new one is ready.",
+        "operationId": "preprocess_scene_api_v1_scenes__scene_id__preprocess_post",
+        "parameters": [
+          {
+            "name": "scene_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scene Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenePreprocessOptions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIJobResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Scene unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No original file is attached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/scenes/{scene_id}": {
       "patch": {
         "tags": [
@@ -24130,7 +24724,7 @@
           "scenes"
         ],
         "summary": "Stitch scene frames",
-        "description": "Stitch captured frames into a panorama for a scene in the cloud.\n\nWith per-frame metadata (`frames` + `camera_profile`) the metadata-driven\nequirect blend runs and the scene image is replaced only when quality\nvalidation passes. Legacy requests (frame_urls only) use the OpenCV\npath. Returns a job ID for tracking progress (also broadcast over the\njobs WebSocket). The job reserves tour credits; too few credits give 402\nQUOTA_EXCEEDED.",
+        "description": "Stitch captured frames into a panorama for a scene in the cloud.\n\nComplete calibrated poses and intrinsics select the CPU stitch v3 job.\nWith legacy per-frame metadata (`frames` + `camera_profile`) the metadata-driven\nequirect blend runs and the scene image is replaced only when quality\nvalidation passes. Legacy requests (frame_urls only) use the OpenCV\npath. Returns a job ID for tracking progress (also broadcast over the\njobs WebSocket). The job reserves tour credits; too few credits give 402\nQUOTA_EXCEEDED.",
         "operationId": "stitch_scene_api_v1_scenes__scene_id__stitch_post",
         "parameters": [
           {
@@ -25174,6 +25768,29 @@
         "summary": "Create capture session",
         "description": "Create a new guided-capture session (draft).",
         "operationId": "create_capture_session_api_v1_capture_sessions_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[!-~]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this key only to retry the same request as the same owner.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Reuse this key only to retry the same request as the same owner."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -25462,7 +26079,7 @@
           "capture-sessions"
         ],
         "summary": "Register capture frame",
-        "description": "Attach an already-uploaded image to the session.\n\nUpload the binary via POST /upload or the presigned flow first, then\nregister the public URL / media_file_id here with pose metadata.",
+        "description": "Attach an already-uploaded image to the session.\n\nUpload the binary via POST /upload or the presigned flow first, then\nsend its private r2_key with pose metadata. Legacy frames can use a URL or media_file_id.",
         "operationId": "register_capture_frame_api_v1_capture_sessions__session_id__frames_post",
         "parameters": [
           {
@@ -25530,7 +26147,7 @@
           "capture-sessions"
         ],
         "summary": "Complete capture session",
-        "description": "Mark the session complete and enqueue processing.\n\nPhase 0: transitions to ready without tour generation (Phase 5).",
+        "description": "Mark the session complete and enqueue processing.\n\nOne job per valid waypoint. A retry returns the same jobs and costs no more credits.",
         "operationId": "complete_capture_session_api_v1_capture_sessions__session_id__complete_post",
         "parameters": [
           {
@@ -25543,6 +26160,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CaptureSessionComplete"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -26080,6 +26714,125 @@
           },
           "429": {
             "description": "Too many calls from this client (code RATE_LIMIT_EXCEEDED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ai/tours/{tour_id}/assemble": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Assemble ready scenes into a tour",
+        "description": "Use existing ready scenes. Reserve 10 credits and return a generate_tour job.",
+        "operationId": "assemble_tour_api_v1_ai_tours__tour_id__assemble_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[!-~]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this key only to retry the same request as the same owner.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Reuse this key only to retry the same request as the same owner."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TourAssembleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIJobResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Not enough tour credits for the job (code QUOTA_EXCEEDED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls from this client (code RATE_LIMIT_EXCEEDED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SCENES_PROCESSING, SCENE_NOT_READY or IDEMPOTENCY_KEY_CONFLICT.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32277,6 +33030,9 @@
                 "$ref": "#/components/schemas/PanoDeriveResult"
               },
               {
+                "$ref": "#/components/schemas/PanoStitchV3Result"
+              },
+              {
                 "$ref": "#/components/schemas/PanoPreprocessResult"
               },
               {
@@ -37446,6 +38202,16 @@
             "description": "Suggest hotspot placements without spatial detection",
             "default": false
           },
+          "assembly": {
+            "type": "string",
+            "enum": [
+              "v1",
+              "v2"
+            ],
+            "title": "Assembly",
+            "description": "Use v2 for estimated plan geometry",
+            "default": "v1"
+          },
           "spatial": {
             "type": "boolean",
             "title": "Spatial",
@@ -39643,6 +40409,31 @@
               }
             ],
             "title": "Resolution"
+          },
+          "distortion": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/OpenCvDistortion"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookupDistortion"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "model",
+                  "mapping": {
+                    "lookup_table": "#/components/schemas/LookupDistortion",
+                    "opencv": "#/components/schemas/OpenCvDistortion"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distortion"
           }
         },
         "additionalProperties": false,
@@ -39727,20 +40518,37 @@
           },
           "waypoint_index": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "minimum": 0.0,
             "title": "Waypoint Index",
             "default": 0
           },
           "frame_index": {
             "type": "integer",
+            "maximum": 2147483647.0,
             "minimum": 0.0,
             "title": "Frame Index",
             "default": 0
           },
+          "r2_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R2 Key"
+          },
           "media_file_id": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -39837,6 +40645,61 @@
               }
             ]
           },
+          "exposure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameExposure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "white_balance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameWhiteBalance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timestamp_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp S"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compass_heading_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compass Heading Deg"
+          },
           "extra": {
             "anyOf": [
               {
@@ -39892,10 +40755,25 @@
             "type": "integer",
             "title": "Frame Index"
           },
+          "r2_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R2 Key"
+          },
           "media_file_id": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -39943,6 +40821,78 @@
           "created_at"
         ],
         "title": "CaptureFrameResponse"
+      },
+      "CaptureLocation": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "altitude_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altitude M"
+          },
+          "accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy M"
+          },
+          "heading_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Deg"
+          },
+          "heading_accuracy_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Accuracy Deg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "CaptureLocation",
+        "description": "One GPS fix. The compass reading is clockwise from true north."
       },
       "CaptureMode": {
         "type": "string",
@@ -40073,6 +41023,89 @@
         "type": "object",
         "title": "CapturePose"
       },
+      "CaptureProcessing": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CaptureProcessingItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/CaptureSkipped"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "skipped",
+          "started_at"
+        ],
+        "title": "CaptureProcessing"
+      },
+      "CaptureProcessingItem": {
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "waypoint_id": {
+            "type": "string",
+            "title": "Waypoint Id"
+          },
+          "scene_id": {
+            "type": "string",
+            "title": "Scene Id"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "frame_count": {
+            "type": "integer",
+            "title": "Frame Count"
+          },
+          "replaced": {
+            "type": "boolean",
+            "title": "Replaced"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AIJobStatus"
+          },
+          "next_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "room_id",
+          "waypoint_id",
+          "scene_id",
+          "job_id",
+          "frame_count",
+          "replaced",
+          "status"
+        ],
+        "title": "CaptureProcessingItem"
+      },
       "CaptureQuality": {
         "properties": {
           "blur_score": {
@@ -40101,6 +41134,36 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CaptureQuality"
+      },
+      "CaptureReplace": {
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Room Id"
+          },
+          "waypoint_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Waypoint Id"
+          },
+          "scene_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Scene Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "room_id",
+          "waypoint_id",
+          "scene_id"
+        ],
+        "title": "CaptureReplace"
       },
       "CaptureRoomPlan": {
         "properties": {
@@ -40144,8 +41207,69 @@
         "title": "CaptureRoomPlan",
         "description": "Room in the capture checklist."
       },
+      "CaptureSessionComplete": {
+        "properties": {
+          "replace": {
+            "items": {
+              "$ref": "#/components/schemas/CaptureReplace"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Replace"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CaptureSessionComplete"
+      },
       "CaptureSessionCreate": {
         "properties": {
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          },
+          "capture_meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureSessionMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "type": "string",
             "maxLength": 255,
@@ -40194,6 +41318,31 @@
       },
       "CaptureSessionDetail": {
         "properties": {
+          "capture_meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureSessionMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureProcessing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_tour": {
+            "type": "boolean",
+            "title": "Created Tour",
+            "default": false
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -40305,8 +41454,88 @@
         ],
         "title": "CaptureSessionDetail"
       },
+      "CaptureSessionMeta": {
+        "properties": {
+          "capture_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Mode"
+          },
+          "lens": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lens"
+          },
+          "pose_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureTrackingBackend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extra": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CaptureSessionMeta",
+        "description": "The client names the actual lens, tracking backend and mode."
+      },
       "CaptureSessionResponse": {
         "properties": {
+          "capture_meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureSessionMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureProcessing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_tour": {
+            "type": "boolean",
+            "title": "Created Tour",
+            "default": false
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -40513,6 +41742,36 @@
         "type": "object",
         "title": "CaptureSessionUpdate",
         "description": "PATCH body. status moves only along the transitions in services.capture.sessions.\n\nerror_message is stored only with a transition to status \"failed\". In any other\nrequest it is ignored, not rejected."
+      },
+      "CaptureSkipped": {
+        "properties": {
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
+          "waypoint_id": {
+            "type": "string",
+            "title": "Waypoint Id"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "too_few_frames",
+              "too_many_frames",
+              "missing_source",
+              "missing_pose",
+              "missing_intrinsics"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "room_id",
+          "waypoint_id",
+          "reason"
+        ],
+        "title": "CaptureSkipped"
       },
       "CaptureTrackingBackend": {
         "type": "string",
@@ -50336,6 +51595,206 @@
         ],
         "title": "FoodHabits"
       },
+      "FrameDistortionCenter": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "FrameDistortionCenter"
+      },
+      "FrameExposure": {
+        "properties": {
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Duration S"
+          },
+          "iso": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Iso"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "ev_bias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ev Bias"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "duration_s",
+          "iso",
+          "locked"
+        ],
+        "title": "FrameExposure"
+      },
+      "FrameIntrinsics": {
+        "properties": {
+          "fx": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Fx"
+          },
+          "fy": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Fy"
+          },
+          "cx": {
+            "type": "number",
+            "title": "Cx"
+          },
+          "cy": {
+            "type": "number",
+            "title": "Cy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fx",
+          "fy",
+          "cx",
+          "cy"
+        ],
+        "title": "FrameIntrinsics"
+      },
+      "FrameQuat": {
+        "properties": {
+          "w": {
+            "type": "number",
+            "title": "W"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "z": {
+            "type": "number",
+            "title": "Z"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "w",
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "FrameQuat"
+      },
+      "FrameTarget": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index"
+          },
+          "yaw_deg": {
+            "type": "number",
+            "title": "Yaw Deg"
+          },
+          "pitch_deg": {
+            "type": "number",
+            "title": "Pitch Deg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "yaw_deg",
+          "pitch_deg"
+        ],
+        "title": "FrameTarget"
+      },
+      "FrameVec3": {
+        "properties": {
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "z": {
+            "type": "number",
+            "title": "Z"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "FrameVec3"
+      },
+      "FrameWhiteBalance": {
+        "properties": {
+          "gains_rgb": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Gains Rgb"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gains_rgb",
+          "locked"
+        ],
+        "title": "FrameWhiteBalance"
+      },
       "FurnishingLevel": {
         "type": "string",
         "enum": [
@@ -50712,7 +52171,7 @@
         },
         "type": "object",
         "title": "GpuJobResult",
-        "description": "ai_jobs.result of the GPU job types (pano_stitch_v3, floorplan_build,\nfloorplan_render, video_to_tour, video_to_world, depth, blur, inpaint).\n\n``outputs`` maps an output name to its R2 key in the private bucket\n(``t/{prefix}/jobs/{job_id}/{name}``), never to a URL. ``metrics`` holds the\nGPU metrics of the event (``gpu_seconds``, ``gpu_type``, ``cost_usd``; the job\nrow also stores ``gpu_seconds`` and ``gpu_cost_usd``). ``data`` holds small\nvalues of the job type."
+        "description": "ai_jobs.result of the GPU job types (floorplan_build,\nfloorplan_render, video_to_tour, video_to_world, depth, blur, inpaint).\n\n``outputs`` maps an output name to its R2 key in the private bucket\n(``t/{prefix}/jobs/{job_id}/{name}``), never to a URL. ``metrics`` holds the\nGPU metrics of the event (``gpu_seconds``, ``gpu_type``, ``cost_usd``; the job\nrow also stores ``gpu_seconds`` and ``gpu_cost_usd``). ``data`` holds small\nvalues of the job type."
       },
       "GpuMetrics": {
         "additionalProperties": false,
@@ -53850,6 +55309,35 @@
           "longitude"
         ],
         "title": "LocationUpdate"
+      },
+      "LookupDistortion": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "const": "lookup_table",
+            "title": "Model"
+          },
+          "center": {
+            "$ref": "#/components/schemas/FrameDistortionCenter"
+          },
+          "table": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "minItems": 2,
+            "title": "Table"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "center",
+          "table"
+        ],
+        "title": "LookupDistortion"
       },
       "MaintenanceCategory": {
         "type": "string",
@@ -57746,6 +59234,31 @@
         ],
         "title": "OccupancyReport"
       },
+      "OpenCvDistortion": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "const": "opencv",
+            "title": "Model"
+          },
+          "coeffs": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 4,
+            "title": "Coeffs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "coeffs"
+        ],
+        "title": "OpenCvDistortion"
+      },
       "OptimizeTourResult": {
         "properties": {
           "tour_id": {
@@ -58545,6 +60058,98 @@
         ],
         "title": "PanoPreprocessResult",
         "description": "ai_jobs.result for pano_preprocess.\n\nLevel, nadir and depth do not run on a partial scene: they are null then.\nderive is the result of the derive code that runs in the same job."
+      },
+      "PanoStitchV3Result": {
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "title": "Scene Id"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/StitchV3Quality"
+          },
+          "original_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Key"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "fill_mask_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Mask Url"
+          },
+          "next_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Job Id"
+          },
+          "next_job_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIJobType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "scene_id",
+          "passed",
+          "quality"
+        ],
+        "title": "PanoStitchV3Result",
+        "description": "ai_jobs.result for pano_stitch_v3.\n\nA failed gate keeps the scene as it was: original_key, width, height and\nnext_job_id are then null. ``passed`` equals ``quality.passed`` (the final\ngate). Clients follow next_job_id (pano_preprocess or pano_derive) to know\nwhen the scene is ready."
       },
       "PasswordChangedPayload": {
         "properties": {
@@ -65186,6 +66791,41 @@
         "title": "PublicSceneMetadata",
         "description": "Scene metadata a viewer may see. EXIF (camera make, GPS, capture time) is left out."
       },
+      "PublicTourLocation": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "heading_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Deg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "PublicTourLocation"
+      },
       "PublicTourWithScenes": {
         "properties": {
           "id": {
@@ -65363,6 +67003,16 @@
             },
             "type": "array",
             "title": "Worlds"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicTourLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "main_scene_id": {
             "anyOf": [
@@ -67943,6 +69593,107 @@
         "title": "SceneAssets",
         "description": "Scene assets for the owner: the public assets and the private original."
       },
+      "SceneBatchDeriveResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SceneBatchItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SceneBatchDeriveResponse"
+      },
+      "SceneBatchError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "SceneBatchError"
+      },
+      "SceneBatchFromUpload": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SceneFromUpload"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SceneBatchFromUpload"
+      },
+      "SceneBatchItem": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "original_key": {
+            "type": "string",
+            "title": "Original Key"
+          },
+          "scene": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scene"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIJobBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneBatchError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "original_key"
+        ],
+        "title": "SceneBatchItem"
+      },
       "SceneCameraSettings": {
         "properties": {
           "fov": {
@@ -68141,7 +69892,7 @@
           "job"
         ],
         "title": "SceneDeriveResponse",
-        "description": "202 body of POST /tours/{tour_id}/scenes/from-upload: the new scene and its pano_derive job.\n\nThe scene has image_url \"\" and is_processed false until the job ends."
+        "description": "202 body of POST /tours/{tour_id}/scenes/from-upload: the new scene and its processing job.\n\nThe scene has image_url \"\" and is_processed false until the job ends."
       },
       "SceneDimensions": {
         "properties": {
@@ -68166,9 +69917,147 @@
       },
       "SceneFrameMetadata": {
         "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
           "url": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Url"
+          },
+          "orientation_quat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameQuat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position_m": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameVec3"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intrinsics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameIntrinsics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "maximum": 32766.0,
+                    "minimum": 1.0
+                  },
+                  {
+                    "type": "integer",
+                    "maximum": 32766.0,
+                    "minimum": 1.0
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "distortion": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/OpenCvDistortion"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LookupDistortion"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "model",
+                  "mapping": {
+                    "lookup_table": "#/components/schemas/LookupDistortion",
+                    "opencv": "#/components/schemas/OpenCvDistortion"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distortion"
+          },
+          "exposure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameExposure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tracking_quality": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "limited",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Quality"
+          },
+          "tracking_backend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureTrackingBackend"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "yaw": {
             "type": "number",
@@ -68203,8 +70092,7 @@
                 "type": "null"
               }
             ],
-            "title": "Target Index",
-            "description": "Client bookkeeping only (capture-plan slot); the blend worker does not consume it."
+            "title": "Target Index"
           },
           "low_quality": {
             "type": "boolean",
@@ -68214,11 +70102,8 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "url"
-        ],
         "title": "SceneFrameMetadata",
-        "description": "Per-frame capture metadata for the metadata-driven cloud stitcher.\n\nWhen omitted (legacy requests), the frame is assumed to carry no\norientation and the legacy OpenCV path is used."
+        "description": "Optional calibrated pose plus the fields of the original blend request."
       },
       "SceneFromUpload": {
         "properties": {
@@ -68227,6 +70112,29 @@
             "maxLength": 500,
             "minLength": 1,
             "title": "Original Key"
+          },
+          "preprocess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScenePreprocessOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
           },
           "title": {
             "anyOf": [
@@ -68529,6 +70437,186 @@
         "title": "ScenePosition",
         "description": "Scene position in metres. +y is up. The origin is the first scene.\n\nestimated is true for AI or sensor estimates. A person confirms a position by\nwriting it with estimated=false."
       },
+      "ScenePositionItem": {
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Scene Id"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Y"
+          },
+          "z": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Z"
+          },
+          "heading_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Deg"
+          },
+          "floor_index": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor Index"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scene_id",
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "ScenePositionItem"
+      },
+      "ScenePositionsConfirm": {
+        "properties": {
+          "scene_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 200,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScenePositionsConfirm"
+      },
+      "ScenePositionsPut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScenePositionItem"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "recompute_hotspots": {
+            "type": "boolean",
+            "title": "Recompute Hotspots",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ScenePositionsPut"
+      },
+      "ScenePositionsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoredScenePosition"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ScenePositionsResponse"
+      },
+      "ScenePreprocessOptions": {
+        "properties": {
+          "level": {
+            "type": "boolean",
+            "title": "Level",
+            "default": true
+          },
+          "blur": {
+            "type": "boolean",
+            "title": "Blur",
+            "default": true
+          },
+          "nadir": {
+            "type": "string",
+            "enum": [
+              "none",
+              "inpaint",
+              "logo"
+            ],
+            "title": "Nadir",
+            "default": "none"
+          },
+          "nadir_radius_deg": {
+            "type": "number",
+            "maximum": 45.0,
+            "minimum": 5.0,
+            "title": "Nadir Radius Deg",
+            "default": 20.0
+          },
+          "nadir_logo_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nadir Logo Url"
+          },
+          "depth": {
+            "type": "boolean",
+            "title": "Depth",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScenePreprocessOptions",
+        "description": "Steps of the per-scene preprocess job. Unknown keys give 422.\n\nOrder: level, blur, nadir, depth, then the derive code in the same job.\nnadir=\"logo\" needs nadir_logo_url (https on an allowed host)."
+      },
       "SceneProvenance": {
         "type": "string",
         "enum": [
@@ -68564,12 +70652,19 @@
       "SceneStitchRequest": {
         "properties": {
           "frame_urls": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 32,
-            "minItems": 2,
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 32,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Frame Urls"
           },
           "frames": {
@@ -68579,7 +70674,8 @@
                   "$ref": "#/components/schemas/SceneFrameMetadata"
                 },
                 "type": "array",
-                "maxItems": 32
+                "maxItems": 64,
+                "minItems": 2
               },
               {
                 "type": "null"
@@ -68596,15 +70692,34 @@
                 "type": "null"
               }
             ]
+          },
+          "capture_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Mode"
+          },
+          "pose_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureTrackingBackend"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "frame_urls"
-        ],
         "title": "SceneStitchRequest",
-        "description": "Request payload for cloud panorama stitching of captured frames.\n\nBackward compatible: `frame_urls` alone (legacy) still works — the\nworker falls back to the OpenCV path. When `frames` (with orientation\nmetadata) is present, the metadata-driven equirect blend is used."
+        "description": "Use the calibrated pipeline when every frame has a pose and intrinsics."
       },
       "SceneTiles": {
         "properties": {
@@ -69827,6 +71942,27 @@
         "type": "object",
         "title": "StatutoryApprovalResponse"
       },
+      "StitchPoseCorrection": {
+        "properties": {
+          "mean": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mean"
+          },
+          "max": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean",
+          "max"
+        ],
+        "title": "StitchPoseCorrection",
+        "description": "Angle between the seed pose and the adjusted pose, in degrees (main component)."
+      },
       "StitchResult": {
         "properties": {
           "image_url": {
@@ -69865,6 +72001,214 @@
         "title": "StitchResult",
         "description": "ai_jobs.result for panorama_stitch."
       },
+      "StitchSeamResidual": {
+        "properties": {
+          "mean": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Mean"
+          },
+          "p95": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "P95"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean",
+          "p95"
+        ],
+        "title": "StitchSeamResidual",
+        "description": "Reprojection residual of the kept matches, in pixels at an 8192 px wide panorama."
+      },
+      "StitchTimings": {
+        "properties": {
+          "fetch": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Fetch",
+            "default": 0.0
+          },
+          "align": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Align",
+            "default": 0.0
+          },
+          "compose": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Compose",
+            "default": 0.0
+          },
+          "fill": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Fill",
+            "default": 0.0
+          },
+          "encode": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Encode",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "StitchTimings",
+        "description": "Seconds per stitch step."
+      },
+      "StitchV3Quality": {
+        "properties": {
+          "schema": {
+            "type": "string",
+            "const": "tours360.stitch-quality/1",
+            "title": "Schema",
+            "default": "tours360.stitch-quality/1"
+          },
+          "width": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Height"
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Frames"
+          },
+          "frames_used": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Frames Used"
+          },
+          "components": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Components"
+          },
+          "main_component_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Main Component Fraction"
+          },
+          "isolated": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Isolated"
+          },
+          "pairs_kept": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pairs Kept",
+            "default": 0
+          },
+          "pairs_rejected": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pairs Rejected",
+            "default": 0
+          },
+          "pose_correction_deg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StitchPoseCorrection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seam_residual_px_at_8192": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StitchSeamResidual"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overlap_diff_gray": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlap Diff Gray"
+          },
+          "coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Coverage"
+          },
+          "nadir_fill_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Nadir Fill Fraction",
+            "default": 0.0
+          },
+          "inpaint": {
+            "type": "string",
+            "enum": [
+              "opencv",
+              "lama",
+              "none"
+            ],
+            "title": "Inpaint",
+            "default": "none"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "timings_s": {
+            "$ref": "#/components/schemas/StitchTimings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "width",
+          "height",
+          "frames",
+          "frames_used",
+          "main_component_fraction",
+          "coverage",
+          "passed"
+        ],
+        "title": "StitchV3Quality",
+        "description": "Quality block of one v3 stitch (schema ``tours360.stitch-quality/1``).\n\nThe wire key of schema_id is \"schema\" (a field named schema would shadow\nBaseModel.schema). ``coverage`` is measured before the nadir fill.\n``pose_correction_deg``, ``seam_residual_px_at_8192`` and ``overlap_diff_gray``\nare null when there is nothing to measure. ``flags`` and ``problems`` are\nopen vocabularies (see the P1 plan, \"Stitch quality block\"). ``passed`` is\nthe final gate result that the job handler writes."
+      },
       "StorageFolderType": {
         "type": "string",
         "enum": [
@@ -69882,6 +72226,47 @@
         ],
         "title": "StorageFolderType",
         "description": "Client folder type for every upload endpoint. Unknown values are a 422.\n\nMaps to the internal StorageFolder in app/services/storage_paths.py."
+      },
+      "StoredScenePosition": {
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "title": "Scene Id"
+          },
+          "position_m": {
+            "$ref": "#/components/schemas/ScenePosition"
+          },
+          "heading_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Deg"
+          },
+          "floor_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Floor Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scene_id",
+          "position_m",
+          "heading_deg",
+          "floor_index"
+        ],
+        "title": "StoredScenePosition"
       },
       "SwipeAction": {
         "type": "string",
@@ -70762,6 +73147,61 @@
         "title": "TourAnalytics",
         "description": "Analytics data for a tour."
       },
+      "TourAssembleRequest": {
+        "properties": {
+          "generate_titles": {
+            "type": "boolean",
+            "title": "Generate Titles",
+            "default": true
+          },
+          "generate_descriptions": {
+            "type": "boolean",
+            "title": "Generate Descriptions",
+            "default": false
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "positions": {
+            "type": "boolean",
+            "title": "Positions",
+            "default": true
+          },
+          "hotspots": {
+            "type": "boolean",
+            "title": "Hotspots",
+            "default": true
+          },
+          "plan": {
+            "type": "boolean",
+            "title": "Plan",
+            "default": true
+          },
+          "replace_ai_hotspots": {
+            "type": "boolean",
+            "title": "Replace Ai Hotspots",
+            "default": true
+          },
+          "skip_processing_scenes": {
+            "type": "boolean",
+            "title": "Skip Processing Scenes",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TourAssembleRequest",
+        "description": "Analyze ready scenes in an existing tour. A person confirms all inferred positions."
+      },
       "TourAssemblyReport": {
         "properties": {
           "version": {
@@ -71416,6 +73856,323 @@
         "title": "TourLikeCount",
         "description": "Like count after a like or unlike."
       },
+      "TourLocation": {
+        "properties": {
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "altitude_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altitude M"
+          },
+          "accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy M"
+          },
+          "heading_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Deg"
+          },
+          "heading_accuracy_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Accuracy Deg"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TourLocationSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "title": "TourLocation",
+        "description": "The owner also sees accuracy, address and the origin of the fix."
+      },
+      "TourLocationPatch": {
+        "properties": {
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "altitude_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altitude M"
+          },
+          "accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy M"
+          },
+          "heading_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Deg"
+          },
+          "heading_accuracy_deg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading Accuracy Deg"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TourLocationPatch",
+        "description": "The owner can clear a value by sending null."
+      },
+      "TourLocationResponse": {
+        "properties": {
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TourLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "location"
+        ],
+        "title": "TourLocationResponse"
+      },
+      "TourLocationSource": {
+        "type": "string",
+        "enum": [
+          "capture",
+          "exif",
+          "owner"
+        ],
+        "title": "TourLocationSource",
+        "description": "Who wrote a tour location (tour_locations.source).\n\ncapture and exif fill only empty fields; owner always wins."
+      },
       "TourMediaPurgeResult": {
         "properties": {
           "tour_id": {
@@ -71501,6 +74258,55 @@
         ],
         "title": "TourModerationStatus",
         "description": "Moderation state of a tour. flagged and rejected tours are hidden on public paths."
+      },
+      "TourPropertyLinkPut": {
+        "properties": {
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9.223372036854776e+18,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "property_id"
+        ],
+        "title": "TourPropertyLinkPut",
+        "description": "Use an explicit null to unlink."
+      },
+      "TourPropertyLinkResponse": {
+        "properties": {
+          "tour_id": {
+            "type": "string",
+            "title": "Tour Id"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tour_id",
+          "property_id"
+        ],
+        "title": "TourPropertyLinkResponse"
       },
       "TourSettings": {
         "properties": {
@@ -71923,6 +74729,42 @@
         ],
         "title": "TourUploadPartUrl"
       },
+      "TourUploadRefresh": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "multipart_upload_id": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Multipart Upload Id"
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 127,
+            "minLength": 3,
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "multipart_upload_id",
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "TourUploadRefresh",
+        "description": "Get current URLs for an open upload. Reuse the original key, ID, type and size."
+      },
       "TourUploadResult": {
         "properties": {
           "key": {
@@ -72246,6 +75088,16 @@
             "type": "array",
             "title": "Worlds"
           },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TourLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "main_scene_id": {
             "anyOf": [
               {
@@ -72440,7 +75292,9 @@
             "$ref": "#/components/schemas/WorldProvenance"
           },
           "status": {
-            "$ref": "#/components/schemas/WorldStatus",
+            "type": "string",
+            "const": "ready",
+            "title": "Status",
             "default": "ready"
           }
         },
