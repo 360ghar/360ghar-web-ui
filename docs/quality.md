@@ -167,3 +167,9 @@ the frame permissions for Kuula and 360 Tours. An early run of the owner
 checks had no local amenities service. The last run used a local fixture.
 No test opened a live tour. Playback on a real headset, an installed app
 link and the published listing on production need devices or a release.
+
+Independent review found that the map image of a listing still had a
+nine-digit ID limit. The map now accepts canonical safe IDs. The test
+includes 2147483669 and the largest safe integer. The full repeat
+passed 1,344 unit tests with one skip, 14 browser tests and six gallery
+checks. Those six checks used local listings without a URL override.

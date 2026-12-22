@@ -9,6 +9,7 @@
 import type { APIRoute } from 'astro';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { parsePropertyId } from '@/features/property/propertyId';
 import { MAP_H, MAP_W, mapPin, mapScene } from '@/features/property/scenes';
 import { PaperArt } from '@/ui/paper/PaperArt';
 import { svgFile } from '@/ui/paper/standalone';
@@ -19,8 +20,9 @@ export const mapFile = (id: number) =>
   svgFile(renderToStaticMarkup(createElement(PaperArt, { layers: [...mapScene(id), mapPin()], width: MAP_W, height: MAP_H, bg: 'var(--color-kesar-50)', ownFilters: true })), `0 0 ${MAP_W} ${MAP_H}`);
 
 export const GET: APIRoute = ({ params }) => {
-  if (!/^[1-9]\d{0,8}$/.test(params.id ?? '')) return new Response('Not found', { status: 404 });
-  return new Response(mapFile(Number(params.id)), {
+  const id = parsePropertyId(params.id);
+  if (id === null || String(id) !== params.id) return new Response('Not found', { status: 404 });
+  return new Response(mapFile(id), {
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
       'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',

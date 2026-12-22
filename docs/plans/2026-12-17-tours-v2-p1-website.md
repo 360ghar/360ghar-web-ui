@@ -84,3 +84,14 @@ any ID with more than nine digits. Three new tests failed. Use one parser
 for both routes. It accepts positive decimal IDs through the largest safe
 JavaScript integer. A rounded ID can point at the wrong property.
 After the change all 150 focused checks and the changed-file lint passed.
+
+### Independent review. Listing map
+
+The street map route still rejected IDs with more than nine digits.
+An ID of 1234567890 returned 404 in the new test. The route now uses
+the same parser as the two listing pages. It accepts a canonical
+positive decimal ID up to 9007199254740991. It rejects aliases that
+use leading zeros. All 19 focused checks passed. The API check, lint,
+type checks, 1,344 unit tests and production build passed. One unit
+test was skipped. Fourteen browser tests and six more cases for the
+gallery passed with local responses on phone and desktop.

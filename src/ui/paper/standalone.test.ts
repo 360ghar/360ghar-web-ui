@@ -39,7 +39,13 @@ describe('art files (src/pages/art)', () => {
     for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids.has(id), id).toBe(true);
     expect(await (await get('182')).text()).toBe(svg);
     expect(await (await get('97')).text()).not.toBe(svg);
-    for (const bad of ['0', '012', 'abc', '1e5', '1234567890']) expect((await get(bad)).status, bad).toBe(404);
+    for (const id of ['1234567890', '2147483669', '9007199254740991']) {
+      const map = await get(id);
+      expect(map.status, id).toBe(200);
+      expect(map.headers.get('Content-Type')).toContain('image/svg+xml');
+      expect(await map.text(), id).toContain('<svg');
+    }
+    for (const bad of ['0', '012', 'abc', '1e5', '9007199254740992', '9007199254740993', '10000000000000001']) expect((await get(bad)).status, bad).toBe(404);
   });
 
   it('has the same palette as global.css', () => {
