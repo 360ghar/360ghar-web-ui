@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { axe, backendDown, hydrated, signedIn, watch } from './helpers';
+import { axe, backendDown, clickExternalLink, hydrated, signedIn, watch } from './helpers';
 
 const page_ = <T>(items: T[]) => ({ items, next_cursor: null, has_more: false, limit: 20, total: items.length });
 const home = (id: number, extra: Record<string, unknown> = {}) => ({
@@ -82,6 +82,8 @@ test('account: the overview shows the next visit, saved homes and listings', asy
   // A listing with no photo shows the paper camera in the photo's box, not an icon tile.
   await expect(mine.locator('.acct-nophoto svg')).toHaveCount(1);
   await expect(mine.getByRole('link', { name: 'Post a property' })).toHaveAttribute('href', '/post-property');
+  // The compact card has no 360 tour link; the My listings tab has it.
+  await expect(mine.getByRole('link', { name: 'Create 360 tour' })).toHaveCount(0);
   await axe(page);
 
   // Every "See all" opens its tab.
@@ -115,6 +117,10 @@ test('account: an empty account shows a next step on every card and tab', async 
     await page.getByRole('tab', { name: tab }).click();
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
+  // My listings (the last tab opened) also offers the 360 Tours app, with no property selected. The click opens it in this tab.
+  const createNew = page.getByRole('tabpanel').getByRole('link', { name: 'Create 360 tour' });
+  await expect(createNew).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/new');
+  await clickExternalLink(page, createNew, 'https://api.360ghar.com/tours/create/new');
   await w.check();
 });
 
@@ -249,6 +255,13 @@ test('account: listings show status and counts; remove asks first', async ({ pag
   // A listing with no photo links straight to the photo step of the edit form.
   await expect(list.getByRole('link', { name: 'Add photos' })).toHaveAttribute('href', '/post-property?edit=8&step=photos');
   await expect(list.getByRole('link', { name: 'Edit' }).first()).toHaveAttribute('href', '/post-property?edit=7');
+  // A listing with no 360 tour links to the 360 Tours app with that listing selected. A click opens it in this tab.
+  const create = list.getByRole('link', { name: 'Create 360 tour' });
+  await expect(create).toHaveCount(2);
+  await expect(create.nth(0)).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/7');
+  await expect(create.nth(1)).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/8');
+  await clickExternalLink(page, create.nth(0), 'https://api.360ghar.com/tours/create/7');
+  await clickExternalLink(page, create.nth(1), 'https://api.360ghar.com/tours/create/8');
   await axe(page);
 
   await list.getByRole('button', { name: 'Remove' }).first().click();
@@ -259,6 +272,34 @@ test('account: listings show status and counts; remove asks first', async ({ pag
   await expect(page.getByText('Listing removed.')).toBeVisible();
   await expect(list.getByRole('listitem')).toHaveCount(1);
   expect(deleted).toBe('/properties/7');
+  await w.check();
+});
+
+test('account: listings use the tour rule of the property pages for Create 360 tour', async ({ page }) => {
+  const w = watch(page);
+  await signedIn(page);
+  await mockAccount(page);
+  // Registered after mockAccount, so this answer wins for /properties/me.
+  await page.route(/\/api\/v1\/properties\/me/, (r) =>
+    r.fulfill({
+      json: page_([
+        // The property pages show no tour for an http URL, so the owner gets the link.
+        home(7, { main_image_url: '/og-image-home.jpg', virtual_tour_url: 'http://kuula.co/share/collection/old' }),
+        // A linked, published tour (tour_id from the backend) is a tour, also with no virtual_tour_url.
+        home(8, { main_image_url: '/og-image-home.jpg', virtual_tour_url: null, tour_id: '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b' }),
+        // An https tour on another host is a tour.
+        home(9, { main_image_url: '/og-image-home.jpg', virtual_tour_url: 'https://kuula.co/share/collection/live' }),
+      ]),
+    }),
+  );
+  await page.goto('/account?tab=listings');
+  await hydrated(page);
+  const list = page.getByRole('list', { name: 'My listings' });
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  // The link is not clicked.
+  const create = list.getByRole('link', { name: 'Create 360 tour' });
+  await expect(create).toHaveCount(1);
+  await expect(create).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/7');
   await w.check();
 });
 

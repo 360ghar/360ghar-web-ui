@@ -10,6 +10,14 @@ const STAY_ID = 181;
 const RENT = `/property/${RENT_ID}`;
 const STAY = `/property/${STAY_ID}`;
 const TOUR = 'https://kuula.co/share/collection/test-tour';
+// A 360 Tours embed, as the backend fills it on publish. Tour ids are UUIDs.
+const TOURS_ID = '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b';
+const TOURS_EMBED = `https://tours.360ghar.com/embed/${TOURS_ID}`;
+// The same literals as the official tours embed code (360-tours/web/src/utils/embedCode.ts).
+const TOURS_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms';
+// Tours on other hosts (Kuula) get this sandbox (OTHER_TOUR_SANDBOX in src/features/property/tourFrame.ts): no top navigation.
+const OTHER_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-forms allow-orientation-lock allow-pointer-lock';
+const TOURS_ALLOW = 'fullscreen; xr-spatial-tracking; accelerometer; gyroscope';
 
 /** Waits until the islands inside `root` have hydrated (client:visible islands wait for the scroll). */
 async function ready(page: Page, selector: string) {
@@ -17,10 +25,10 @@ async function ready(page: Page, selector: string) {
   await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} astro-island`)].every((i) => !i.hasAttribute('ssr')), selector);
 }
 
-/** Third-party frames load a stub, so tests never wait on Google or Kuula. */
+/** Third-party frames load a stub, so tests never wait on Google, Kuula or 360 Tours. */
 async function stubFrames(page: Page) {
   await page.route(
-    (url) => /(^|\.)kuula\.co$|^maps\.google\.com$/.test(url.hostname),
+    (url) => /(^|\.)kuula\.co$|^maps\.google\.com$|^tours\.360ghar\.com$/.test(url.hostname),
     (route) => route.fulfill({ contentType: 'text/html', body: '<title>stub</title><p>stub frame</p>' }),
   );
 }
@@ -241,6 +249,8 @@ test('property: the 360° tour poster loads the tour only on click', async ({ pa
   await poster.click();
   const viewer = page.getByRole('dialog', { name: 'Media viewer' });
   await expect(viewer.locator('iframe[title^="360° tour"]')).toBeVisible();
+  // A tour on another host gets the other-host sandbox, so it cannot navigate this page.
+  await expect(viewer.locator('iframe[title^="360° tour"]')).toHaveAttribute('sandbox', OTHER_SANDBOX);
   await expect(viewer.getByRole('button', { name: '360° tour' })).toHaveAttribute('aria-pressed', 'true');
   await expect(viewer.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute('href', TOUR);
   expect(frames.length).toBeGreaterThan(0);
@@ -266,10 +276,42 @@ test('property: the virtual tour page, with and without a tour', async ({ page }
   await expect(stage).toHaveAttribute('data-ready', '');
   await page.getByRole('button', { name: 'Start the tour' }).click();
   await expect(stage.locator('iframe')).toBeVisible();
+  await expect(stage.locator('iframe')).toHaveAttribute('sandbox', OTHER_SANDBOX);
   await expect(page.getByRole('button', { name: 'Start the tour' })).toHaveCount(0);
   await w.check();
 
   expect((await page.request.get('/property/99999999/virtual-tour')).status()).toBe(404);
+});
+
+test('property: a 360 Tours embed gets the tours frame contract', async ({ page }) => {
+  const w = watch(page);
+  await stubFrames(page);
+  await page.goto(`${SALE}?_tour=${encodeURIComponent(TOURS_EMBED)}`);
+  await hydrated(page);
+  await page.getByRole('button', { name: 'Start the 360° tour' }).click();
+  const viewer = page.getByRole('dialog', { name: 'Media viewer' });
+  const frame = viewer.locator('iframe[title^="360° tour"]');
+  await expect(frame).toBeVisible();
+  await expect(frame).toHaveAttribute('src', TOURS_EMBED);
+  await expect(frame).toHaveAttribute('sandbox', TOURS_SANDBOX);
+  await expect(frame).toHaveAttribute('allow', TOURS_ALLOW);
+  await expect(frame).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  await expect(viewer.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute('href', `https://tours.360ghar.com/view/${TOURS_ID}`);
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+
+  await page.goto(`${SALE}/virtual-tour?_tour=${encodeURIComponent(TOURS_EMBED)}`);
+  const stage = page.locator('[data-tour]');
+  await expect(stage).toHaveAttribute('data-ready', '');
+  await expect(page.getByRole('link', { name: 'Open in a new tab' })).toHaveAttribute('href', `https://tours.360ghar.com/view/${TOURS_ID}`);
+  await page.getByRole('button', { name: 'Start the tour' }).click();
+  const pageFrame = stage.locator('iframe');
+  await expect(pageFrame).toBeVisible();
+  await expect(pageFrame).toHaveAttribute('src', TOURS_EMBED);
+  await expect(pageFrame).toHaveAttribute('sandbox', TOURS_SANDBOX);
+  await expect(pageFrame).toHaveAttribute('allow', TOURS_ALLOW);
+  await expect(pageFrame).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  await w.check();
 });
 
 test('property: the Hindi page and the backend down in the browser', async ({ page }) => {

@@ -15,12 +15,15 @@ import type { loadTour } from './loadTour';
 import PaperArt from '@/ui/paper/PaperArt.astro';
 import { galleryPhotos } from './photos';
 import { TOUR_H, TOUR_W, tourScene } from './scenes';
+import { tourOpenUrl } from './tourFrame';
 
 const locale = Astro.locals.locale;
 const hi = locale === 'hi';
 type Props = Awaited<ReturnType<typeof loadTour>>;
 const { id, p } = Astro.props;
 const tour = p?.virtual_tour_url ?? null;
+// A 360 Tours embed opens the full tours viewer in a new tab. A tour on another host opens the same URL.
+const tourTab = tour ? tourOpenUrl(tour) : null;
 const heading = p ? homeKind(p, locale) : '';
 const back = id ? localizePath(`/property/${id}`, locale) : localizePath('/properties', locale);
 const photos = p ? galleryPhotos(p) : [];
@@ -78,7 +81,7 @@ const where = p ? `${heading}${p.locality ? `, ${p.locality}` : ''}` : '';
           </div>
           <p class="tour-hint">{hi ? 'खींचकर चारों ओर देखें। फ़ोन पर पूरी स्क्रीन सबसे अच्छी रहती है।' : 'Drag to look around. On a phone, full screen works best.'}</p>
           <div class="tour-links">
-            <a class="link" href={tour} target="_blank" rel="noopener">
+            <a class="link" href={tourTab} target="_blank" rel="noopener">
               {hi ? 'नए टैब में खोलें' : 'Open in a new tab'} <Icon name="arrow-up-right" size={14} class="arrow" />
             </a>
             <a class="link" href={`${back}#prop-book`}>
@@ -267,13 +270,13 @@ const where = p ? `${heading}${p.locality ? `, ${p.locality}` : ''}` : '';
 </style>
 
 <script>
+  import { applyTourFrame } from './tourFrame';
+
   for (const stage of document.querySelectorAll<HTMLElement>('[data-tour]')) {
     stage.querySelector('[data-tour-start]')?.addEventListener('click', () => {
       const f = document.createElement('iframe');
-      f.src = stage.dataset.tour ?? '';
-      f.title = stage.dataset.tourTitle ?? '360° virtual tour';
-      f.allow = 'fullscreen; xr-spatial-tracking; gyroscope; accelerometer';
-      f.allowFullscreen = true;
+      // The tour frame contract: permissions, referrer policy and, for a 360 Tours embed, the embed restrictions.
+      applyTourFrame(f, stage.dataset.tour ?? '', stage.dataset.tourTitle ?? '360° virtual tour');
       stage.append(f);
       stage.querySelector('[data-tour-start]')?.remove();
       f.focus();
