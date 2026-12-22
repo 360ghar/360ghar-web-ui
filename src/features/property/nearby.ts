@@ -4,7 +4,7 @@
  * All from `src/data/*.json`; read on the server only.
  */
 import index from '@/data/localities-index.json';
-import { citySlug, isThinLocality } from '@/features/localities/data';
+import { citySlug, isThinLocality } from '@/features/localities/slugs';
 import landmarks from '@/data/locality-landmarks.json';
 import offices from '@/data/office-landmarks.json';
 
