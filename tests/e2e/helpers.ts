@@ -40,11 +40,26 @@ export async function clickExternalLink(page: Page, link: Locator, url: string) 
 export async function axe(page: Page) {
   // Scan from the top: at a random scroll position the sticky header covers
   // whatever sits under it, and target-size reports that as a failure.
-  const y = await page.evaluate(() => {
+  // A smooth scroll that the page started (for example to a new draft) must end
+  // first: Chrome applies the rest of it after the jump to the top, and the page
+  // then stops a few pixels down, with the breadcrumb under the header.
+  const [y, top] = await page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // Waits until scrollY stays the same for 5 frames (at most 240 frames).
+    const settle = async () => {
+      for (let same = 0, last = window.scrollY, n = 0; same < 5 && n < 240; n += 1) {
+        await frame();
+        same = window.scrollY === last ? same + 1 : 0;
+        last = window.scrollY;
+      }
+    };
+    await settle();
     const at = window.scrollY;
     window.scrollTo(0, 0);
-    return at;
+    await settle();
+    return [at, window.scrollY];
   });
+  expect(top, 'the page must stay at the top for the scan').toBe(0);
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   await page.evaluate((at) => window.scrollTo(0, at), y);
   const serious = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
