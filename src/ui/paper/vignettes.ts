@@ -7,8 +7,8 @@
  * shows it, the phone view crops it). Objects stand on y = 134. `ground` is
  * kept apart, so a vignette can stand on the tool desk without it.
  */
-import { groundPts, makeTools, type Pt } from '@/lib/paper/shapes';
-import * as tones from '@/lib/paper/tones';
+import { groundPts, layer, makeTools, type Layer, type Pt } from '@/lib/paper/shapes';
+import { FAR, MID, MAIN as HOT, LEAF as NEAR, NEAR as DEEP } from '@/lib/paper/tones';
 import type { ToolKey } from '@/features/tools/registry';
 
 export const VW = 240;
@@ -17,19 +17,9 @@ export const VH = 150;
 export const VPAD = 30;
 const G = 134;
 
-type VLayer = { id: string; fill: string; shadow: string; cut: string[]; solid: string[] };
-export type Vignette = { layers: VLayer[]; ground: string };
-
-// Tones come from lib/paper/tones. This file's role names map onto them: HOT is MAIN, NEAR is LEAF, DEEP is NEAR.
-const FAR = tones.FAR;
-const MID = tones.MID;
-const HOT = tones.MAIN;
-const NEAR = tones.LEAF;
-const DEEP = tones.NEAR;
+export type Vignette = { layers: Layer[]; ground: string };
 
 type T = ReturnType<typeof makeTools>;
-
-const layer = (id: string, tone: { fill: string; shadow: string }, cut: string[], solid: string[] = []): VLayer => ({ id, ...tone, cut, solid });
 
 /** A near-round polygon (coins, knobs, lenses). */
 const disc = (t: T, cx: number, cy: number, rx: number, ry = rx, n = 22) => {
@@ -839,10 +829,7 @@ function priceIndex(): Vignette {
   };
 }
 
-type HubArt = 'circleRates' | 'rera' | 'auctions' | 'sources' | 'zones' | 'gazette' | 'builders' | 'builderScore' | 'tenant' | 'bestSectors' | 'priceIndex';
-export type VignetteKey = ToolKey | HubArt;
-
-const BUILDERS: Record<VignetteKey, () => Vignette> = {
+const BUILDERS = {
   emi,
   loanEligibility: loan,
   capitalGains,
@@ -873,7 +860,9 @@ const BUILDERS: Record<VignetteKey, () => Vignette> = {
   tenant,
   bestSectors,
   priceIndex,
-};
+} satisfies Record<ToolKey, () => Vignette> & Record<string, () => Vignette>;
+
+export type VignetteKey = keyof typeof BUILDERS;
 
 const cache = new Map<VignetteKey, Vignette>();
 

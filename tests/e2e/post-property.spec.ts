@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { axe, backendDown, hydrated, signedIn, watch } from './helpers';
+import { readToursStoreLinks } from '../../src/features/tours-app/storeLinks';
+import { axe, backendDown, clickExternalLink, hydrated, signedIn, watch } from './helpers';
 
 async function fillToLastStep(page: Page) {
   const next = page.getByRole('button', { name: 'Continue' });
@@ -75,6 +76,23 @@ test('signed in: posts the payload and shows the listing link', async ({ page })
   await expect(page.getByRole('link', { name: 'See the listing' })).toHaveAttribute('href', '/property/9999');
   await expect(page.getByText('What happens next')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Go to My listings' })).toHaveAttribute('href', '/account?tab=listings');
+  // The new listing has no 360 tour: the sheet links to the 360 Tours app with the listing selected. The click opens it in this tab.
+  const tour = page.getByRole('region', { name: 'Make the 360° tour yourself' });
+  await expect(tour).toBeVisible();
+  const createTour = tour.getByRole('link', { name: 'Create 360 tour' });
+  await expect(createTour).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/9999');
+  // One store badge for each store URL of the dev server (playwright.config.ts reads its env files), Google Play first,
+  // none when both are unset. A click on each badge opens its store page in this tab.
+  const stores = readToursStoreLinks(process.env);
+  const badgeUrls = [stores.android, stores.ios].filter((url) => url !== null);
+  await expect(tour.getByRole('link')).toHaveCount(1 + badgeUrls.length);
+  await expect(tour.getByRole('list')).toHaveCount(badgeUrls.length > 0 ? 1 : 0);
+  await clickExternalLink(page, createTour, 'https://api.360ghar.com/tours/create/9999');
+  const badges = tour.getByRole('list').getByRole('link');
+  for (const [i, url] of badgeUrls.entries()) {
+    await expect(badges.nth(i)).toHaveAttribute('href', url);
+    await clickExternalLink(page, badges.nth(i), url);
+  }
   await axe(page);
   await page.getByRole('button', { name: 'Post another property' }).click();
   await expect(page.getByText('Step 1 of 6')).toBeVisible();
@@ -161,11 +179,48 @@ test('edit mode: loads the listing and saves with PUT', async ({ page }) => {
   expect(put).not.toHaveProperty('gender_preference');
   expect((put as unknown as Record<string, unknown>).title).toBe(listing.title);
   await expect(page.getByRole('link', { name: 'Go to My listings' })).toBeVisible();
+  // An edited listing with no 360 tour also gets the 360 Tours app link. The click opens it in this tab.
+  const createTour = page.getByRole('region', { name: 'Make the 360° tour yourself' }).getByRole('link', { name: 'Create 360 tour' });
+  await expect(createTour).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/4242');
+  await clickExternalLink(page, createTour, 'https://api.360ghar.com/tours/create/4242');
 
   // "Add photos" in My listings opens the photo step of the edit form.
   await page.goto('/post-property?edit=4242&step=photos');
   await hydrated(page);
   await expect(page.getByText('Step 5 of 6')).toBeVisible();
+});
+
+test('edit mode: a listing with a linked 360 tour gets no Create 360 tour link', async ({ page }) => {
+  await signedIn(page);
+  // GET returns tour_id (attach_tour_links). PUT does not run attach_tour_links, so it returns tour_id null.
+  const listing = {
+    id: 4343, title: '2 BHK Apartment for rent in Sector 57', property_type: 'apartment', purpose: 'rent', base_price: 28000, monthly_rent: 28000,
+    full_address: 'Tower C, Sector 57, Gurugram', locality: 'Sector 57', city: 'Gurugram', bedrooms: 2, bathrooms: 2, owner_name: 'Asha Verma',
+    owner_contact: '+919876543210', amenities: [], images: [], virtual_tour_url: null, tour_id: '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b',
+  };
+  let saved = false;
+  await page.route(/\/api\/v1\/properties\/4343$/, async (route) => {
+    if (route.request().method() === 'PUT') {
+      saved = true;
+      return route.fulfill({ json: { ...listing, ...(route.request().postDataJSON() as Record<string, unknown>), tour_id: null } });
+    }
+    return route.fulfill({ json: listing });
+  });
+  await page.goto('/post-property?edit=4343');
+  await hydrated(page);
+  await expect(page.getByRole('radio', { name: 'Apartment' })).toHaveAttribute('aria-checked', 'true');
+  const next = page.getByRole('button', { name: 'Continue' });
+  for (const k of [2, 3, 4, 5, 6]) {
+    await next.click();
+    await expect(page.getByText(`Step ${k} of 6`)).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('heading', { name: 'Changes saved' })).toBeVisible();
+  expect(saved).toBe(true);
+  await expect(page.getByRole('link', { name: 'Go to My listings' })).toBeVisible();
+  // The tour_id of the loaded listing counts, so the sheet has no 360 Tours app link.
+  await expect(page.getByRole('region', { name: 'Make the 360° tour yourself' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create 360 tour' })).toHaveCount(0);
 });
 
 /** The live preview: the sticky aside from 1024 px, else the strip above the form (its content is in the page even when closed). */

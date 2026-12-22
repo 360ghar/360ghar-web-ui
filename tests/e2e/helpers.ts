@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
 /** Fails on page errors and on horizontal scroll. */
 export function watch(page: Page) {
@@ -16,15 +16,50 @@ export function watch(page: Page) {
   };
 }
 
+/**
+ * Clicks a link to an external page and checks that the click starts a navigation of this tab to `url`. The route
+ * answers 204, so no request leaves the machine and the page stays (a 204 response does not replace the document).
+ */
+export async function clickExternalLink(page: Page, link: Locator, url: string) {
+  // Match the exact URL, not a glob: store URLs have a query (?id=...). A request URL has no fragment, so drop it.
+  const expected = new URL(url);
+  expected.hash = '';
+  const href = expected.href;
+  const matches = (u: URL | string) => (typeof u === 'string' ? u : u.href) === href;
+  const handler = (route: Route) => route.fulfill({ status: 204, body: '' });
+  await page.route(matches, handler);
+  const request = page.waitForRequest((r) => matches(r.url()));
+  await link.click();
+  const r = await request;
+  expect(r.isNavigationRequest()).toBe(true);
+  expect(r.frame()).toBe(page.mainFrame());
+  await page.unroute(matches, handler);
+}
+
 /** WCAG 2.2 AA scan. Colour contrast on images is excluded (photos). */
 export async function axe(page: Page) {
   // Scan from the top: at a random scroll position the sticky header covers
   // whatever sits under it, and target-size reports that as a failure.
-  const y = await page.evaluate(() => {
+  // A smooth scroll that the page started (for example to a new draft) must end
+  // first: Chrome applies the rest of it after the jump to the top, and the page
+  // then stops a few pixels down, with the breadcrumb under the header.
+  const [y, top] = await page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // Waits until scrollY stays the same for 5 frames (at most 240 frames).
+    const settle = async () => {
+      for (let same = 0, last = window.scrollY, n = 0; same < 5 && n < 240; n += 1) {
+        await frame();
+        same = window.scrollY === last ? same + 1 : 0;
+        last = window.scrollY;
+      }
+    };
+    await settle();
     const at = window.scrollY;
     window.scrollTo(0, 0);
-    return at;
+    await settle();
+    return [at, window.scrollY];
   });
+  expect(top, 'the page must stay at the top for the scan').toBe(0);
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   await page.evaluate((at) => window.scrollTo(0, at), y);
   const serious = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

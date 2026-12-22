@@ -13,6 +13,8 @@ import { Icon } from '@/ui/icons/Icon';
 import { FACT_ICONS } from '@/ui/icons/amenities';
 import { afterLoad } from '@/ui/photoStrip';
 import { GALLERY_SIZES, GALLERY_WIDTHS, PHOTO_GROUPS, type PhotoGroup } from './photos';
+import { TourFrame } from './TourEmbed';
+import { tourOpenUrl } from './tourFrame';
 
 export type Media = {
   photos: { url: string; caption?: string | null; group?: PhotoGroup }[];
@@ -266,7 +268,7 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
             <span className="pv-title">{label}</span>
           )}
           {(mode === 'tour' && media.tour) || (mode === 'video' && media.video) ? (
-            <a className="pv-link" href={mode === 'tour' ? media.tour! : media.video!} target="_blank" rel="noopener">
+            <a className="pv-link" href={mode === 'tour' ? tourOpenUrl(media.tour!) : media.video!} target="_blank" rel="noopener">
               {t.newTab}
               <Icon name="arrow-up-right" size={16} />
             </a>
@@ -299,7 +301,7 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
             </figure>
           ) : null}
           {isOpen && mode === 'tour' && media.tour ? (
-            <iframe className="pv-frame" src={media.tour} title={`${t.tour}: ${title}`} allow="fullscreen; xr-spatial-tracking; gyroscope; accelerometer" allowFullScreen />
+            <TourFrame className="pv-frame" url={media.tour} title={`${t.tour}: ${title}`} />
           ) : null}
           {isOpen && mode === 'video' && media.video ? (
             /\.(mp4|webm|ogg)(\?|$)/i.test(media.video) ? (

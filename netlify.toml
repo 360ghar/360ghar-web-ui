@@ -55,11 +55,15 @@
 
 # ---- Headers ----
 
+# Same values as src/lib/securityHeaders.ts. Netlify has no rule that removes a
+# header of "/*", so on a Netlify rollback /blueprint3d/ cannot load in the design
+# blueprint frame (Cloudflare _headers has the exception).
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "SAMEORIGIN"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
 

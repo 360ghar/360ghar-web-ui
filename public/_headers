@@ -4,12 +4,23 @@
 # src/middleware.ts and the endpoints. Ported from netlify.toml, which stays in
 # the repo untouched until the production cutover.
 
-# Applied to every static response.
+# Applied to every static response. No page can load in a frame (plan D27), also
+# not in a frame of this site; same values as src/lib/securityHeaders.ts.
 /*
   X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+
+# The design blueprint tool frames /blueprint3d/index.html, so this origin may
+# frame this folder. "! " removes the value that /* set, so the browser does not
+# get two values (SAME_ORIGIN_FRAME_HEADERS in src/lib/securityHeaders.ts).
+/blueprint3d/*
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
 
 # Hashed build assets are content-addressed.
 /_astro/*
