@@ -56,7 +56,7 @@ cases and run the mocked owner tests in `tests/e2e/account.spec.ts` and
 
 - [x] T1. Backend review and contract check
 - [x] T2. Consumer checks
-- [ ] T3. Documentation and full gates
+- [x] T3. Documentation and full gates
 
 ## Surprises and discoveries
 
@@ -69,7 +69,13 @@ The Phase 1 design introduces no new public host.
 
 ## Outcomes and retrospective
 
-Pending validation.
+Use a published tour ID when the listing has no tour URL. Keep an
+external HTTPS tour when the property has one. Show the create link only
+when the listing has no playable tour. These rules already worked. New
+tests use the generated property types and cover both cases.
+
+See the 2026-12-22 entry in `docs/quality.md` for the full lane checks.
+The coordinator repeats all checks after the independent diff review.
 
 ### Property ID check
 
