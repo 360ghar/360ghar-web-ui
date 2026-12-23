@@ -15,11 +15,17 @@ describe('campaign attribution', () => {
   });
 });
 
-it('keeps the original landing through OAuth and token callbacks', () => {
+it('recognizes OAuth and token callbacks', () => {
   for (const path of ['/auth/callback', '/?code=abc', '/#access_token=secret']) {
     expect(isAuthReturn(new URL('https://example.org' + path))).toBe(true);
   }
 });
 it('discards formatted phone numbers', () => {
   expect(landing(new URL('https://example.org/?ref=%2B91-98765-43210'), '')).not.toHaveProperty('referral');
+});
+
+it('accepts login landing campaigns and discards free-text search terms', () => {
+  const login = new URL('https://example.org/login?utm_source=instagram&utm_term=home+near+work');
+  expect(isAuthReturn(login)).toBe(false);
+  expect(landing(login, '')).toEqual({ source: 'instagram', landing: 'login' });
 });

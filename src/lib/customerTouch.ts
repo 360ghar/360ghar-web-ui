@@ -14,7 +14,7 @@ export function measurementAllowed() {
 
 export function landing(url: URL, referrer: string): Attribution {
   const tags: Attribution = {};
-  for (const field of ['source', 'medium', 'campaign', 'term', 'content', 'referral']) {
+  for (const field of ['source', 'medium', 'campaign', 'content', 'referral']) {
     const value = url.searchParams.get(field === 'referral' ? 'ref' : 'utm_' + field)?.trim();
     if (value && /^[\w .+-]{1,80}$/.test(value) && value.replace(/\D/g, '').length < 8) tags[field] = value;
   }
@@ -53,8 +53,8 @@ export function landing(url: URL, referrer: string): Attribution {
 }
 
 export function isAuthReturn(url: URL) {
-  return /(^|\/)(auth|oauth|callback|login|signin|sign-in|verify)(\/|$)/i.test(url.pathname) ||
-    ['code','access_token','refresh_token','token_hash','error_description'].some(k => url.searchParams.has(k) || new URLSearchParams(url.hash.slice(1)).has(k));
+  return /(^|\/)(oauth|callback)(\/|$)/i.test(url.pathname) ||
+    ['code','access_token','refresh_token','token_hash','error_description','provider_token'].some(k => url.searchParams.has(k) || new URLSearchParams(url.hash.slice(1)).has(k));
 }
 
 const sentKey = key + '-sent';
@@ -75,7 +75,7 @@ export function captureLanding() {
     if (isAuthReturn(url)) return;
     const tags = landing(url, document.referrer);
     const previous = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (!(previous?.expires > Date.now()) || tags.campaign || tags.referral || url.searchParams.has('utm_source')) {
+    if (!(previous?.expires > Date.now()) || tags.campaign || tags.referral || url.searchParams.has('gclid') || url.searchParams.has('utm_source')) {
       sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + 1800000 }));
     }
   } catch {
@@ -105,7 +105,7 @@ export function recordSession(send: (tags: Attribution) => Promise<unknown>) {
     }).catch(() => {
       if (sessionStorage.getItem(sentKey) !== marker) return;
       sessionStorage.removeItem(sentKey);
-    sessionStorage.removeItem(lastKey);
+      sessionStorage.removeItem(lastKey);
       if (value && saved?.expires > Date.now() && !sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
     }).catch(() => undefined);
   } catch {
