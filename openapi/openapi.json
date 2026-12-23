@@ -66982,17 +66982,6 @@
             ],
             "title": "Virtual Tour Url"
           },
-          "liked": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Liked"
-          },
           "images": {
             "anyOf": [
               {

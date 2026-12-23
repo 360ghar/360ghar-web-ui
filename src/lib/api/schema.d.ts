@@ -18029,8 +18029,6 @@ export interface components {
             main_image_url?: string | null;
             /** Virtual Tour Url */
             virtual_tour_url?: string | null;
-            /** Liked */
-            liked?: boolean | null;
             /** Images */
             images?: components["schemas"]["PropertyImage"][] | null;
         };

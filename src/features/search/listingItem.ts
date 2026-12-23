@@ -16,7 +16,7 @@ export type ListingPage = Omit<PropertyPage, 'items'> & { items: ListingItem[] }
 /** The filter form and the chips read only these. */
 export type AmenityOption = Pick<Amenity, 'id' | 'title'>;
 
-export function toListingItem(p: PropertyCard): ListingItem {
+export function toListingItem(p: PropertyCard & Pick<Property, 'liked'>): ListingItem {
   const main = p.main_image_url;
   // Photos 2 to 4 of the card strip, in strip order: cardPhotos() picks the same ones again.
   const images = cardPhotos(p)
