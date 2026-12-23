@@ -1,3 +1,4 @@
+import { clearSessionTouch, recordSession } from '@/lib/customerTouch';
 /**
  * Auth state shared by every island (Zustand module singleton).
  *
@@ -5,6 +6,7 @@
  * registers the token provider with the API client, then loads the backend
  * profile and the auth stage.
  */
+import type { components } from '@/lib/api/schema';
 import type { Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { api, call, setAuthProvider } from '@/lib/api/client';
@@ -47,16 +49,43 @@ function rememberName(uid: string | undefined, name: string | null | undefined) 
   }
 }
 
-async function loadProfile() {
+// Use the latest token for this account. Measurement must not trigger sign-out or
+// retry against a different user if a foreground refresh finishes during the POST.
+export async function reportCustomerTouch(account: string, body: components['schemas']['Touch']) {
+  const token = () => {
+    const session = useAuthStore.getState().session;
+    return session?.user.id === account ? session.access_token : undefined;
+  };
+  const post = (access: string) => api.POST('/api/v1/customers/events', {
+    headers: { Authorization: 'Bearer ' + access }, keepalive: true, body,
+  });
+  const initial = token();
+  if (!initial) throw new Error('Session changed');
+  const result = await post(initial);
+  const fresh = token();
+  if (result.response.status === 401 && fresh && fresh !== initial) return call(post(fresh));
+  return call(Promise.resolve(result));
+}
+
+async function loadProfile(report = false) {
+  const sessionId = useAuthStore.getState().session?.user.id;
   try {
     const [profile, stage] = await Promise.all([
       call(api.GET('/api/v1/users/profile')),
       call(api.GET('/api/v1/users/me/auth-state', { params: { query: { app: 'ghar' } } })).catch(() => null),
     ]);
+    const current = useAuthStore.getState().session;
+    if (sessionId !== current?.user.id) return;
     useAuthStore.setState({ profile, stage, profileError: null });
     rememberName(useAuthStore.getState().session?.user.id, profile.full_name);
+    if (report && current?.access_token && sessionId) {
+      void recordSession(sessionId, tags => reportCustomerTouch(sessionId, {
+        ...tags, kind: 'Session', platform: 'web', product: 'Ghar',
+      }));
+    }
     identify(String(profile.id), { email: profile.email ?? undefined, name: profile.full_name ?? undefined });
   } catch (error) {
+    if (sessionId !== useAuthStore.getState().session?.user.id) return;
     useAuthStore.setState({ profileError: error instanceof ApiError ? error : null });
   }
 }
@@ -88,7 +117,7 @@ export function initAuth(): Promise<void> {
     });
     const { data } = await sb.auth.getSession();
     useAuthStore.setState({ status: data.session ? 'authed' : 'anon', session: data.session });
-    if (data.session) await loadProfile();
+    if (data.session) await loadProfile(true);
 
     sb.auth.onAuthStateChange((event, session) => {
       if (event === 'TOKEN_REFRESHED') {
@@ -106,7 +135,7 @@ export function initAuth(): Promise<void> {
       const previous = useAuthStore.getState().session?.user.id;
       if (previous && previous !== session.user.id) clearStoredAccountData();
       useAuthStore.setState({ status: 'authed', session });
-      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') void loadProfile();
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') void loadProfile(event === 'SIGNED_IN' && previous !== session.user.id);
     });
   })();
   return started;
@@ -121,6 +150,7 @@ export const refreshProfile = () => loadProfile();
  * phone typed into it (key owned by features/post-property/PostProperty.tsx) and the lists saved for Back.
  */
 function clearStoredAccountData() {
+  clearSessionTouch();
   try {
     localStorage.removeItem('360ghar:chat-v2');
     sessionStorage.removeItem('360ghar:post-draft');
