@@ -22910,6 +22910,627 @@
         ]
       }
     },
+    "/api/v1/properties/{property_id}/featured-tour": {
+      "put": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Choose the property gallery tour",
+        "operationId": "choose_featured_api_v1_properties__property_id__featured_tour_put",
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMaximum": 9223372036854775808,
+              "exclusiveMinimum": 0,
+              "title": "Property Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeaturedChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedTour"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/share-links": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Create one recipient link",
+        "operationId": "new_share_link_api_v1_tours__tour_id__share_links_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShareLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "List recipient links with unique session counts",
+        "operationId": "list_share_links_api_v1_tours__tour_id__share_links_get",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor from a prior response's next_cursor.",
+              "title": "Cursor"
+            },
+            "description": "Opaque pagination cursor from a prior response's next_cursor."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Max items to return (1-100).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Max items to return (1-100)."
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "If true, include a total count (extra COUNT query).",
+              "default": false,
+              "title": "Include Total"
+            },
+            "description": "If true, include a total count (extra COUNT query)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_ShareLink_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/share-links/{link_id}": {
+      "delete": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Revoke one recipient link",
+        "operationId": "revoke_link_api_v1_tours__tour_id__share_links__link_id__delete",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/public/tours/{tour_id}/media/{generation}/{resource}": {
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Read a published tour rendition",
+        "operationId": "read_published_media_api_v1_public_tours__tour_id__media__generation___resource__get",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "generation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Generation"
+            }
+          },
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resource"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tours/{tour_id}/preview/media/{resource}": {
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Read an owner tour rendition",
+        "operationId": "read_owner_media_api_v1_tours__tour_id__preview_media__resource__get",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resource"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/tours/{tour_id}/preview/media/{resource}": {
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Read a review rendition",
+        "operationId": "read_review_media_api_v1_admin_tours__tour_id__preview_media__resource__get",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resource"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/tours/{tour_id}/preview": {
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Preview a hidden tour for review",
+        "operationId": "review_preview_api_v1_admin_tours__tour_id__preview_get",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTourPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/street-view": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Publish Street View",
+        "description": "Publish one approved panorama to Google using temporary streetviewpublish OAuth.\n\nThis shares the panorama, verified location and capture time publicly. Removing\nthe 360Ghar tour cannot remove Google's copy. Manage that copy with Google.\nReuse the same request UUID on retry. An uncertain result requires manual\nreconciliation in the Google account before any new attempt.",
+        "operationId": "publish_street_view_api_v1_tours__tour_id__street_view_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "X-Google-Access-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "writeOnly": true,
+              "format": "password",
+              "title": "X-Google-Access-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreetViewPublish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreetViewReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/tours/{tour_id}/uploads": {
       "post": {
         "tags": [
@@ -23233,6 +23854,401 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/builds": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Build Tour",
+        "description": "Create one build and reserve credits once per key.",
+        "operationId": "build_tour_api_v1_tours__tour_id__builds_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Dollhouse"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Massing"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Video"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "dollhouse": "#/components/schemas/Dollhouse",
+                    "massing": "#/components/schemas/Massing",
+                    "splat": "#/components/schemas/Video",
+                    "exterior": "#/components/schemas/Video"
+                  }
+                },
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/plan-model/parse": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Parse Tour Plan",
+        "description": "Trace an uploaded drawing or import RoomPlan. Review the result before rendering.",
+        "operationId": "parse_tour_plan_api_v1_tours__tour_id__plan_model_parse_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParsePlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanModelResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/analyze": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Analyze Tour Plan",
+        "description": "Match labelled rooms to scenes in the existing tour.",
+        "operationId": "analyze_tour_plan_api_v1_tours__tour_id__floor_plans__floor_plan_id__analyze_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "floor_plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Floor Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Queued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/atlas": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Create Atlas Draft",
+        "description": "Opt into paid, no-training processing for normal stills. No video or panoramic uploads.",
+        "operationId": "create_atlas_draft_api_v1_tours__tour_id__atlas_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtlasDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/tours/{tour_id}/staging": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Stage Draft Scene",
+        "description": "Retain the original and create a labelled, buyer-selectable AI edit.",
+        "operationId": "stage_draft_scene_api_v1_tours__tour_id__staging_post",
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tour Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageRoom"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Queued"
                 }
               }
             }
@@ -24506,6 +25522,155 @@
           },
           "404": {
             "description": "No such tour, or the tour is deleted (TOUR_NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/tours/credits/{user_id}/ledger": {
+      "get": {
+        "tags": [
+          "tours-admin"
+        ],
+        "summary": "List tour credit ledger entries",
+        "description": "Read posted entries only. This never grants or reserves credits.",
+        "operationId": "list_credit_ledger_api_v1_admin_tours_credits__user_id__ledger_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "exclusiveMinimum": 0,
+              "description": "User id (1..2147483647).",
+              "title": "User Id"
+            },
+            "description": "User id (1..2147483647)."
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CreditLedgerReason"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor from a prior response's next_cursor.",
+              "title": "Cursor"
+            },
+            "description": "Opaque pagination cursor from a prior response's next_cursor."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Max items to return (1-100).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Max items to return (1-100)."
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "If true, include a total count (extra COUNT query).",
+              "default": false,
+              "title": "Include Total"
+            },
+            "description": "If true, include a total count (extra COUNT query)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_CreditLedgerEntry_"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not an admin (code ADMIN_REQUIRED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -34227,7 +35392,11 @@
           "depth",
           "blur",
           "inpaint",
-          "pano_preprocess"
+          "pano_preprocess",
+          "floorplan_parse",
+          "building_massing",
+          "atlas_draft",
+          "stage_room"
         ],
         "title": "AIJobType",
         "description": "Job types the tour AI services write to ai_jobs.job_type."
@@ -34766,6 +35935,17 @@
           "action": {
             "$ref": "#/components/schemas/TourModerationAction"
           },
+          "expected_review_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Review Revision"
+          },
           "note": {
             "anyOf": [
               {
@@ -34787,6 +35967,247 @@
         ],
         "title": "AdminTourModerationRequest",
         "description": "Body of POST /admin/tours/{tour_id}/moderation. flag and reject need a note."
+      },
+      "AdminTourPreview": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "property_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TourStatus"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/TourVisibility"
+          },
+          "short_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Code"
+          },
+          "is_featured": {
+            "type": "boolean",
+            "title": "Is Featured"
+          },
+          "view_count": {
+            "type": "integer",
+            "title": "View Count"
+          },
+          "like_count": {
+            "type": "integer",
+            "title": "Like Count"
+          },
+          "share_count": {
+            "type": "integer",
+            "title": "Share Count"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TourSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "scene_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Count"
+          },
+          "source_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TourSourceMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_generation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Generation"
+          },
+          "plan_models": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPlanModel"
+            },
+            "type": "array",
+            "title": "Plan Models"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/PublicScene"
+            },
+            "type": "array",
+            "title": "Scenes"
+          },
+          "floor_plans": {
+            "items": {
+              "$ref": "#/components/schemas/FloorPlanResponse"
+            },
+            "type": "array",
+            "title": "Floor Plans"
+          },
+          "worlds": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTourWorld"
+            },
+            "type": "array",
+            "title": "Worlds"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicTourLocation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_revision": {
+            "type": "string",
+            "title": "Review Revision"
+          },
+          "main_scene_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Scene Id",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "is_public",
+          "visibility",
+          "is_featured",
+          "view_count",
+          "like_count",
+          "share_count",
+          "created_at",
+          "updated_at",
+          "review_revision",
+          "main_scene_id"
+        ],
+        "title": "AdminTourPreview"
       },
       "AdminUser": {
         "properties": {
@@ -36677,6 +38098,55 @@
         ],
         "title": "AssignAgentPayload",
         "description": "Payload for assigning an agent to a user. Unknown keys fail with 422."
+      },
+      "AtlasDraft": {
+        "properties": {
+          "input_keys": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Input Keys"
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consent"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "restyle"
+            ],
+            "title": "Mode"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "input_keys",
+          "consent",
+          "mode"
+        ],
+        "title": "AtlasDraft"
       },
       "AuctionAlertCreate": {
         "properties": {
@@ -40292,6 +41762,19 @@
             ],
             "title": "Special Requests"
           },
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          },
           "guest_details": {
             "anyOf": [
               {
@@ -41457,6 +42940,24 @@
           "other"
         ],
         "title": "BugType"
+      },
+      "BuildReceipt": {
+        "properties": {
+          "world_id": {
+            "type": "string",
+            "title": "World Id"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "world_id",
+          "job_id"
+        ],
+        "title": "BuildReceipt"
       },
       "BuilderReputationResponse": {
         "properties": {
@@ -46347,6 +47848,58 @@
         ],
         "title": "CursorPage[ConversationSummary]"
       },
+      "CursorPage_CreditLedgerEntry_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CreditLedgerEntry"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "Set only when the request sets include_total=true; otherwise null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more",
+          "limit",
+          "total"
+        ],
+        "title": "CursorPage[CreditLedgerEntry]"
+      },
       "CursorPage_CustomDomainResponse_": {
         "properties": {
           "items": {
@@ -48114,6 +49667,58 @@
           "total"
         ],
         "title": "CursorPage[ScraperRunResponse]"
+      },
+      "CursorPage_ShareLink_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShareLink"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "Set only when the request sets include_total=true; otherwise null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more",
+          "limit",
+          "total"
+        ],
+        "title": "CursorPage[ShareLink]"
       },
       "CursorPage_TenantSummary_": {
         "properties": {
@@ -51040,6 +52645,49 @@
         "type": "object",
         "title": "DocumentUpdate"
       },
+      "Dollhouse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "dollhouse",
+            "title": "Kind"
+          },
+          "floor_index": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Floor Index",
+            "default": 0
+          },
+          "expected_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expected Updated At"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "modern",
+              "minimal",
+              "premium"
+            ],
+            "title": "Style",
+            "default": "modern"
+          },
+          "daylight": {
+            "type": "boolean",
+            "title": "Daylight",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "expected_updated_at"
+        ],
+        "title": "Dollhouse"
+      },
       "DoneData": {
         "properties": {
           "response_text": {
@@ -51828,6 +53476,66 @@
           "answer"
         ],
         "title": "FaqItemResponse"
+      },
+      "FeaturedChoice": {
+        "properties": {
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tour_id"
+        ],
+        "title": "FeaturedChoice"
+      },
+      "FeaturedTour": {
+        "properties": {
+          "property_id": {
+            "type": "integer",
+            "title": "Property Id"
+          },
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          },
+          "virtual_tour_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Virtual Tour Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_id",
+          "tour_id",
+          "virtual_tour_url"
+        ],
+        "title": "FeaturedTour"
       },
       "FlatmateAdminImage": {
         "properties": {
@@ -56068,6 +57776,19 @@
       },
       "LeadCreate": {
         "properties": {
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          },
           "property_id": {
             "anyOf": [
               {
@@ -60348,6 +62069,79 @@
         ],
         "title": "MarketingSendResult"
       },
+      "Massing": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "massing",
+            "title": "Kind"
+          },
+          "footprint": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "maximum": 1000.0,
+                      "minimum": -1000.0
+                    },
+                    {
+                      "type": "number",
+                      "maximum": 1000.0,
+                      "minimum": -1000.0
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array",
+                "maxItems": 150,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint"
+          },
+          "floors": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Floors"
+          },
+          "unit_floor": {
+            "type": "integer",
+            "maximum": 199.0,
+            "minimum": 0.0,
+            "title": "Unit Floor"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 85.0,
+            "minimum": -85.0,
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lng"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "floors",
+          "unit_floor",
+          "lat",
+          "lng"
+        ],
+        "title": "Massing"
+      },
       "MatchContactOut": {
         "properties": {
           "match_id": {
@@ -61165,6 +62959,21 @@
           "created_at"
         ],
         "title": "NeighbourhoodScoreResponse"
+      },
+      "NewShareLink": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "title": "NewShareLink"
       },
       "NocResponse": {
         "properties": {
@@ -64127,6 +65936,63 @@
         "title": "PanoStitchV3Result",
         "description": "ai_jobs.result for pano_stitch_v3.\n\nA failed gate keeps the scene as it was: original_key, width, height and\nnext_job_id are then null. ``passed`` equals ``quality.passed`` (the final\ngate). Clients follow next_job_id (pano_preprocess or pano_derive) to know\nwhen the scene is ready."
       },
+      "ParsePlan": {
+        "properties": {
+          "input_key": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Input Key"
+          },
+          "floor_index": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Floor Index",
+            "default": 0
+          },
+          "area_m2": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area M2"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "image",
+              "roomplan"
+            ],
+            "title": "Source",
+            "default": "image"
+          },
+          "expected_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "input_key"
+        ],
+        "title": "ParsePlan"
+      },
       "PasswordChangedPayload": {
         "properties": {
           "user_id": {
@@ -64956,6 +66822,63 @@
           "net_income"
         ],
         "title": "PnLReport"
+      },
+      "Pose": {
+        "properties": {
+          "time_s": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Time S"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Y"
+          },
+          "z": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Z"
+          },
+          "qx": {
+            "type": "number",
+            "title": "Qx"
+          },
+          "qy": {
+            "type": "number",
+            "title": "Qy"
+          },
+          "qz": {
+            "type": "number",
+            "title": "Qz"
+          },
+          "qw": {
+            "type": "number",
+            "title": "Qw"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "time_s",
+          "x",
+          "y",
+          "z",
+          "qx",
+          "qy",
+          "qz",
+          "qw"
+        ],
+        "title": "Pose"
       },
       "PreprocessDepth": {
         "properties": {
@@ -70284,6 +72207,127 @@
         "title": "PropertyUpdate",
         "description": "PATCH /properties/{id} body. Send only the keys to change. Explicit null clears\na nullable field. Null on a NotNullable field gives 422."
       },
+      "PublicPlanModel": {
+        "properties": {
+          "floor_index": {
+            "type": "integer",
+            "title": "Floor Index"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "units": {
+            "type": "string",
+            "const": "m",
+            "title": "Units",
+            "default": "m"
+          },
+          "north_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "North Deg"
+          },
+          "rooms": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPlanRoom"
+            },
+            "type": "array",
+            "title": "Rooms"
+          },
+          "walls": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPlanWall"
+            },
+            "type": "array",
+            "title": "Walls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "floor_index",
+          "verified",
+          "north_deg",
+          "rooms",
+          "walls"
+        ],
+        "title": "PublicPlanModel"
+      },
+      "PublicPlanRoom": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "polygon": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Polygon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "polygon"
+        ],
+        "title": "PublicPlanRoom"
+      },
+      "PublicPlanWall": {
+        "properties": {
+          "a": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "A"
+          },
+          "b": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "B"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "title": "PublicPlanWall"
+      },
       "PublicRentalApplicationForm": {
         "properties": {
           "slug": {
@@ -70565,6 +72609,11 @@
                 "type": "null"
               }
             ]
+          },
+          "verified_capture": {
+            "type": "boolean",
+            "title": "Verified Capture",
+            "default": false
           },
           "provenance": {
             "anyOf": [
@@ -70959,6 +73008,24 @@
               }
             ]
           },
+          "release_generation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Generation"
+          },
+          "plan_models": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPlanModel"
+            },
+            "type": "array",
+            "title": "Plan Models"
+          },
           "scenes": {
             "items": {
               "$ref": "#/components/schemas/PublicScene"
@@ -71202,6 +73269,19 @@
           "particular"
         ],
         "title": "QuarterlyExpenditureResponse"
+      },
+      "Queued": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id"
+        ],
+        "title": "Queued"
       },
       "RealtimeViewBucket": {
         "properties": {
@@ -75372,6 +77452,53 @@
         ],
         "title": "SendToTopic"
       },
+      "ShareLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "opens": {
+            "type": "integer",
+            "title": "Opens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "url",
+          "created_at",
+          "revoked_at",
+          "opens"
+        ],
+        "title": "ShareLink"
+      },
       "SleepSchedule": {
         "type": "string",
         "enum": [
@@ -75668,6 +77795,47 @@
           "image"
         ],
         "title": "StageResponse"
+      },
+      "StageRoom": {
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Scene Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "stage",
+              "declutter"
+            ],
+            "title": "Mode"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "modern",
+              "minimal",
+              "premium"
+            ],
+            "title": "Style"
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scene_id",
+          "mode",
+          "style",
+          "consent"
+        ],
+        "title": "StageRoom"
       },
       "StaircaseInfo": {
         "properties": {
@@ -76243,6 +78411,51 @@
           "floor_index"
         ],
         "title": "StoredScenePosition"
+      },
+      "StreetViewPublish": {
+        "properties": {
+          "scene_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Scene Id"
+          },
+          "release_generation": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Release Generation"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent"
+          },
+          "external_publication_acknowledged": {
+            "type": "boolean",
+            "title": "External Publication Acknowledged"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scene_id",
+          "release_generation",
+          "consent",
+          "external_publication_acknowledged"
+        ],
+        "title": "StreetViewPublish"
+      },
+      "StreetViewReceipt": {
+        "properties": {
+          "photo_id": {
+            "type": "string",
+            "title": "Photo Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo_id"
+        ],
+        "title": "StreetViewReceipt"
       },
       "SwipeAction": {
         "type": "string",
@@ -77252,6 +79465,13 @@
             "type": "object",
             "title": "Scene Views"
           },
+          "scene_seconds": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Scene Seconds"
+          },
           "hotspot_clicks": {
             "additionalProperties": {
               "type": "integer"
@@ -77748,6 +79968,30 @@
       },
       "TourEventPayload": {
         "properties": {
+          "share_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Code"
+          },
+          "release_generation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Generation"
+          },
           "event_type": {
             "$ref": "#/components/schemas/ViewerEventType"
           },
@@ -80508,6 +82752,82 @@
         ],
         "title": "VentilationType"
       },
+      "Video": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "splat",
+              "exterior"
+            ],
+            "title": "Kind"
+          },
+          "input_key": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Input Key"
+          },
+          "duration_s": {
+            "type": "number",
+            "maximum": 600.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Duration S"
+          },
+          "video_mode": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "360",
+              "drone"
+            ],
+            "title": "Video Mode"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "poses": {
+            "items": {
+              "$ref": "#/components/schemas/Pose"
+            },
+            "type": "array",
+            "maxItems": 18000,
+            "title": "Poses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "input_key",
+          "duration_s",
+          "video_mode"
+        ],
+        "title": "Video"
+      },
       "VideoContent": {
         "properties": {
           "youtube_id": {
@@ -80958,6 +83278,19 @@
       },
       "VisitCreate": {
         "properties": {
+          "tour_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tour Id"
+          },
           "property_id": {
             "type": "integer",
             "title": "Property Id",

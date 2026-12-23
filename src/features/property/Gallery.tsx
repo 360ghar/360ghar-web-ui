@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { imageUrl, srcSet } from '@/lib/format';
+import { safeVideoUrl, videoFrame } from './videoFrame';
 import type { Locale } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { FACT_ICONS } from '@/ui/icons/amenities';
@@ -75,15 +76,9 @@ const T = {
   },
 };
 
-function embedFor(url: string): string {
-  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
-  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
-  const vimeo = url.match(/vimeo\.com\/(\d+)/);
-  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
-  return url;
-}
 
-export default function Gallery({ media, title, locale = 'en' }: { media: Media; title: string; locale?: Locale }) {
+export default function Gallery({ media: input, title, locale = 'en' }: { media: Media; title: string; locale?: Locale }) {
+  const media = useMemo(() => ({ ...input, video: safeVideoUrl(input.video) }), [input]);
   const t = T[locale];
   const dlg = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>('photos');
@@ -309,7 +304,7 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
               // eslint-disable-next-line jsx-a11y/media-has-caption
               <video className="pv-frame" src={media.video} controls playsInline />
             ) : (
-              <iframe className="pv-frame" src={embedFor(media.video)} title={`${t.video}: ${title}`} allow="fullscreen; autoplay; encrypted-media" allowFullScreen />
+              <iframe className="pv-frame" {...videoFrame(media.video)} referrerPolicy="strict-origin-when-cross-origin" title={`${t.video}: ${title}`} allow="fullscreen; autoplay; encrypted-media" allowFullScreen />
             )
           ) : null}
           {mode === 'photos' && n > 1 ? (
