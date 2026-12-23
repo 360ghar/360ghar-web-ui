@@ -58,6 +58,9 @@ export function legacyRedirect(pathname: string): string | null {
   const locale = localeFromPath(path);
   let rest = stripLocale(path);
 
+  // Legacy favicon links point to language-neutral assets.
+  if (/^\/(?:img|static|assets|images|icon)\/favicon\.ico$/.test(rest)) return '/favicon.ico';
+  if (rest === '/favicon.png') return '/assets/images/logo/favicon-32.png';
   if (EXACT[rest]) rest = EXACT[rest]!;
 
   const parts = rest.split('/').filter(Boolean);

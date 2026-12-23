@@ -27,7 +27,7 @@ const { overHero = false } = Astro.props;
 
 const locale = Astro.locals.locale;
 const t = getT(locale);
-const here = stripLocale(Astro.url.pathname);
+const here = Astro.locals.canonicalPath ?? stripLocale(Astro.url.pathname);
 const L = localizer(locale);
 const otherLocale = locale === 'en' ? 'hi' : 'en';
 const switchHref = localizePath(here, otherLocale) + Astro.url.search;

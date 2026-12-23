@@ -63,7 +63,8 @@ async function send(request: Request, timeoutMs: number): Promise<Response> {
   if (hit) return hit;
   const response = await fetchWithRetry(request, timeoutMs);
   const manifest = new URL(request.url).pathname === '/api/v1/content/manifest';
-  const ceiling = manifest ? (response.status === 200 ? 30 : 0) : EDGE_TTL[response.status];
+  // A manifest can already be 15 s old at the origin. Leave 30 s for the isolate.
+  const ceiling = manifest ? (response.status === 200 ? 15 : 0) : EDGE_TTL[response.status];
   const policy = response.headers.get('cache-control') ?? '';
   const advertised = policy.match(/(?:^|,)\s*s-maxage=(\d+)/i) ?? policy.match(/(?:^|,)\s*max-age=(\d+)/i);
   const age = Number(response.headers.get('age') ?? 0);

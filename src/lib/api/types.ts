@@ -8,6 +8,8 @@ type S = components['schemas'];
 
 /** A listing in a list, search or write response. */
 export type Property = S['Property'];
+export type LocalityHome = S['LocalityHome'];
+export type LandingCount = S['LandingCount'];
 export type PropertyCard = S['PropertyCard'];
 /** `GET /api/v1/properties/{id}`: adds `agent` and the signed-in user's visit fields. */
 export type PropertyDetail = S['PropertyDetail'];

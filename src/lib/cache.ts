@@ -11,7 +11,7 @@ import type { AstroGlobal } from 'astro';
 const TTL = { minute: 60, short: 300, medium: 600, hour: 3600, day: 86400 } as const;
 export type CacheTier = keyof typeof TTL;
 
-export function cachePage(astro: Pick<AstroGlobal, 'response'>, tier: CacheTier, opts: { error?: boolean } = {}) {
+export function cachePage(astro: { response: { headers: Headers } }, tier: CacheTier, opts: { error?: boolean } = {}) {
   const ttl = opts.error ? 60 : TTL[tier];
   const swr = opts.error ? 60 : 86400;
   astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');

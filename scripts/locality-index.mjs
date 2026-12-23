@@ -1,22 +1,30 @@
-import { localitySlug } from '../src/features/localities/slugs.ts';
+import { pilotSlugs } from './locality-pilot.mjs';
+import { listingMatch, localitySlug } from '../src/features/localities/slugs.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // Keep the editorial copy out of the intent route's server graph. Generate from
 // the same file as the overview on every build, including Vitest and dev.
 export function localityIndex() {
+  const pilot = 'virtual:locality-pilot';
   const id = 'virtual:locality-index';
   const overview = 'virtual:locality-overview';
   const source = fileURLToPath(new URL('../src/data/localities.json', import.meta.url));
   return {
     name: 'locality-index',
     resolveId(name) {
-      if (name === id || name === overview) return '\0' + name;
+      if (name === id || name === overview || name === pilot) return '\0' + name;
     },
     load(name) {
-      if (name !== '\0' + id && name !== '\0' + overview) return;
+      if (name !== '\0' + id && name !== '\0' + overview && name !== '\0' + pilot) return;
       this.addWatchFile(source);
       const rows = JSON.parse(readFileSync(source, 'utf8'));
+      if (name === '\0' + pilot) {
+        // The Worker can decide eligibility without parsing the whole catalogue.
+        const bySlug = new Map(rows.map((l) => [localitySlug(l), l]));
+        const matches = Object.fromEntries(pilotSlugs(rows).map((s) => [s, listingMatch(bySlug.get(s))]));
+        return 'export const places = ' + JSON.stringify(matches) + '; export const year = ' + new Date().getUTCFullYear();
+      }
       if (name === '\0' + overview) {
         // Keep only the fields used by the overview, directory, listings and feeds.
         // Compute candidate order here. Thin-row policy and popular fallbacks

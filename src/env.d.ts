@@ -2,6 +2,7 @@
 
 declare namespace App {
   interface Locals {
+    canonicalPath?: string;
     locale: import('@/lib/i18n/locale').Locale;
   }
 }
@@ -22,5 +23,5 @@ interface ImportMetaEnv {
 }
 
 declare module 'cloudflare:workers' {
-  export const env: { ASSETS: { fetch(url: string): Promise<Response> } };
+  export const env: { LOCALITY_HTML_PILOT?: string; ASSETS: { fetch(url: string): Promise<Response> } };
 }

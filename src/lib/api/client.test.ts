@@ -94,6 +94,15 @@ describe('api client', () => {
     expect([...store.values()][0]!.headers.get('cache-control')).toBe('public, max-age=300');
   });
 
+  it.each([[300, 0, 15], [20, 11, 9]])('reserves freshness for the origin and isolate on manifests (%i, age %i)', async (ttl, age, expected) => {
+    const store = stubEdgeCache();
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ items: [], truncated: false }, {
+      headers: { 'cache-control': 'public, max-age=' + ttl, age: String(age) },
+    })));
+    await call(api.GET('/api/v1/content/manifest'));
+    expect([...store.values()][0]!.headers.get('cache-control')).toBe('public, max-age=' + expected);
+  });
+
   it('does not store server errors, no-store responses or writes in the edge cache', async () => {
     const store = stubEdgeCache();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500 })));
