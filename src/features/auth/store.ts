@@ -1,3 +1,4 @@
+import { recordSession } from '@/lib/customerTouch';
 /**
  * Auth state shared by every island (Zustand module singleton).
  *
@@ -55,6 +56,7 @@ async function loadProfile() {
     ]);
     useAuthStore.setState({ profile, stage, profileError: null });
     rememberName(useAuthStore.getState().session?.user.id, profile.full_name);
+    recordSession(tags => api.POST('/api/v1/customers/events', {body:{...tags,kind:'Session',platform:'web',product:'Ghar'}}));
     identify(String(profile.id), { email: profile.email ?? undefined, name: profile.full_name ?? undefined });
   } catch (error) {
     useAuthStore.setState({ profileError: error instanceof ApiError ? error : null });

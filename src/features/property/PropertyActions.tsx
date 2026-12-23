@@ -1,3 +1,7 @@
+import { useEffect } from 'react';
+import { useAuthStore } from '@/features/auth/store';
+import { api } from '@/lib/api/client';
+import { measurementAllowed } from '@/lib/customerTouch';
 import type { CSSProperties } from 'react';
 import FavouriteButton from '@/features/favourites/FavouriteButton';
 import { COMPARE_MAX, toggleCompare, useCompareStore } from '@/features/search/compare';
@@ -31,6 +35,11 @@ function Actions({ id, title, locale = 'en', part = 'top' }: Props) {
   };
 
   const top = part === 'top';
+  const uid = useAuthStore(s => s.profile?.id);
+  useEffect(() => {
+    if (!uid || !top || !measurementAllowed()) return;
+    void api.POST('/api/v1/customers/events', {body:{kind:'View',platform:'web',product:'Ghar',property_id:id}}).catch(()=>undefined);
+  }, [uid,top,id]);
   return (
     // Phones show short labels; the save button takes its short label from these CSS variables (property.css).
     <div className={`prop-actions is-${part}`} style={{ '--save': `"${t.save}"`, '--saved': `"${t.saved}"` } as CSSProperties}>
