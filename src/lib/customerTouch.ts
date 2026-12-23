@@ -16,7 +16,7 @@ export function landing(url: URL, referrer: string): Attribution {
   const tags: Attribution = {};
   for (const field of ['source', 'medium', 'campaign', 'term', 'content', 'referral']) {
     const value = url.searchParams.get(field === 'referral' ? 'ref' : 'utm_' + field)?.trim();
-    if (value && /^[\w .+-]{1,80}$/.test(value) && !/\d{8}/.test(value)) tags[field] = value;
+    if (value && /^[\w .+-]{1,80}$/.test(value) && value.replace(/\D/g, '').length < 8) tags[field] = value;
   }
   const host = referrer ? new URL(referrer).hostname : '';
   const channel = [
@@ -52,11 +52,28 @@ export function landing(url: URL, referrer: string): Attribution {
   };
 }
 
+export function isAuthReturn(url: URL) {
+  return /(^|\/)(auth|oauth|callback|login|signin|sign-in|verify)(\/|$)/i.test(url.pathname) ||
+    ['code','access_token','refresh_token','token_hash','error_description'].some(k => url.searchParams.has(k) || new URLSearchParams(url.hash.slice(1)).has(k));
+}
+
+const sentKey = key + '-sent';
+
+export function clearSessionTouch() {
+  try {
+    sessionStorage.removeItem(key);
+    sessionStorage.removeItem(sentKey);
+  } catch { /* Storage is optional. */ }
+}
+
 export function captureLanding() {
   if (!measurementAllowed()) return;
   try {
-    const tags = landing(new URL(location.href), document.referrer);
-    if (!sessionStorage.getItem(key) || tags.source !== 'Unknown') {
+    const url = new URL(location.href);
+    if (isAuthReturn(url)) return;
+    const tags = landing(url, document.referrer);
+    const previous = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (!(previous?.expires > Date.now()) || tags.campaign || tags.referral || url.searchParams.has('utm_source')) {
       sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + 1800000 }));
     }
   } catch {
@@ -71,7 +88,9 @@ export function recordSession(send: (tags: Attribution) => Promise<unknown>) {
     const saved = value ? JSON.parse(value) : null;
     sessionStorage.removeItem(key);
     const tags = saved?.expires > Date.now() ? saved.tags : { source: 'Unknown' };
-    void send(tags).catch(() => undefined);
+    if (Number(sessionStorage.getItem(sentKey)) > Date.now() && tags.source === 'Unknown') return;
+    sessionStorage.setItem(sentKey, String(Date.now() + 1800000));
+    void send(tags).catch(() => sessionStorage.removeItem(sentKey)).catch(() => undefined);
   } catch {
     /* Measurement must not block authentication. */
   }

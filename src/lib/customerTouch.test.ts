@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landing } from './customerTouch';
+import { landing, isAuthReturn } from './customerTouch';
 
 describe('campaign attribution', () => {
   it('keeps campaign labels without retaining sensitive parameters or slugs', () => {
@@ -13,4 +13,13 @@ describe('campaign attribution', () => {
     expect(landing(url, 'https://fakegoogle.co.in/').source).toBe('External');
     expect(landing(url, 'https://360ghar.com/account').source).toBe('Unknown');
   });
+});
+
+it('keeps the original landing through OAuth and token callbacks', () => {
+  for (const path of ['/auth/callback', '/?code=abc', '/#access_token=secret']) {
+    expect(isAuthReturn(new URL('https://example.org' + path))).toBe(true);
+  }
+});
+it('discards formatted phone numbers', () => {
+  expect(landing(new URL('https://example.org/?ref=%2B91-98765-43210'), '')).not.toHaveProperty('referral');
 });

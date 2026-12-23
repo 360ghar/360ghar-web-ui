@@ -34599,6 +34599,15 @@
         ],
         "title": "AgentCreate"
       },
+      "AgentInteractionType": {
+        "type": "string",
+        "enum": [
+          "chat",
+          "call",
+          "email"
+        ],
+        "title": "AgentInteractionType"
+      },
       "AgentStats": {
         "properties": {
           "total_users_assigned": {
@@ -59142,13 +59151,7 @@
             "title": "Available"
           },
           "channel": {
-            "type": "string",
-            "enum": [
-              "call",
-              "chat",
-              "email"
-            ],
-            "title": "Channel",
+            "$ref": "#/components/schemas/AgentInteractionType",
             "default": "call"
           }
         },

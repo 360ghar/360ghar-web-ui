@@ -7812,6 +7812,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * AgentInteractionType
+         * @enum {string}
+         */
+        AgentInteractionType: "chat" | "call" | "email";
         /** AgentStats */
         AgentStats: {
             /** Total Users Assigned */
@@ -16023,12 +16028,8 @@ export interface components {
             priority_score?: number;
             /** Available */
             available?: boolean | null;
-            /**
-             * Channel
-             * @default call
-             * @enum {string}
-             */
-            channel?: "call" | "chat" | "email";
+            /** @default call */
+            channel?: components["schemas"]["AgentInteractionType"];
         };
         /**
          * OptimizeTourResult
