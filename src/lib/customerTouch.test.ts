@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landing, isAuthReturn } from './customerTouch';
+import { landing, isAuthReturn, hasAttribution } from './customerTouch';
 
 describe('campaign attribution', () => {
   it('keeps campaign labels without retaining sensitive parameters or slugs', () => {
@@ -28,4 +28,9 @@ it('accepts login landing campaigns and discards free-text search terms', () => 
   const login = new URL('https://example.org/login?utm_source=instagram&utm_term=home+near+work');
   expect(isAuthReturn(login)).toBe(false);
   expect(landing(login, '')).toEqual({ source: 'instagram', landing: 'login' });
+});
+
+it('distinguishes a campaign without a source from ordinary internal navigation', () => {
+  expect(hasAttribution(landing(new URL('https://example.org/?utm_campaign=winter'), ''))).toBe(true);
+  expect(hasAttribution(landing(new URL('https://example.org/search'), ''))).toBe(false);
 });

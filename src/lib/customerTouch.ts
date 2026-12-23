@@ -57,6 +57,10 @@ export function isAuthReturn(url: URL) {
     ['code','access_token','refresh_token','token_hash','error_description','provider_token'].some(k => url.searchParams.has(k) || new URLSearchParams(url.hash.slice(1)).has(k));
 }
 
+export function hasAttribution(tags: Attribution): boolean {
+  return tags.source !== 'Unknown' || Boolean(tags.campaign || tags.medium || tags.content || tags.referral);
+}
+
 const sentKey = key + '-sent';
 const lastKey = key + '-campaign';
 
@@ -75,7 +79,7 @@ export function captureLanding() {
     if (isAuthReturn(url)) return;
     const tags = landing(url, document.referrer);
     const previous = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (!(previous?.expires > Date.now()) || tags.campaign || tags.referral || url.searchParams.has('gclid') || url.searchParams.has('utm_source')) {
+    if (!(previous?.expires > Date.now()) || tags.campaign || tags.medium || tags.content || tags.referral || url.searchParams.has('gclid') || url.searchParams.has('utm_source')) {
       sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + 1800000 }));
     }
   } catch {
@@ -91,7 +95,7 @@ export function recordSession(send: (tags: Attribution) => Promise<unknown>) {
     const tags = saved?.expires > Date.now() ? saved.tags : { source: 'Unknown' };
     const signature = JSON.stringify(tags);
     if (Number(sessionStorage.getItem(sentKey)) > Date.now() &&
-        (tags.source === 'Unknown' || signature === sessionStorage.getItem(lastKey))) {
+        (!hasAttribution(tags) || signature === sessionStorage.getItem(lastKey))) {
       sessionStorage.removeItem(key);
       return;
     }
@@ -103,7 +107,7 @@ export function recordSession(send: (tags: Attribution) => Promise<unknown>) {
       if (result && typeof result === 'object' && 'response' in result &&
           result.response instanceof Response && !result.response.ok) throw new Error('Event rejected');
     }).catch(() => {
-      if (sessionStorage.getItem(sentKey) !== marker) return;
+      if (sessionStorage.getItem(sentKey) !== marker || sessionStorage.getItem(lastKey) !== signature) return;
       sessionStorage.removeItem(sentKey);
       sessionStorage.removeItem(lastKey);
       if (value && saved?.expires > Date.now() && !sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
