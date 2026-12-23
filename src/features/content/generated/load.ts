@@ -5,6 +5,7 @@
  */
 import { api, attempt } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/locale';
+import { knownMissing } from './manifest';
 
 export type Generated = {
   summary: string;
@@ -61,6 +62,7 @@ export function parseGenerated(w: Wire | null | undefined): Generated | null {
 }
 
 export async function loadGenerated(entity: 'locality' | 'property', slug: string, locale: Locale): Promise<Generated | null> {
+  if (await knownMissing(entity, slug, locale)) return null;
   const { data } = await attempt(
     api.GET('/api/v1/content/{entity_type}/{slug}', {
       params: { path: { entity_type: entity, slug }, query: { locale } },

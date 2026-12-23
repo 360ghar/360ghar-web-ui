@@ -5,7 +5,7 @@
  * (about a sixth of the size): only the photos the card strip shows, plus the
  * photo count. Later pages come from the API in full; both shapes fit this type.
  */
-import type { Amenity, Property, PropertyPage } from '@/lib/api/types';
+import type { Amenity, Property, PropertyCard, PropertyPage } from '@/lib/api/types';
 import { cardPhotos, type CardProperty } from '@/features/property/PropertyCardView';
 import { galleryPhotos } from '@/features/property/photos';
 
@@ -16,7 +16,7 @@ export type ListingPage = Omit<PropertyPage, 'items'> & { items: ListingItem[] }
 /** The filter form and the chips read only these. */
 export type AmenityOption = Pick<Amenity, 'id' | 'title'>;
 
-export function toListingItem(p: Property): ListingItem {
+export function toListingItem(p: PropertyCard & Pick<Property, 'liked'>): ListingItem {
   const main = p.main_image_url;
   // Photos 2 to 4 of the card strip, in strip order: cardPhotos() picks the same ones again.
   const images = cardPhotos(p)

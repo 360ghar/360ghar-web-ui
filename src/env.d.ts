@@ -20,3 +20,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_TOURS_APP_STORE_URL?: string;
   readonly PUBLIC_TOURS_PLAY_STORE_URL?: string;
 }
+
+declare module 'cloudflare:workers' {
+  export const env: { ASSETS: { fetch(url: string): Promise<Response> } };
+}
