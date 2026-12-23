@@ -36119,7 +36119,9 @@ export interface operations {
     parse_tour_plan_api_v1_tours__tour_id__plan_model_parse_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 tour_id: string;
             };
@@ -36572,7 +36574,9 @@ export interface operations {
                 /** @description Exact updated_at of the reviewed plan, including its UTC offset. */
                 expected_updated_at?: string | null;
             };
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 tour_id: string;
             };
