@@ -12344,6 +12344,13 @@ export interface components {
             /** Options */
             options?: string[] | null;
         };
+        /** CustomerAccess */
+        CustomerAccess: {
+            /** Role */
+            role: string;
+            /** Actions */
+            actions: string[];
+        };
         /** CustomerAction */
         CustomerAction: {
             /** Ids */
@@ -12359,6 +12366,215 @@ export interface components {
             reason: string;
             /** Due */
             due?: string | null;
+        };
+        /** CustomerActionResult */
+        CustomerActionResult: {
+            /** Processed */
+            processed: number;
+        };
+        /** CustomerActivity */
+        CustomerActivity: {
+            /** Created At */
+            created_at: string;
+            /** User Id */
+            user_id: number;
+            /** Full Name */
+            full_name: string | null;
+            /** Product */
+            product: string;
+            /** Kind */
+            kind: string;
+            /** Detail */
+            detail: string | null;
+            /** Property Id */
+            property_id: number | null;
+            /** Title */
+            title: string | null;
+            /** Ref */
+            ref: string;
+        };
+        /** CustomerBenchmark */
+        CustomerBenchmark: {
+            /** Sample */
+            sample: number;
+            /** Rate */
+            rate: number;
+        };
+        /** CustomerBucket */
+        CustomerBucket: {
+            /** Start At */
+            start_at: string;
+            /** Customers */
+            customers: number;
+            /** Signups */
+            signups: number;
+        };
+        /** CustomerChange */
+        CustomerChange: {
+            /** Id */
+            id: number;
+            /** Value */
+            value: string;
+            /** Due */
+            due: string | null;
+            /** Created At */
+            created_at: string;
+            /** User Id */
+            user_id: number;
+            /** Operator */
+            operator: string | null;
+            /** Actor */
+            actor: number | null;
+            /** Kind */
+            kind: string;
+            /** Reason */
+            reason: string;
+        };
+        /** CustomerOverview */
+        CustomerOverview: {
+            /** Queues */
+            queues: {
+                [key: string]: number;
+            };
+            /** Trend */
+            trend: {
+                [key: string]: number;
+            }[];
+            /** Series */
+            series: components["schemas"]["CustomerBucket"][];
+            /** Open Reports */
+            open_reports: number;
+        };
+        /** CustomerPerson */
+        CustomerPerson: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string | null;
+            /** Created At */
+            created_at: string;
+            /** Last Active */
+            last_active: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Agent */
+            agent: string | null;
+            /** Source */
+            source: string;
+            /** Platform */
+            platform: string | null;
+            /** Campaign */
+            campaign: string | null;
+            /** Intent */
+            intent: string;
+            /** Agent Id */
+            agent_id: number | null;
+            /** Labels */
+            labels: string | null;
+            /** Stage */
+            stage: string;
+            /** Stage At */
+            stage_at: string | null;
+            /** Score */
+            score: number;
+            /** City */
+            city: string | null;
+            /** Due */
+            due: string | null;
+            /** Next Task */
+            next_task: string | null;
+            /** Budget Min */
+            budget_min: string | null;
+            /** Budget Max */
+            budget_max: string | null;
+            /** Phone Verified */
+            phone_verified: boolean;
+            /** Email Verified */
+            email_verified?: boolean;
+            /** Last Auth Method */
+            last_auth_method?: string | null;
+            /** Last Auth Method At */
+            last_auth_method_at?: string | null;
+            /** Onboarded */
+            onboarded: boolean;
+            /** Searches */
+            searches: number;
+            /** Views */
+            views: number;
+            /** Likes */
+            likes: number;
+            /** Callbacks */
+            callbacks: number;
+            /** Visits */
+            visits: number;
+            /** Bookings */
+            bookings: number;
+            /** Onboarding Points */
+            onboarding_points: number;
+            /** Callback Points */
+            callback_points: number;
+            /** Visit Points */
+            visit_points: number;
+            /** Like Points */
+            like_points: number;
+            /** Inactivity Points */
+            inactivity_points: number;
+            /** Locations */
+            locations?: string[] | string | null;
+            /** Types */
+            types?: string[] | string | null;
+            /** Bedrooms */
+            bedrooms?: string | null;
+            /** Moving */
+            moving?: string | null;
+            /** Flatmates Budget Min */
+            flatmates_budget_min?: number | null;
+            /** Flatmates Budget Max */
+            flatmates_budget_max?: number | null;
+            /** Estate Onboarding Completed */
+            estate_onboarding_completed?: boolean;
+            /** Flatmates Onboarding Completed */
+            flatmates_onboarding_completed?: boolean;
+            /** Stays Onboarding Completed */
+            stays_onboarding_completed?: boolean;
+        };
+        /** CustomerPick */
+        CustomerPick: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Interactions */
+            interactions: number;
+        };
+        /** CustomerProfile */
+        CustomerProfile: {
+            benchmark: components["schemas"]["CustomerBenchmark"] | null;
+            person: components["schemas"]["CustomerPerson"];
+            /** Tasks */
+            tasks: components["schemas"]["CustomerTask"][];
+            /** Actions */
+            actions: components["schemas"]["CustomerChange"][];
+            /** Touches */
+            touches: {
+                [key: string]: string | number | null;
+            }[];
+            /** Picks */
+            picks: components["schemas"]["CustomerPick"][];
+        };
+        /** CustomerSummary */
+        CustomerSummary: {
+            /** Summary */
+            summary: string;
+        };
+        /** CustomerTask */
+        CustomerTask: {
+            /** Id */
+            id: number;
+            /** Value */
+            value: string;
+            /** Due */
+            due: string | null;
         };
         /**
          * DailyView
@@ -12748,6 +12964,101 @@ export interface components {
         DeviceUnregisterIn: {
             /** Token */
             token: string;
+        };
+        /** DirectoryCustomer */
+        DirectoryCustomer: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string | null;
+            /** Created At */
+            created_at: string;
+            /** Last Active */
+            last_active: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Agent */
+            agent: string | null;
+            /** Source */
+            source: string;
+            /** Platform */
+            platform: string | null;
+            /** Campaign */
+            campaign: string | null;
+            /** Intent */
+            intent: string;
+            /** Agent Id */
+            agent_id: number | null;
+            /** Labels */
+            labels: string | null;
+            /** Stage */
+            stage: string;
+            /** Stage At */
+            stage_at: string | null;
+            /** Score */
+            score: number;
+            /** City */
+            city: string | null;
+            /** Due */
+            due: string | null;
+            /** Next Task */
+            next_task: string | null;
+            /** Budget Min */
+            budget_min: string | null;
+            /** Budget Max */
+            budget_max: string | null;
+            /** Phone Verified */
+            phone_verified: boolean;
+            /** Email Verified */
+            email_verified?: boolean;
+            /** Last Auth Method */
+            last_auth_method?: string | null;
+            /** Last Auth Method At */
+            last_auth_method_at?: string | null;
+            /** Onboarded */
+            onboarded: boolean;
+            /** Searches */
+            searches: number;
+            /** Views */
+            views: number;
+            /** Likes */
+            likes: number;
+            /** Callbacks */
+            callbacks: number;
+            /** Visits */
+            visits: number;
+            /** Bookings */
+            bookings: number;
+            /** Onboarding Points */
+            onboarding_points: number;
+            /** Callback Points */
+            callback_points: number;
+            /** Visit Points */
+            visit_points: number;
+            /** Like Points */
+            like_points: number;
+            /** Inactivity Points */
+            inactivity_points: number;
+            /** Locations */
+            locations?: string[] | string | null;
+            /** Types */
+            types?: string[] | string | null;
+            /** Bedrooms */
+            bedrooms?: string | null;
+            /** Moving */
+            moving?: string | null;
+            /** Flatmates Budget Min */
+            flatmates_budget_min?: number | null;
+            /** Flatmates Budget Max */
+            flatmates_budget_max?: number | null;
+            /** Estate Onboarding Completed */
+            estate_onboarding_completed?: boolean;
+            /** Flatmates Onboarding Completed */
+            flatmates_onboarding_completed?: boolean;
+            /** Stays Onboarding Completed */
+            stays_onboarding_completed?: boolean;
+            /** Matches */
+            matches: number;
         };
         /**
          * Document
@@ -16030,6 +16341,276 @@ export interface components {
             available?: boolean | null;
             /** @default call */
             channel?: components["schemas"]["AgentInteractionType"];
+        };
+        /** OperationsAccess */
+        OperationsAccess: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "super_admin" | "admin" | "agent";
+            /** Agent */
+            agent: number | null;
+            /** Modules */
+            modules: string[];
+        };
+        /** OperationsRead */
+        OperationsRead: {
+            access: components["schemas"]["OperationsAccess"];
+            /** At */
+            at: string;
+            /** Crm */
+            crm?: string[];
+            /** Items */
+            items?: components["schemas"]["OperationsRow"][];
+            /** More */
+            more?: boolean;
+            /** Products */
+            products?: string[];
+            /** Agents */
+            agents?: components["schemas"]["OperationsRow"][];
+            rules?: components["schemas"]["OperationsRules"];
+            /** Modules */
+            modules?: string[];
+            /** Super Ids */
+            super_ids?: number[];
+            /** Enabled */
+            enabled?: boolean;
+            /** Size */
+            size?: number;
+            /** Totals */
+            totals?: {
+                [key: string]: number;
+            };
+            work?: components["schemas"]["OperationsRow"];
+            listing?: components["schemas"]["OperationsRow"];
+            person?: components["schemas"]["OperationsRow"];
+            /** Matches */
+            matches?: components["schemas"]["OperationsRow"][];
+            /** History */
+            history?: components["schemas"]["OperationsRow"][];
+            /** Milestones */
+            milestones?: components["schemas"]["OperationsRow"][];
+            /** Interests */
+            interests?: components["schemas"]["OperationsRow"][];
+            /** Peers */
+            peers?: number;
+            /** Median */
+            median?: number | null;
+        };
+        /** OperationsResult */
+        OperationsResult: {
+            /** Id */
+            id: number | null;
+            /** Items */
+            items?: components["schemas"]["OperationsRow"][];
+            /** Summary */
+            summary?: string;
+        };
+        /**
+         * OperationsRow
+         * @description Columns depend on the requested section. Missing keys are not returned.
+         */
+        OperationsRow: {
+            /** Id */
+            id?: number;
+            /** Title */
+            title?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** City */
+            city?: string | null;
+            /** Image */
+            image?: string | null;
+            /** Agent */
+            agent?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Intent */
+            intent?: string | null;
+            /** Stage */
+            stage?: string | null;
+            /** Score */
+            score?: number | null;
+            /** Platform */
+            platform?: string | null;
+            /** Campaign */
+            campaign?: string | null;
+            /** Last Active */
+            last_active?: string | null;
+            /** First Recorded Login */
+            first_recorded_login?: string | null;
+            /** Last Auth Method At */
+            last_auth_method_at?: string | null;
+            /** Last Auth Method */
+            last_auth_method?: string | null;
+            /** Onboarded */
+            onboarded?: boolean | null;
+            /** Email Verified */
+            email_verified?: boolean | null;
+            /** Phone Verified */
+            phone_verified?: boolean | null;
+            /** Budget Min */
+            budget_min?: string | number | null;
+            /** Budget Max */
+            budget_max?: string | number | null;
+            /** Searches */
+            searches?: number | null;
+            /** Callbacks */
+            callbacks?: number | null;
+            /** Next Task */
+            next_task?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Owner Id */
+            owner_id?: number | null;
+            /** Locality */
+            locality?: string | null;
+            /** Base Price */
+            base_price?: number | null;
+            /** Purpose */
+            purpose?: string | null;
+            /** Type */
+            type?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Has Tour */
+            has_tour?: boolean | null;
+            /** Possible Duplicate */
+            possible_duplicate?: boolean | null;
+            /** Views */
+            views?: number | null;
+            /** Likes */
+            likes?: number | null;
+            /** Visits */
+            visits?: number | null;
+            /** Bookings */
+            bookings?: number | null;
+            /** Enquiries */
+            enquiries?: number | null;
+            /** Area Sqft */
+            area_sqft?: number | null;
+            /** Is Managed */
+            is_managed?: boolean | null;
+            /** Kind */
+            kind?: string | null;
+            /** Product */
+            product?: string | null;
+            /** Ref */
+            ref?: string | number | null;
+            /** Label */
+            label?: string | null;
+            /** Priority */
+            priority?: string | null;
+            /** Due */
+            due?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Attention */
+            attention?: boolean | null;
+            /** Customer Id */
+            customer_id?: number | null;
+            /** Property Id */
+            property_id?: number | null;
+            /** Agent Id */
+            agent_id?: number | null;
+            /** Category */
+            category?: string | null;
+            /** Action */
+            action?: string | null;
+            /** Actor */
+            actor?: number | null;
+            /** Detail */
+            detail?: string | null;
+            /** Work Id */
+            work_id?: number | null;
+            /** Total */
+            total?: number | null;
+            /** Latest */
+            latest?: string | null;
+            /** First At */
+            first_at?: string | null;
+            /** Last At */
+            last_at?: string | null;
+            /** Days */
+            days?: number | null;
+            /** Mean Price */
+            mean_price?: number | null;
+            /** Properties */
+            properties?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Is Available */
+            is_available?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Role */
+            role?: string | null;
+            /** Modules */
+            modules?: ("finance" | "team" | "campaigns" | "products" | "export" | "review" | "assistant")[];
+            /** Capacity */
+            capacity?: number | null;
+            /** Territory */
+            territory?: string | null;
+            /** Monthly Target */
+            monthly_target?: number | null;
+            /** Commission Bps */
+            commission_bps?: number | null;
+            /** Completed */
+            completed?: number | null;
+            /** Customers */
+            customers?: number | null;
+            /** Contacts */
+            contacts?: number | null;
+            /** Overdue */
+            overdue?: number | null;
+            /** Converted */
+            converted?: number | null;
+            /** Rating */
+            rating?: number | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /** Listings */
+            listings?: number | null;
+            /** Available */
+            available?: number | null;
+            /** Average Price */
+            average_price?: number | null;
+            /** Booking Reference */
+            booking_reference?: string | null;
+            /** Total Amount */
+            total_amount?: number | null;
+            /** Refund Amount */
+            refund_amount?: number | null;
+            /** Payment Status */
+            payment_status?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Audience */
+            audience?: string | null;
+            /** Requested */
+            requested?: number | null;
+            /** Processed */
+            processed?: number | null;
+            /** Records */
+            records?: number | null;
+            /** Pending */
+            pending?: number | null;
+        };
+        /** OperationsRules */
+        OperationsRules: {
+            /** Sla Hours */
+            sla_hours: number;
+            /** Priority Score */
+            priority_score: number;
+            /** Inactivity Days */
+            inactivity_days: number;
         };
         /**
          * OptimizeTourResult
@@ -38493,9 +39074,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerAccess"];
                 };
             };
             /** @description Validation Error */
@@ -38535,9 +39114,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerOverview"];
                 };
             };
             /** @description Validation Error */
@@ -38578,7 +39155,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        [key: string]: {
+                            [key: string]: string | number | null;
+                        }[];
                     };
                 };
             };
@@ -38634,9 +39213,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["DirectoryCustomer"][];
                 };
             };
             /** @description Validation Error */
@@ -38680,9 +39257,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["CustomerActivity"][];
                 };
             };
             /** @description Validation Error */
@@ -38723,9 +39298,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["CustomerChange"][];
                 };
             };
             /** @description Validation Error */
@@ -38765,9 +39338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerProfile"];
                 };
             };
             /** @description Validation Error */
@@ -38807,9 +39378,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerSummary"];
                 };
             };
             /** @description Validation Error */
@@ -38851,9 +39420,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerActionResult"];
                 };
             };
             /** @description Validation Error */
@@ -38906,9 +39473,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OperationsRead"];
                 };
             };
             /** @description Validation Error */
@@ -38950,9 +39515,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OperationsResult"];
                 };
             };
             /** @description Validation Error */
