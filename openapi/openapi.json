@@ -23722,6 +23722,25 @@
               "title": "Floor Index"
             },
             "description": "Floor of the plan model (0 = ground)."
+          },
+          {
+            "name": "expected_updated_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact updated_at of the reviewed plan, including its UTC offset.",
+              "title": "Expected Updated At"
+            },
+            "description": "Exact updated_at of the reviewed plan, including its UTC offset."
           }
         ],
         "responses": {
@@ -23737,6 +23756,16 @@
           },
           "404": {
             "description": "Not a tour of the caller (code TOUR_NOT_FOUND), or the floor has no plan (code PLAN_MODEL_NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The plan has changed since review (PLAN_MODEL_CHANGED).",
             "content": {
               "application/json": {
                 "schema": {

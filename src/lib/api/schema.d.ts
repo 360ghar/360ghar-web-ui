@@ -35315,6 +35315,8 @@ export interface operations {
             query?: {
                 /** @description Floor of the plan model (0 = ground). */
                 floor_index?: number;
+                /** @description Exact updated_at of the reviewed plan, including its UTC offset. */
+                expected_updated_at?: string | null;
             };
             header?: never;
             path: {
@@ -35335,6 +35337,15 @@ export interface operations {
             };
             /** @description Not a tour of the caller (code TOUR_NOT_FOUND), or the floor has no plan (code PLAN_MODEL_NOT_FOUND). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The plan has changed since review (PLAN_MODEL_CHANGED). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
