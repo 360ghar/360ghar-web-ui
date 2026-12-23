@@ -19,7 +19,8 @@ if (!found || found.redirect || (intent !== 'buy' && intent !== 'rent')) throw n
 const l = found.locality;
 Astro.locals.canonicalPath = `/locality/${slug}/${intent}`;
 const filters = { ...parseFilters(new URLSearchParams()), purpose: intent, ...listingMatch(l) } as const;
-const first = { page: { items: [], limit: 12, total: 0, has_more: false, next_cursor: null }, error: null, amenities };
+// Match CursorPage serialization order too. Astro hashes serialized island props.
+const first = { page: { items: [], next_cursor: null, has_more: false, limit: 12, total: 0 }, error: null, amenities };
 ---
 
 <LocalityIntentPage {l} {intent} {filters} {first} />

@@ -12,7 +12,7 @@ const home = {
 
 createServer((req, res) => {
   const { pathname, searchParams } = new URL(req.url, 'http://127.0.0.1');
-  const list = (items) => ({ items, total: items.length, limit: Number(searchParams.get('limit') ?? 12), has_more: false, next_cursor: null });
+  const list = (items) => ({ items, next_cursor: null, has_more: false, limit: Number(searchParams.get('limit') ?? 12), total: items.length });
   let body = list([]);
   let status = 200;
   if (pathname === '/api/v1/content/manifest') body = { items: [], truncated: false };
