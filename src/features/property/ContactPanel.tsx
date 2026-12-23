@@ -7,7 +7,7 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useAuthStore } from '@/features/auth/store';
@@ -347,9 +347,15 @@ function Panel({ locale, property, contact, shareUrl, available }: Props) {
   // page's other WhatsApp and call links (data-contact), and the company number comes
   // back when the session ends.
   const shown = me ? listingContact(me) : contact;
-  useEffect(() => {
-    for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-contact]'))
-      a.href = a.dataset.contact === 'tel' ? `tel:${shown.phone}` : waLink(shown.phone, property.title, shareUrl, locale);
+  // Keep the page links in sync before paint, including a dock streamed after this island.
+  useLayoutEffect(() => {
+    function syncLinks() {
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-contact]'))
+        a.href = a.dataset.contact === 'tel' ? `tel:${shown.phone}` : waLink(shown.phone, property.title, shareUrl, locale);
+    }
+    syncLinks();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncLinks);
+    return () => document.removeEventListener('DOMContentLoaded', syncLinks);
   }, [shown.phone, property.title, shareUrl, locale]);
 
   if (!available)

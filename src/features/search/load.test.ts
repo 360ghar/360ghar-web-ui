@@ -17,18 +17,20 @@ it.each([200, 404, 422])('preserves search filters, totals and cursor with cards
   expect(urls.map((url) => url.pathname)).toEqual(['/api/v1/properties/cards', ...(status === 200 ? [] : ['/api/v1/properties'])]);
   for (const url of urls) {
     expect(url.search).toBe(urls[0]!.search);
+    expect(url.searchParams.get('locality')).toBe('Sector 56');
     expect(url.searchParams.get('purpose')).toBe('rent');
     expect(url.searchParams.get('include_total')).toBe('true');
   }
 });
 
 it('shares concurrent identical SSR reads without mixing filters or retaining results', async () => {
-  const fetch = vi.fn(async () => Response.json({ items: [], total: 0, has_more: false, next_cursor: null, limit: 12 }));
+  const fetch = vi.fn(async (request: Request) => Response.json({ items: [{ id: 1, purpose: new URL(request.url).searchParams.get('purpose') }], total: 1, has_more: false, next_cursor: null, limit: 12 }));
   vi.stubGlobal('fetch', fetch);
   const rent = parseFilters(new URLSearchParams('purpose=rent'));
   const buy = parseFilters(new URLSearchParams('purpose=buy'));
-  await Promise.all([loadFirstPage(rent), loadFirstPage(rent), loadFirstPage(buy)]);
-  expect(fetch).toHaveBeenCalledTimes(2);
+  const results = await Promise.all([loadFirstPage(rent), loadFirstPage(rent), loadFirstPage(buy)]);
+  expect(results.map((r) => r.page?.items[0]?.purpose)).toEqual(['rent', 'rent', 'buy']);
+  expect(fetch.mock.calls.map(([request]) => new URL(request.url).searchParams.get('purpose')).sort()).toEqual(['buy', 'rent']);
   await loadFirstPage(rent);
   expect(fetch).toHaveBeenCalledTimes(3);
 });

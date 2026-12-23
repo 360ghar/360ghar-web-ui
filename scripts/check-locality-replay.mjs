@@ -10,7 +10,7 @@ assert.equal(urls.length, new Set(urls).size);
 for (const intent of [true, false]) {
   const paths = urls.filter((p) => /\/(buy|rent)$/.test(p) === intent);
   assert(paths.length >= 120);
-  const sample = Array.from({ length: 120 }, (_, i) => paths[(i * 53) % paths.length]);
+  const sample = Array.from({ length: 120 }, (_, i) => paths[Math.floor(i * paths.length / 120)]);
   assert.equal(new Set(sample).size, 120);
   for (const path of sample) {
     const response = await get(path);
@@ -19,7 +19,14 @@ for (const intent of [true, false]) {
     const head = html.split('</head>')[0];
     assert.match(response.headers.get('cloudflare-cdn-cache-control') ?? '', /max-age=(3600|86400),/, path);
     assert(head.includes('rel="canonical" href="https://360ghar.com' + path + '"'), path);
-    for (const lang of ['en', 'hi', 'x-default']) assert(head.includes('hreflang="' + lang + '"'), path);
+    const en = path.replace(/^\/hi\//, '/');
+    for (const lang of ['en', 'hi', 'x-default']) {
+      const href = 'https://360ghar.com' + (lang === 'hi' ? '/hi' : '') + en;
+      const links = [...head.matchAll(/<link\b[^>]*>/g)].map(([tag]) => tag)
+        .filter((tag) => tag.includes('rel="alternate"') && tag.includes('hreflang="' + lang + '"'));
+      assert.equal(links.length, 1, path + ' ' + lang);
+      assert(links[0].includes('href="' + href + '"'), path + ' ' + lang);
+    }
     assert(!head.includes('noindex'), path);
     const blocks = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)];
     assert(blocks.length, path);

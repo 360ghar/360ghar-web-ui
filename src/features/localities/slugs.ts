@@ -69,7 +69,7 @@ export const TYPE_LABEL: Record<string, [string, string]> = {
   phase: ['Phase', 'फ़ेज़'],
 };
 
-/** Listing query for an entity: localities and sectors match the locality field, others match by text. */
+/** Listing query for an entity: localities, sectors and phases match the locality field, others match by text. */
 export function listingMatch(l: Pick<Locality, 'entityType' | 'name'>): { locality?: string; q?: string } {
   return l.entityType === 'locality' || l.entityType === 'sector' || l.entityType === 'phase' ? { locality: displayName(l.name) } : { q: displayName(l.name) };
 }

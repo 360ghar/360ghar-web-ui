@@ -218,8 +218,16 @@ describe('SSR caching and deadlines', () => {
   it('does not sleep beyond the remaining SSR retry budget', async () => {
     const fetch = vi.fn(async () => new Response('busy', { status: 503, headers: { 'retry-after': '2' } }));
     vi.stubGlobal('fetch', fetch);
-    const r = await attempt(api.GET('/api/v1/amenities', timeoutMs(100)));
-    expect(r.error?.status).toBe(503);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers();
+    try {
+      const done = vi.fn();
+      const result = attempt(api.GET('/api/v1/amenities', timeoutMs(100))).then(done);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toHaveBeenCalledWith(expect.objectContaining({ error: expect.objectContaining({ status: 503 }) }));
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await result;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

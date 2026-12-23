@@ -68,11 +68,17 @@ for (const sm of locs(index)) {
 }
 
 const urls = [...unique];
+// Leave headroom for setup and reporting inside the 75-minute workflow.
+const deadline = Date.now() + 65 * 60_000;
 const problems = [];
 let next = 0;
 await Promise.all(
   Array.from({ length: concurrency }, async () => {
     while (next < urls.length) {
+      if (process.env.GITHUB_ACTIONS && Date.now() >= deadline) {
+        problems.push('Sitemap check exceeded 65 minutes with ' + (urls.length - next) + ' URLs outstanding');
+        return;
+      }
       const url = urls[next++];
       try {
         const res = await get(local(url));
@@ -86,6 +92,6 @@ await Promise.all(
     }
   }),
 );
-console.log(`${urls.length} URL(s) checked, ${problems.length} problem(s).`);
+console.log(`${next} URL(s) checked, ${problems.length} problem(s).`);
 for (const p of problems.slice(0, 200)) console.log(p);
 process.exit(problems.length ? 1 : 0);
