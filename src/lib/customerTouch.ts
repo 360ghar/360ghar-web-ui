@@ -19,7 +19,7 @@ export function landing(url: URL, referrer: string): Attribution {
     if (value && /^[\w .+-]{1,80}$/.test(value) && value.replace(/\D/g, '').length < 8) tags[field] = value;
   }
   const host = referrer ? new URL(referrer).hostname : '';
-  const channel = [
+  const channel = host !== url.hostname && [
     'google.com',
     'google.co.in',
     'bing.com',
@@ -83,7 +83,7 @@ export function captureLanding() {
     if (isAuthReturn(url)) return;
     const tags = landing(url, document.referrer);
     const previous = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (!(previous?.expires > Date.now()) || tags.campaign || tags.medium || tags.content || tags.referral || url.searchParams.has('gclid') || url.searchParams.has('utm_source')) {
+    if (!(previous?.expires > Date.now()) || hasAttribution(tags)) {
       sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + 1800000 }));
     }
   } catch {

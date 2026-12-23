@@ -31273,7 +31273,7 @@
                       }
                     }
                   },
-                  "title": "Response 200 Customer Reports Api V1 Customers Reports Get"
+                  "title": "Response Customer Reports Api V1 Customers Reports Get"
                 }
               }
             }
@@ -31522,7 +31522,7 @@
                   "items": {
                     "$ref": "#/components/schemas/DirectoryCustomer"
                   },
-                  "title": "Response 200 Customer Directory Api V1 Customers Directory Get"
+                  "title": "Response Customer Directory Api V1 Customers Directory Get"
                 }
               }
             }
@@ -31636,7 +31636,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CustomerActivity"
                   },
-                  "title": "Response 200 Customer Activity Api V1 Customers Activity Get"
+                  "title": "Response Customer Activity Api V1 Customers Activity Get"
                 }
               }
             }
@@ -31718,7 +31718,7 @@
                   "items": {
                     "$ref": "#/components/schemas/CustomerChange"
                   },
-                  "title": "Response 200 Customer Audit Api V1 Customers Audit Get"
+                  "title": "Response Customer Audit Api V1 Customers Audit Get"
                 }
               }
             }
@@ -60974,6 +60974,83 @@
               }
             ],
             "title": "Enquiries"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms"
+          },
+          "interests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interests"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed At"
           },
           "area_sqft": {
             "anyOf": [

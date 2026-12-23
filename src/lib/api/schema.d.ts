@@ -16492,6 +16492,20 @@ export interface components {
             bookings?: number | null;
             /** Enquiries */
             enquiries?: number | null;
+            /** Bedrooms */
+            bedrooms?: number | null;
+            /** Interests */
+            interests?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Created By */
+            created_by?: number | null;
+            /** Approved By */
+            approved_by?: number | null;
+            /** Claimed At */
+            claimed_at?: string | null;
             /** Area Sqft */
             area_sqft?: number | null;
             /** Is Managed */

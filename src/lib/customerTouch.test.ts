@@ -34,3 +34,9 @@ it('distinguishes a campaign without a source from ordinary internal navigation'
   expect(hasAttribution(landing(new URL('https://example.org/?utm_campaign=winter'), ''))).toBe(true);
   expect(hasAttribution(landing(new URL('https://example.org/search'), ''))).toBe(false);
 });
+
+it('recognizes external arrivals without explicit campaign tags', () => {
+  const page = new URL('https://example.org/property/123');
+  expect(hasAttribution(landing(page, 'https://www.google.com/'))).toBe(true);
+  expect(hasAttribution(landing(page, 'https://example.org/search'))).toBe(false);
+});
