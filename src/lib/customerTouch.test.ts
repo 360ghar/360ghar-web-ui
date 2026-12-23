@@ -66,3 +66,8 @@ it('scopes delivered sessions to the restored account after navigation', async (
     vi.unstubAllEnvs();
   }
 });
+
+it('drops seven-digit numbers and sentences from campaign labels', () => {
+  const url = new URL('https://example.org/?ref=555-1234&utm_content=Alice+Smith+needs+a+room');
+  expect(landing(url, '')).toEqual({landing: 'Home',source: 'Unknown'});
+});

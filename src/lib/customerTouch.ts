@@ -16,7 +16,9 @@ export function landing(url: URL, referrer: string): Attribution {
   const tags: Attribution = {};
   for (const field of ['source', 'medium', 'campaign', 'content', 'referral']) {
     const value = url.searchParams.get(field === 'referral' ? 'ref' : 'utm_' + field)?.trim();
-    if (value && /^[\w.+-]{1,80}$/.test(value) && value.replace(/\D/g, '').length < 8) tags[field] = value;
+    // Require a short campaign slug. Never keep prose, phone-like codes or search terms.
+    if (value && /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(value) &&
+        value.replace(/\D/g, '').length < 7) tags[field] = value;
   }
   const host = referrer ? new URL(referrer).hostname : '';
   const channel = host !== url.hostname && [
@@ -87,7 +89,10 @@ export function captureLanding() {
     if (isAuthReturn(url)) return;
     const tags = landing(url, document.referrer);
     const previous = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (!(previous?.expires > Date.now()) || hasAttribution(tags)) {
+    const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const explicit = tags.campaign || tags.medium || tags.content || tags.referral ||
+      url.searchParams.has('gclid') || url.searchParams.get('utm_source')?.trim() === tags.source;
+    if (!(previous?.expires > Date.now()) || explicit || (navigation?.type !== 'reload' && hasAttribution(tags))) {
       sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + 1800000 }));
     }
   } catch {
