@@ -28,9 +28,10 @@ import { toast, Toaster } from '@/ui/react/Toaster';
 import { StateBlock } from '@/ui/states/StateBlock';
 import { locationCopy } from '@/features/location/copy';
 import { COMPARE_MAX, compareHref, toggleCompare, useCompareStore } from './compare';
-import { FilterForm, PURPOSE_LABEL } from './FilterForm';
+import { buildChips } from './filterChips';
+import { FilterForm } from './FilterForm';
 import type { AmenityOption } from './listingItem';
-import { activeCount, emptyFilters, parseFilters, toApiQuery, toSearchParams, withNearMe, type Filters } from './filters';
+import { emptyFilters, withArea, withPurpose, parseFilters, toApiQuery, toSearchParams, withNearMe, type Filters } from './filters';
 import { PlacesInput } from './PlacesInput';
 import './search.css';
 
@@ -66,6 +67,7 @@ const T = {
     copied: 'Link copied',
     save: 'Save search',
     saved: 'Search saved on this device',
+    saveFailed: 'Could not save this search. Copy the link instead.',
     compare: 'Compare',
     compareFull: `You can compare up to ${COMPARE_MAX} homes`,
     compareNow: (n: number) => `Compare ${n} homes`,
@@ -85,6 +87,7 @@ const T = {
     homes: (n: number) => `${formatNum(n, 'hi')} घर`,
     homesMany: 'घर',
     filters: 'फ़िल्टर',
+    saveFailed: 'खोज सेव नहीं हुई। लिंक कॉपी करें।',
     sort: 'क्रम',
     sorts: { newest: 'नए पहले', price_low: 'कीमत: कम से ज़्यादा', price_high: 'कीमत: ज़्यादा से कम', popular: 'सबसे ज़्यादा देखे गए', distance: 'सबसे पास पहले', relevance: 'सबसे सही' },
     grid: 'ग्रिड व्यू',
@@ -154,8 +157,14 @@ function Results(props: SearchResultsProps) {
   const [draft, setDraft] = useState<Filters>(initialFilters);
   const [sheet, setSheet] = useState(false);
   const [view, setView] = useState<View>(initialView);
-  const [selected, setSelected] = useState<number | null>(null);
+  const lastLayout = useRef<'grid' | 'list'>('grid');
+  const [selection, setSelection] = useState<{ key: string; id: number } | null>(null);
   const key = toSearchParams(filters).toString();
+  const selected = view === 'map' && selection?.key === key ? selection.id : null;
+  const toggleMap = () => {
+    if (view !== 'map') lastLayout.current = view;
+    setView(view === 'map' ? lastLayout.current : 'map');
+  };
   const isInitial = key === toSearchParams(initialFilters).toString();
 
   const query = useCursorQuery({
@@ -169,6 +178,16 @@ function Results(props: SearchResultsProps) {
   // Back from a detail page: loaded pages, scroll position and view come back.
   useBackRestore(['properties', key], query.data, { value: view, restore: (v) => setView(v as View) });
 
+  function searchUrl(current: Filters) {
+    const lockedChanged = Object.keys(locked).some(
+      (k) => JSON.stringify(current[k as keyof Filters]) !== JSON.stringify(initialFilters[k as keyof Filters]),
+    );
+    const path = lockedChanged ? localizePath('/properties', locale) : localizePath(basePath, locale);
+    const qs = toSearchParams(lockedChanged ? current : stripLocked(current, initialFilters, locked)).toString();
+    const url = qs ? `${path}?${qs}` : path;
+    return { url, lockedChanged };
+  }
+
   // Keep the URL in sync with the filters.
   const firstUrlSync = useRef(true);
   useEffect(() => {
@@ -176,19 +195,20 @@ function Results(props: SearchResultsProps) {
       firstUrlSync.current = false;
       return;
     }
-    const lockedChanged = Object.keys(locked).some(
-      (k) => JSON.stringify(filters[k as keyof Filters]) !== JSON.stringify(initialFilters[k as keyof Filters]),
-    );
-    const path = lockedChanged ? localizePath('/properties', locale) : localizePath(basePath, locale);
-    const qs = lockedChanged ? key : toSearchParams(stripLocked(filters, initialFilters, locked)).toString();
-    const url = qs ? `${path}?${qs}` : path;
+    const { url, lockedChanged } = searchUrl(filters);
     if (lockedChanged) window.location.assign(url);
     else history.replaceState(history.state, '', url);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sentinel = useSentinel(query);
-  // The typed text applies 450 ms after the last key.
-  const textTimer = useRef<number | undefined>(undefined);
+  // Always apply delayed text to the latest filters. Opening the sheet flushes
+  // the pending edit so applying the draft cannot overwrite the new area.
+  const pending = useRef<{ timer: number; text: string } | null>(null);
+  function cancelText() {
+    window.clearTimeout(pending.current?.timer);
+    pending.current = null;
+  }
+  useEffect(() => cancelText, []);
 
   // Live count for the sheet's "Show N homes" button.
   const draftKey = toSearchParams(draft).toString();
@@ -204,18 +224,36 @@ function Results(props: SearchResultsProps) {
 
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   const total = query.data?.pages[0]?.total ?? null;
-  // Facets fixed by the page (landing pages) are part of the page, not user filters.
-  const n = activeCount(stripLocked(filters, initialFilters, locked));
   const compare = useCompareStore();
 
+  // The badge and removable chips exclude facets fixed by a landing page.
   const chips = useMemo(
-    () => buildChips(filters, locale, amenities).filter((c) => !locked[c.field] || JSON.stringify(filters[c.field]) !== JSON.stringify(initialFilters[c.field])),
+    () => buildChips(stripLocked(filters, initialFilters, locked), locale, amenities),
     [filters, locale, amenities, locked, initialFilters],
   );
 
+  const n = chips.length;
+  const fixed = pickLocked(initialFilters, locked);
+  const clearFilters = () => {
+    cancelText();
+    setFilters({ ...emptyFilters(), ...fixed });
+  };
+
+  function flushText() {
+    if (!pending.current) return filters;
+    const next = withArea(filters, pending.current.text);
+    cancelText();
+    setFilters(next);
+    return next;
+  }
+
+  // React updates history in an effect. Save and copy need the URL synchronously.
+  const currentUrl = () => pending.current ? searchUrl(flushText()).url : window.location.pathname + window.location.search;
+
   const copyLink = async () => {
-    if (await copyText(window.location.href)) toast(t.copied, 'success');
-    else toast(window.location.href);
+    const url = new URL(currentUrl(), window.location.origin).href;
+    if (await copyText(url)) toast(t.copied, 'success');
+    else toast(url);
   };
 
   const saveSearch = () => {
@@ -223,12 +261,12 @@ function Results(props: SearchResultsProps) {
       const saved: unknown = JSON.parse(localStorage.getItem('360ghar:saved-searches') ?? '[]');
       // Only well-formed entries stay: a damaged list starts again.
       const list = Array.isArray(saved) ? saved.filter((x): x is { url: string; at: number } => typeof x?.url === 'string' && typeof x?.at === 'number') : [];
-      const url = window.location.pathname + window.location.search;
+      const url = currentUrl();
       const next = [{ url, at: Date.now() }, ...list.filter((x) => x.url !== url)].slice(0, 10);
       localStorage.setItem('360ghar:saved-searches', JSON.stringify(next));
       toast(t.saved, 'success');
     } catch {
-      toast(t.saved);
+      toast(t.saveFailed);
     }
   };
 
@@ -237,7 +275,7 @@ function Results(props: SearchResultsProps) {
       <aside className="results-side" aria-label={t.filters}>
         <FilterForm value={filters} onChange={setFilters} amenities={amenities} locale={locale} locked={locked} />
         {n ? (
-          <button type="button" className="btn btn-quiet mt-4 -ml-3" onClick={() => setFilters({ ...emptyFilters(), ...pickLocked(filters, locked) })}>
+          <button type="button" className="btn btn-quiet mt-4 -ml-3" onClick={clearFilters}>
             {t.clear}
           </button>
         ) : null}
@@ -255,52 +293,30 @@ function Results(props: SearchResultsProps) {
             className="results-where"
             onPlace={(p) => {
               if (!p) return;
-              window.clearTimeout(textTimer.current);
-              // A place replaces the old area: its locality must not keep constraining results.
-              const next: Filters = { ...filters, q: undefined, lat: p.lat, lng: p.lng, radius: filters.radius ?? 10, place: p.name, sort_by: 'distance' };
-              delete next.locality;
-              setFilters(next);
+              cancelText();
+              setFilters((current) => ({
+                ...withArea(current, ''), lat: p.lat, lng: p.lng, radius: current.radius ?? 10, place: p.name, sort_by: 'distance',
+              }));
             }}
             onArea={(area) => {
               if (!area) return;
-              window.clearTimeout(textTimer.current);
-              // A local pick applies at once: no 450 ms wait and no stale constraints.
-              const next: Filters = { ...filters };
-              delete next.q;
-              delete next.locality;
-              delete next.lat;
-              delete next.lng;
-              delete next.radius;
-              delete next.place;
-              if (next.sort_by === 'distance') delete next.sort_by;
-              if (area.filter === 'locality') {
-                next.locality = area.name;
-                // "Best match" has no keyword to rank once the area replaces it.
-                if (next.sort_by === 'relevance') delete next.sort_by;
-              } else next.q = area.name;
-              setFilters(next);
+              cancelText();
+              setFilters((current) => withArea(current, area.name, area.filter));
             }}
             onText={(text) => {
-              window.clearTimeout(textTimer.current);
-              textTimer.current = window.setTimeout(() => {
-                // New text replaces the picked place: the old area must not keep constraining results.
-                const next = { ...filters, q: text.trim() || undefined };
-                delete next.locality;
-                delete next.lat;
-                delete next.lng;
-                delete next.radius;
-                delete next.place;
-                if (next.sort_by === 'distance') delete next.sort_by;
-                if (!next.q && next.sort_by === 'relevance') delete next.sort_by;
-                setFilters(next);
+              cancelText();
+              const timer = window.setTimeout(() => {
+                pending.current = null;
+                setFilters((current) => withArea(current, text));
               }, 450);
+              pending.current = { timer, text };
             }}
           />
           <button
             type="button"
             className="btn results-filter-btn"
             onClick={() => {
-              setDraft(filters);
+              setDraft(flushText());
               setSheet(true);
             }}
           >
@@ -320,7 +336,7 @@ function Results(props: SearchResultsProps) {
                     type="button"
                     className="toggle"
                     aria-pressed={filters.purpose === p}
-                    onClick={() => setFilters({ ...filters, purpose: filters.purpose === p ? undefined : p, price_min: undefined, price_max: undefined })}
+                    onClick={() => setFilters(withPurpose(filters, filters.purpose === p ? undefined : p))}
                   >
                     {{ buy: locale === 'hi' ? 'खरीदें' : 'Buy', rent: locale === 'hi' ? 'किराया' : 'Rent', short_stay: locale === 'hi' ? 'कम समय' : 'Short stay' }[p]}
                   </button>
@@ -353,7 +369,7 @@ function Results(props: SearchResultsProps) {
             {query.isFetching && !query.isFetchingNextPage ? <span className="visually-hidden">{t.updating}</span> : null}
           </p>
           {/* Phones: the map toggle sits on the count row with a word, so the sort select keeps its width. */}
-          <button type="button" className="btn btn-quiet results-map-phone" aria-pressed={view === 'map'} aria-label={t.mapView} onClick={() => setView(view === 'map' ? 'grid' : 'map')}>
+          <button type="button" className="btn btn-quiet results-map-phone" aria-pressed={view === 'map'} aria-label={t.mapView} onClick={toggleMap}>
             <Icon name="map" size={18} />
             <span aria-hidden="true">{t.mapShort}</span>
           </button>
@@ -383,7 +399,7 @@ function Results(props: SearchResultsProps) {
               <button type="button" className="btn btn-quiet btn-icon" aria-pressed={view === 'list'} aria-label={t.list} onClick={() => setView('list')}>
                 <Icon name="list" />
               </button>
-              <button type="button" className="btn btn-quiet btn-icon results-view-map" aria-pressed={view === 'map'} aria-label={t.mapView} onClick={() => setView(view === 'map' ? 'grid' : 'map')}>
+              <button type="button" className="btn btn-quiet btn-icon results-view-map" aria-pressed={view === 'map'} aria-label={t.mapView} onClick={toggleMap}>
                 <Icon name="map" />
               </button>
             </div>
@@ -397,18 +413,18 @@ function Results(props: SearchResultsProps) {
         </div>
 
         {chips.length ? (
-          <ul className="results-chips">
+          <ul className="results-chips" aria-label={locale === 'hi' ? 'चुने हुए फ़िल्टर' : 'Applied filters'}>
             {chips.map((c) => (
               <li key={c.id}>
-                <button type="button" className="toggle results-chip" disabled={locked[c.field]} aria-label={`${t.remove}: ${c.label}`} onClick={() => setFilters(c.remove(filters))}>
-                  {c.label}
-                  {!locked[c.field] ? <Icon name="close" size={14} /> : null}
+                <button type="button" className="toggle results-chip" aria-label={`${t.remove}: ${c.label}`} onClick={() => setFilters({ ...c.remove(filters), ...fixed })}>
+                  <span>{c.label}</span>
+                  <Icon name="close" size={14} />
                 </button>
               </li>
             ))}
             {n > 1 ? (
               <li>
-                <button type="button" className="btn btn-quiet" onClick={() => setFilters({ ...emptyFilters(), ...pickLocked(filters, locked) })}>
+                <button type="button" className="btn btn-quiet" onClick={clearFilters}>
                   {t.clear}
                 </button>
               </li>
@@ -420,18 +436,31 @@ function Results(props: SearchResultsProps) {
           {view === 'map' ? (
             <Suspense fallback={<div className="results-map skeleton" aria-hidden="true" />}>
               <ResultsMap
-                items={items}
+                items={query.isPlaceholderData ? [] : items}
                 locale={locale}
                 selected={selected}
                 onSelect={(id) => {
-                  setSelected(id);
-                  document.getElementById(`result-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  setSelection({ id, key });
+                  document.getElementById(`result-${id}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
                 }}
                 center={filters.lat !== undefined && filters.lng !== undefined ? { lat: filters.lat, lng: filters.lng, radiusKm: filters.radius ?? 10 } : null}
                 onRadius={(radius) => setFilters({ ...filters, radius })}
-                onNearMe={(lat, lng, approximate) => setFilters(withNearMe(filters, { lat, lng }, approximate ? locationCopy(locale).approxPlace : t.nearMe, approximate))}
+                onNearMe={(lat, lng, approximate) => {
+                  // A fast saved fix can arrive before the 450 ms text delay.
+                  const text = pending.current?.text;
+                  cancelText();
+                  setFilters((current) => withNearMe(
+                    text === undefined ? current : withArea(current, text),
+                    { lat, lng },
+                    approximate ? locationCopy(locale).approxPlace : t.nearMe,
+                    approximate,
+                  ));
+                }}
                 filters={filters}
-                onLocality={(locality) => setFilters({ ...filters, locality })}
+                onLocality={(locality) => {
+                  cancelText();
+                  setFilters((current) => ({ ...current, locality }));
+                }}
               />
             </Suspense>
           ) : null}
@@ -459,7 +488,7 @@ function Results(props: SearchResultsProps) {
               scene="empty"
               title={t.emptyTitle}
               body={t.emptyBody}
-              action={n ? { label: t.clear, onClick: () => setFilters({ ...emptyFilters(), ...pickLocked(filters, locked) }) } : { label: t.browseAll, href: localizePath('/properties', locale) }}
+              action={n ? { label: t.clear, onClick: clearFilters } : { label: t.browseAll, href: localizePath('/properties', locale) }}
               secondary={n ? { label: t.browseAll, href: localizePath('/properties', locale) } : undefined}
             />
           ) : (
@@ -516,7 +545,7 @@ function Results(props: SearchResultsProps) {
         closeLabel={locale === 'hi' ? 'बंद करें' : 'Close'}
         footer={
           <>
-            <button type="button" className="btn btn-quiet" onClick={() => setDraft({ ...emptyFilters(), ...pickLocked(filters, locked) })}>
+            <button type="button" className="btn btn-quiet" onClick={() => setDraft({ ...emptyFilters(), ...fixed })}>
               {t.reset}
             </button>
             <button
@@ -573,43 +602,6 @@ function LandingEmpty({ empty }: { empty: NonNullable<SearchResultsProps['empty'
       ) : null}
     </div>
   );
-}
-
-type Chip = { id: string; label: string; field: keyof Filters; remove: (f: Filters) => Filters };
-
-function buildChips(f: Filters, locale: Locale, amenities: AmenityOption[]): Chip[] {
-  const hi = locale === 'hi';
-  const out: Chip[] = [];
-  const drop = (field: keyof Filters, ...more: (keyof Filters)[]) => (x: Filters) => {
-    const n = { ...x };
-    for (const k of [field, ...more]) {
-      if (Array.isArray(n[k])) (n[k] as unknown) = [];
-      else delete n[k];
-    }
-    return n;
-  };
-  if (f.purpose) out.push({ id: 'purpose', field: 'purpose', label: PURPOSE_LABEL[locale][f.purpose], remove: drop('purpose') });
-  for (const pt of f.property_type)
-    out.push({ id: `pt-${pt}`, field: 'property_type', label: pt.replace('_', ' '), remove: (x) => ({ ...x, property_type: x.property_type.filter((y) => y !== pt) }) });
-  if (f.bedrooms_min !== undefined)
-    out.push({ id: 'bhk', field: 'bedrooms_min', label: `${f.bedrooms_min}${f.bedrooms_max === undefined ? '+' : f.bedrooms_max !== f.bedrooms_min ? `-${f.bedrooms_max}` : ''} BHK`, remove: drop('bedrooms_min', 'bedrooms_max') });
-  if (f.price_min !== undefined || f.price_max !== undefined) {
-    const fmt = (v: number) => (v >= 1e7 ? `${+(v / 1e7).toFixed(2)} Cr` : v >= 1e5 ? `${+(v / 1e5).toFixed(1)} L` : formatNum(v, 'en'));
-    const label = f.price_min !== undefined && f.price_max !== undefined ? `₹${fmt(f.price_min)} – ₹${fmt(f.price_max)}` : f.price_max !== undefined ? `≤ ₹${fmt(f.price_max)}` : `≥ ₹${fmt(f.price_min!)}`;
-    out.push({ id: 'price', field: 'price_max', label, remove: drop('price_min', 'price_max') });
-  }
-  if (f.lat !== undefined && f.place) out.push({ id: 'place', field: 'lat', label: `${f.place} · ${f.radius ?? 10} km`, remove: drop('lat', 'lng', 'radius', 'place', 'sort_by') });
-  if (f.q) out.push({ id: 'q', field: 'q', label: `“${f.q}”`, remove: drop('q') });
-  if (f.locality) out.push({ id: 'locality', field: 'locality', label: f.locality, remove: drop('locality') });
-  if (f.city) out.push({ id: 'city', field: 'city', label: f.city, remove: drop('city') });
-  for (const fu of f.furnishing) out.push({ id: `fu-${fu}`, field: 'furnishing', label: fu.replace('_', '-'), remove: (x) => ({ ...x, furnishing: x.furnishing.filter((y) => y !== fu) }) });
-  for (const a of f.amenities) {
-    const name = amenities.find((x) => x.title.toLowerCase() === a.toLowerCase())?.title ?? a;
-    out.push({ id: `am-${a}`, field: 'amenities', label: name, remove: (x) => ({ ...x, amenities: x.amenities.filter((y) => y !== a) }) });
-  }
-  if (f.bathrooms_min !== undefined) out.push({ id: 'baths', field: 'bathrooms_min', label: `${f.bathrooms_min}+ ${hi ? 'बाथरूम' : 'baths'}`, remove: drop('bathrooms_min', 'bathrooms_max') });
-  if (f.has_lift) out.push({ id: 'lift', field: 'has_lift', label: hi ? 'लिफ़्ट' : 'Lift', remove: drop('has_lift') });
-  return out;
 }
 
 function pickLocked(f: Filters, locked: Partial<Record<keyof Filters, true>>): Partial<Filters> {

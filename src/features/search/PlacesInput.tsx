@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Locale } from '@/lib/i18n/locale';
 import { resolvePlace, suggestPlaces, type Place, type PlaceHit } from '@/lib/maps';
 import { Icon } from '@/ui/icons/Icon';
@@ -52,7 +52,42 @@ export function PlacesInput({
   const seq = useRef(0);
   const pickSeq = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const options = mergeSuggestions(local, hits);
+  const expanded = open && options.length > 0;
+
+  // The hero sits at the fold, while the results field is near the top.
+  // Mobile keyboards shrink the visual viewport without resizing the page.
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    const list = listRef.current;
+    if (!expanded || !field || !list) return;
+    const viewport = window.visualViewport;
+    const position = () => {
+      const bounds = field.getBoundingClientRect();
+      const top = viewport?.offsetTop ?? 0;
+      const above = bounds.top - Math.max(top, 64); // sticky header
+      const below = top + (viewport?.height ?? window.innerHeight) - bounds.bottom;
+      list.classList.toggle('is-above', above > below);
+      list.style.maxHeight = `min(24rem, ${Math.max(64, Math.max(above, below) - 12)}px)`;
+    };
+    position();
+    window.addEventListener('scroll', position, { passive: true });
+    window.addEventListener('resize', position);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    return () => {
+      window.removeEventListener('scroll', position);
+      window.removeEventListener('resize', position);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+    };
+  }, [expanded]);
+
+  // aria-activedescendant leaves focus on the input. Scroll the option ourselves.
+  useLayoutEffect(() => {
+    if (expanded && active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+  }, [active, expanded]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -87,7 +122,6 @@ export function PlacesInput({
         if (n !== seq.current) return;
         setHits(res);
         setOpen(res.length > 0 || localRef.current.length > 0);
-        setActive(-1);
       } catch {
         if (n !== seq.current) return; // Escape or blur already cancelled this lookup.
         setFailed(true); // No key or network: the local suggestions still work.
@@ -157,10 +191,10 @@ export function PlacesInput({
         enterKeyHint="search"
         placeholder={placeholder}
         role="combobox"
-        aria-expanded={open}
-        aria-controls={`${id}-list`}
+        aria-expanded={expanded}
+        aria-controls={expanded ? `${id}-list` : undefined}
         aria-autocomplete="list"
-        aria-activedescendant={open && active >= 0 ? `${id}-o${active}` : undefined}
+        aria-activedescendant={expanded && active >= 0 ? `${id}-o${active}` : undefined}
         value={value}
         onFocus={() => openFor(value)}
         onChange={(e) => {
@@ -183,7 +217,12 @@ export function PlacesInput({
             setOpen(false);
             return;
           }
-          if (!open || options.length === 0) return;
+          if (!expanded && e.key === 'ArrowDown') {
+            e.preventDefault();
+            openFor(value);
+            return;
+          }
+          if (!expanded) return;
           if (e.key === 'ArrowDown') {
             e.preventDefault();
             setActive((a) => Math.min(options.length - 1, a + 1));
@@ -202,8 +241,8 @@ export function PlacesInput({
           window.setTimeout(() => setOpen(false), 120);
         }}
       />
-      {open && options.length ? (
-        <ul id={`${id}-list`} role="listbox" aria-label={label} className="places-list">
+      {expanded ? (
+        <ul ref={listRef} id={`${id}-list`} role="listbox" aria-label={label} className="places-list">
           {options.map((option, i) =>
             option.kind === 'area' ? (
               <li

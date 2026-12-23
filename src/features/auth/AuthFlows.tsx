@@ -8,7 +8,7 @@
  * the phone from /add-phone is saved in the backend profile.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { api, call } from '@/lib/api/client';
@@ -18,19 +18,20 @@ import { localizePath } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { Check, TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
-import { dobProblem, loginHref, maskIdentifier, parseIdentifier, passwordProblems, pathForStage, safeNext, type Identifier } from './flows';
+import { dobProblem, entryHref, loginHref, maskIdentifier, parseIdentifier, passwordProblems, pathForStage, safeNext, type Identifier } from './flows';
 import { initAuth, refreshProfile, useAuthStore } from './store';
 import { useAuth } from './useAuth';
 import { supabase } from './supabase';
+import { startGoogle } from './authEntry';
 
 export type Mode = 'login' | 'register' | 'forgot' | 'reset' | 'callback' | 'add-phone' | 'profile';
 
 const T = {
   en: {
     loginTitle: 'Sign in',
-    loginLead: 'Use your mobile number or email.',
+    loginLead: 'Find your saved homes and upcoming visits.',
     registerTitle: 'Create your account',
-    registerLead: 'Save homes, book visits and talk to your relationship manager.',
+    registerLead: 'Save homes and book visits with 360Ghar.',
     forgotTitle: 'Reset your password',
     forgotLead: 'We will send a code to your phone or email.',
     resetTitle: 'Choose a new password',
@@ -43,6 +44,12 @@ const T = {
     identifierHint: 'For example 98104 67231 or you@example.com',
     badIdentifier: 'Enter a 10-digit mobile number or a valid email.',
     continue: 'Continue',
+    checking: 'Checking…',
+    googleBusy: 'Opening Google…',
+    googleFailed: 'Google sign-in could not start. Try again or use your mobile number or email.',
+    passwordRequired: 'Enter your password.',
+    show: 'Show',
+    hide: 'Hide',
     password: 'Password',
     newPassword: 'New password',
     confirm: 'Confirm password',
@@ -102,9 +109,9 @@ const T = {
   },
   hi: {
     loginTitle: 'साइन इन',
-    loginLead: 'अपना मोबाइल नंबर या ईमेल डालें।',
+    loginLead: 'सेव किए घर और आने वाली विज़िट देखें।',
     registerTitle: 'अपना अकाउंट बनाएँ',
-    registerLead: 'घर सेव करें, विज़िट बुक करें और अपने रिलेशनशिप मैनेजर से बात करें।',
+    registerLead: '360Ghar पर घर सेव करें और विज़िट बुक करें।',
     forgotTitle: 'पासवर्ड रीसेट करें',
     forgotLead: 'हम आपके फ़ोन या ईमेल पर कोड भेजेंगे।',
     resetTitle: 'नया पासवर्ड चुनें',
@@ -117,6 +124,12 @@ const T = {
     identifierHint: 'जैसे 98104 67231 या you@example.com',
     badIdentifier: '10 अंकों का मोबाइल नंबर या सही ईमेल डालें।',
     continue: 'आगे बढ़ें',
+    checking: 'जाँच जारी है…',
+    googleBusy: 'Google खुल रहा है…',
+    googleFailed: 'Google से साइन इन शुरू नहीं हो सका। फिर से कोशिश करें या मोबाइल नंबर या ईमेल इस्तेमाल करें।',
+    passwordRequired: 'अपना पासवर्ड डालें।',
+    show: 'दिखाएँ',
+    hide: 'छिपाएँ',
     password: 'पासवर्ड',
     newPassword: 'नया पासवर्ड',
     confirm: 'पासवर्ड दोबारा डालें',
@@ -230,7 +243,7 @@ function Steps({ labels, at, name }: StepsProp) {
     <ol className="auth-steps" aria-label={name}>
       {labels.map((l, i) => (
         <li key={l} data-state={i < at ? 'done' : i === at ? 'now' : 'next'} aria-current={i === at ? 'step' : undefined}>
-          {i < at ? <Icon name="check" size={14} /> : <span className="tabular">{i + 1}</span>}
+          <span className="tabular">{i < at ? <Icon name="check" size={14} /> : i + 1}</span>
           {l}
         </li>
       ))}
@@ -276,27 +289,43 @@ function nextParam(): string | null {
 /* ------------------------------ Google ------------------------------ */
 
 function GoogleButton({ locale, t }: { locale: Locale; t: Strings }) {
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const busy = state === 'busy';
+
+  // A back-forward cache restore also restores the disabled OAuth button.
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setState('idle');
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+
   return (
-    <button
-      type="button"
-      className="btn btn-block"
-      disabled={busy}
-      onClick={async () => {
-        setBusy(true);
-        const sb = await supabase();
-        if (!sb) return setBusy(false);
-        try {
-          sessionStorage.setItem('oauth:next', safeNext(nextParam(), locale));
-        } catch {
-          // The callback falls back to the home page.
-        }
-        const origin = window.location.origin.replace('://www.', '://');
-        await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin}${localizePath('/auth/callback', locale)}` } });
-      }}
-    >
-      <Icon name="brand:google" size={18} />
-      {t.google}
+    <div className="grid gap-2">
+      <button
+        type="button"
+        className="btn btn-block auth-google"
+        disabled={busy}
+        aria-busy={busy}
+        onClick={async () => {
+          setState('busy');
+          if (!(await startGoogle(locale, nextParam()))) setState('failed');
+        }}
+      >
+        <Icon name="brand:google" size={18} />
+        {busy ? t.googleBusy : t.google}
+      </button>
+      {state === 'failed' && <FormError message={t.googleFailed} />}
+    </div>
+  );
+}
+
+function ContinueButton({ t, busy }: { t: Strings; busy: boolean }) {
+  return (
+    <button type="submit" className="btn btn-primary btn-block" disabled={busy} aria-busy={busy}>
+      {busy ? t.checking : t.continue}
+      {!busy && <Icon name="arrow-right" size={18} />}
     </button>
   );
 }
@@ -443,27 +472,47 @@ function idHint(value: string, t: Strings): string {
   return t.willUse(id.kind === 'phone' ? phoneText(id.value) : id.value);
 }
 
-function IdentifierForm({ t, onNext, busyLabel }: { t: Strings; onNext: (id: Identifier) => Promise<string | null>; busyLabel?: string }) {
-  const [value, setValue] = useState('');
+function IdentifierForm({ t, onNext, initial = '' }: { t: Strings; onNext: (id: Identifier) => Promise<string | null>; initial?: string }) {
+  const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
     <form
       className="grid gap-4"
+      aria-live="polite"
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
         const id = parseIdentifier(value);
         if (!id) return setError(t.badIdentifier);
         setBusy(true);
-        setError(await onNext(id));
-        setBusy(false);
+        setError(null);
+        try {
+          setError(await onNext(id));
+        } catch {
+          setError(t.errAuthOff);
+        } finally {
+          setBusy(false);
+        }
       }}
     >
-      <TextField label={t.identifier} hint={idHint(value, t)} autoComplete="username" inputMode="email" value={value} onChange={(e) => setValue(e.target.value)} error={error ?? undefined} autoFocus />
-      <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-        {busy && busyLabel ? busyLabel : t.continue}
-      </button>
+      <TextField
+        label={t.identifier}
+        hint={idHint(value, t)}
+        autoComplete="username"
+        inputMode="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        value={value}
+        readOnly={busy}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setError(null);
+        }}
+        error={error ?? undefined}
+        autoFocus={Boolean(initial)}
+      />
+      <ContinueButton t={t} busy={busy} />
     </form>
   );
 }
@@ -474,6 +523,13 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
   const [hasPassword, setHasPassword] = useState(false);
   const [last, setLast] = useState<{ method: string; identifierHint?: string } | null>(null);
   const pwForm = useForm<{ pw: string }>({ defaultValues: { pw: '' } });
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordId = useId();
+  const changeIdentifier = () => {
+    pwForm.reset();
+    setShowPassword(false);
+    setStep('id');
+  };
 
   useEffect(() => {
     try {
@@ -495,7 +551,7 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
   const labels = hasPassword || step !== 'set-password' ? t.stepsLogin.slice(0, 2) : t.stepsLogin;
   const steps = (at: number): StepsProp => ({ labels, at, name: t.progress });
   const changeId = (
-    <button type="button" className="link auth-change" onClick={() => setStep('id')}>
+    <button type="button" className="link auth-change" onClick={changeIdentifier}>
       {t.changeId}
     </button>
   );
@@ -513,6 +569,7 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
           </p>
         ) : null}
         <IdentifierForm
+          initial={id?.value ?? ''}
           t={t}
           onNext={async (v) => {
             setId(v);
@@ -534,7 +591,7 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
         <GoogleButton locale={locale} t={t} />
         <p className="auth-switch">
           {t.noAccount}{' '}
-          <a className="link" href={localizePath('/register', locale) + window.location.search}>
+          <a className="link" href={entryHref('/register', locale, nextParam())}>
             {t.createOne}
           </a>
         </p>
@@ -564,7 +621,20 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
             await finish(locale, nextParam());
           })}
         >
-          <TextField label={t.password} type="password" autoComplete="current-password" autoFocus {...pwForm.register('pw', { required: true })} />
+          <div className="auth-password" aria-live="polite">
+            <TextField
+              id={passwordId}
+              label={t.password}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              autoFocus
+              error={pwForm.formState.errors.pw?.message}
+              {...pwForm.register('pw', { required: t.passwordRequired })}
+            />
+            <button type="button" className="btn btn-quiet" aria-controls={passwordId} onClick={() => setShowPassword((shown) => !shown)}>
+              {showPassword ? t.hide : t.show} <span className="visually-hidden">{t.password}</span>
+            </button>
+          </div>
           <FormError message={pwForm.formState.errors.root?.message} />
           <button type="submit" className="btn btn-primary btn-block" disabled={pwForm.formState.isSubmitting}>
             {t.signIn}
@@ -587,7 +657,7 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
         <CodeStep
           id={id}
           t={t}
-          onBack={() => setStep('id')}
+          onBack={changeIdentifier}
           onResend={async () => {
             const e = await sendCode(id, true);
             return e ? supabaseMessage(e, t) : null;
@@ -640,6 +710,7 @@ function Register({ locale, t }: { locale: Locale; t: Strings }) {
   const [id, setId] = useState<Identifier | null>(null);
   const [name, setName] = useState('');
   const [exists, setExists] = useState(false);
+  const termsErrorId = useId();
   const schema = z.object({
     name: z.string().trim().min(2, t.nameRule),
     identifier: z.string().refine((v) => parseIdentifier(v) !== null, t.badIdentifier),
@@ -664,20 +735,32 @@ function Register({ locale, t }: { locale: Locale; t: Strings }) {
                 setExists(true);
                 return;
               }
+              const err = await sendCode(parsed, true, v.name.trim());
+              if (err) return form.setError('root', { message: supabaseMessage(err, t) });
             } catch (e) {
               return form.setError('root', { message: describeError(e, locale).body });
             }
-            const err = await sendCode(parsed, true, v.name.trim());
-            if (err) return form.setError('root', { message: supabaseMessage(err, t) });
             setId(parsed);
             setName(v.name.trim());
             setStep('code');
           })}
         >
-          <TextField label={t.fullName} autoComplete="name" error={form.formState.errors.name?.message} {...form.register('name')} autoFocus />
-          <TextField label={t.identifier} hint={idHint(typed ?? '', t)} autoComplete="username" error={form.formState.errors.identifier?.message} {...form.register('identifier')} />
+          <TextField label={t.fullName} autoComplete="name" error={form.formState.errors.name?.message} {...form.register('name')} />
+          <TextField
+            label={t.identifier}
+            hint={idHint(typed ?? '', t)}
+            autoComplete="username"
+            autoCapitalize="none"
+            inputMode="email"
+            spellCheck={false}
+            readOnly={form.formState.isSubmitting}
+            error={form.formState.errors.identifier?.message}
+            {...form.register('identifier', { onChange: () => setExists(false) })}
+          />
           <div>
             <Check
+              aria-invalid={form.formState.errors.terms ? true : undefined}
+              aria-describedby={form.formState.errors.terms ? termsErrorId : undefined}
               label={
                 locale === 'hi' ? (
                   <>
@@ -707,26 +790,24 @@ function Register({ locale, t }: { locale: Locale; t: Strings }) {
               }
               {...form.register('terms')}
             />
-            <FormError message={form.formState.errors.terms?.message} />
+            {form.formState.errors.terms && <div id={termsErrorId}><FormError message={form.formState.errors.terms.message} /></div>}
           </div>
           {exists ? (
             <p className="auth-note" role="alert">
               {t.exists}{' '}
-              <a className="link" href={localizePath('/login', locale)}>
+              <a className="link" href={entryHref('/login', locale, nextParam())}>
                 {t.signInInstead}
               </a>
             </p>
           ) : null}
           <FormError message={form.formState.errors.root?.message} />
-          <button type="submit" className="btn btn-primary btn-block" disabled={form.formState.isSubmitting}>
-            {t.continue}
-          </button>
+          <ContinueButton t={t} busy={form.formState.isSubmitting} />
         </form>
         <Divider t={t} />
         <GoogleButton locale={locale} t={t} />
         <p className="auth-switch">
           {t.haveAccount}{' '}
-          <a className="link" href={localizePath('/login', locale)}>
+          <a className="link" href={entryHref('/login', locale, nextParam())}>
             {t.signIn}
           </a>
         </p>

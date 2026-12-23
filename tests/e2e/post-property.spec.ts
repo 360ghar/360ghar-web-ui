@@ -52,7 +52,7 @@ test('signed out: the draft survives the trip to sign in', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in to post' }).click();
   await page.waitForURL(/\/login\?next=%2Fpost-property/, { waitUntil: 'commit' });
   await page.goto('/post-property');
-  await expect(page.getByText('We restored your draft.')).toBeVisible();
+  await expect(page.getByText('We restored your draft from this tab.')).toBeVisible();
   await expect(page.getByText('Step 6 of 6')).toBeVisible();
   await expect(page.getByLabel('Your name')).toHaveValue('Asha Verma');
   await w.check();
@@ -312,7 +312,7 @@ test('the step bar opens earlier steps, and tips jump to their step', async ({ p
   // Purpose is one segmented control; PG allows rent only.
   await page.getByRole('button', { name: 'Sell' }).click();
   await expect(page.getByRole('button', { name: 'Sell' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(note).toHaveText('Draft saved on this device');
+  await expect(note).toHaveText('Draft saved in this tab');
   expect(await page.locator('.post-nav').evaluate((el) => el.getBoundingClientRect().top + window.scrollY)).toBe(navTop);
   await page.getByRole('radio', { name: 'PG' }).click();
   await expect(page.getByRole('button', { name: 'Sell' })).toBeDisabled();
@@ -363,6 +363,6 @@ test('the Hindi wizard renders', async ({ page }) => {
   if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.getByRole('heading', { name: 'यह ऐसा दिखेगा' })).toBeVisible();
   else await expect(page.locator('.post-peek summary')).toContainText('अपना कार्ड देखें');
   await page.getByRole('radio', { name: 'बिल्डर फ़्लोर' }).click();
-  await expect(page.locator('.post-draft')).toHaveText('ड्राफ़्ट इसी डिवाइस पर सेव है');
+  await expect(page.locator('.post-draft')).toHaveText('ड्राफ़्ट इसी टैब में सेव है');
   await w.check();
 });

@@ -4,7 +4,7 @@
  * views never download Google Maps. Each home is a price tag drawn as a real
  * button (OverlayView), so tags work with the keyboard and screen readers.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ListingItem } from './listingItem';
 import { askPrice, compactPrice } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
@@ -14,6 +14,7 @@ import { FALLBACK_CENTER } from '@/features/location/logic';
 import { useLocationMemory, useLocationStore } from '@/features/location/store';
 import { Icon } from '@/ui/icons/Icon';
 import type { Filters } from './filters';
+import { hasMapLocation } from './mapLayout';
 import PaperMap from './PaperMap';
 import { isPlaceholderPrice, PRICE_ON_REQUEST } from '@/lib/listings/prices';
 
@@ -28,7 +29,7 @@ type Props = {
   onNearMe: (lat: number, lng: number, approximate?: boolean) => void;
   /** For the paper map, which loads its own homes when Google Maps fails. */
   filters: Filters;
-  onLocality: (name: string) => void;
+  onLocality: (name: string | undefined) => void;
 };
 
 const T = {
@@ -39,7 +40,7 @@ const T = {
 const RADII = [2, 5, 10, 20, 50];
 
 const price = (p: ListingItem, locale: Locale) =>
-  isPlaceholderPrice(p) ? PRICE_ON_REQUEST[locale] : compactPrice(askPrice(p), locale);
+  isPlaceholderPrice(p) || askPrice(p) <= 0 ? PRICE_ON_REQUEST[locale] : compactPrice(askPrice(p), locale);
 
 function makeTagClass() {
   return class Tag extends google.maps.OverlayView {
@@ -88,7 +89,10 @@ export default function ResultsMap({ items, locale, selected, onSelect, center, 
   // Google calls gm_authFailure and paints its own error box instead.
   useEffect(() => {
     let alive = true;
-    (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => alive && setFailed(true);
+    const host = window as Window & { gm_authFailure?: () => void };
+    const previous = host.gm_authFailure;
+    const fail = () => alive && setFailed(true);
+    host.gm_authFailure = fail;
     importLibrary<google.maps.MapsLibrary>('maps')
       .then((lib) => {
         if (!alive || !box.current) return;
@@ -106,6 +110,7 @@ export default function ResultsMap({ items, locale, selected, onSelect, center, 
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
+      if (host.gm_authFailure === fail) host.gm_authFailure = previous;
     };
   }, []);
 
@@ -114,6 +119,9 @@ export default function ResultsMap({ items, locale, selected, onSelect, center, 
   }, [type, ready]);
 
   // Price tags for the homes with a location; fit the view to them.
+  // A filter change can return the same IDs. Overlay listeners must still use
+  // the current search's selection handler without resetting the viewport.
+  const selectHome = useEffectEvent(onSelect);
   const ids = items.map((p) => p.id).join(',');
   useEffect(() => {
     const m = map.current;
@@ -123,16 +131,16 @@ export default function ResultsMap({ items, locale, selected, onSelect, center, 
     tags.current.clear();
     const bounds = new google.maps.LatLngBounds();
     for (const p of items) {
-      if (!p.latitude || !p.longitude) continue;
+      if (!hasMapLocation(p)) continue;
       const pos = new google.maps.LatLng(p.latitude, p.longitude);
-      const tag = new TagClass(pos, price(p, locale), t.home(price(p, locale), p.title), () => onSelect(p.id));
+      const tag = new TagClass(pos, price(p, locale), t.home(price(p, locale), p.title), () => selectHome(p.id));
       tag.setMap(m);
       tags.current.set(p.id, tag);
       bounds.extend(pos);
     }
     if (center) bounds.union(new google.maps.Circle({ center, radius: center.radiusKm * 1000 }).getBounds()!);
     if (!bounds.isEmpty()) m.fitBounds(bounds, 48);
-    // onSelect and t change identity each render; the tags only need the ids.
+    // Only refit the viewport when the displayed IDs or search centre change.
   }, [ready, ids, center?.lat, center?.lng, center?.radiusKm]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Radius circle around the searched place.
@@ -146,10 +154,14 @@ export default function ResultsMap({ items, locale, selected, onSelect, center, 
 
   // Selected tag stands out and comes into view.
   useEffect(() => {
-    for (const [id, tag] of tags.current) tag.el.toggleAttribute('data-on', id === selected);
+    for (const [id, tag] of tags.current) {
+      tag.el.toggleAttribute('data-on', id === selected);
+      tag.el.setAttribute('aria-pressed', String(id === selected));
+      tag.el.setAttribute('aria-controls', `result-${id}`);
+    }
     const tag = selected ? tags.current.get(selected) : null;
     if (tag && map.current && !map.current.getBounds()?.contains(tag.pos)) map.current.panTo(tag.pos);
-  }, [selected, ready, ids]);
+  }, [selected, ready, ids, center?.lat, center?.lng, center?.radiusKm]);
 
   // A saved fresh fix is used at once. If the browser cannot give one, the search
   // moves to central Gurugram (as v1 did): map, filters and results agree, the
@@ -160,7 +172,7 @@ export default function ResultsMap({ items, locale, selected, onSelect, center, 
     else onNearMe(FALLBACK_CENTER.lat, FALLBACK_CENTER.lng, true);
   };
 
-  const withCoords = items.filter((p) => p.latitude && p.longitude).length;
+  const withCoords = items.filter(hasMapLocation).length;
 
   const radius = center ? (
     <label className="results-sort">
@@ -170,7 +182,7 @@ export default function ResultsMap({ items, locale, selected, onSelect, center, 
           .sort((a, b) => a - b)
           .map((r) => (
             <option key={r} value={r}>
-              {r} km
+              {r} {locale === 'hi' ? 'किमी' : 'km'}
             </option>
           ))}
       </select>

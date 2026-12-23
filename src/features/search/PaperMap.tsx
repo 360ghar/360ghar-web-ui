@@ -24,7 +24,14 @@ import { estimateTagWidth, groupHomes, layoutMap, niceScale, TAG_H, type MapGrou
 const T = {
   en: {
     region: 'Paper map of the homes',
-    note: 'The street map is not available right now. This paper map shows where the homes are.',
+    note: 'The street map is not available right now.',
+    hint: 'Choose a tag to filter, or a + group to zoom in.',
+    area: 'Filter by map area',
+    areas: (n: number) => `${n} ${n === 1 ? 'area' : 'areas'}`,
+    mapped: (n: number) => `${n} mapped`,
+    limited: 'Showing homes from the list. More map locations could not load.',
+    empty: 'No homes to map.',
+    retry: 'Retry map',
     loading: 'Adding the rest of the homes…',
     all: 'All areas',
     homes: (n: number) => `${n} ${n === 1 ? 'home' : 'homes'}`,
@@ -36,7 +43,14 @@ const T = {
   },
   hi: {
     region: 'घरों का पेपर मैप',
-    note: 'स्ट्रीट मैप अभी उपलब्ध नहीं है। यह पेपर मैप दिखाता है कि घर कहाँ हैं।',
+    note: 'स्ट्रीट मैप अभी उपलब्ध नहीं है।',
+    hint: 'इलाका चुनकर घर देखें। ज़ूम करने के लिए + वाला समूह चुनें।',
+    area: 'मैप पर इलाका चुनें',
+    areas: (n: number) => `${n} ${n === 1 ? 'इलाका' : 'इलाके'}`,
+    mapped: (n: number) => `मैप पर ${n} घर`,
+    limited: 'लिस्ट के घर दिख रहे हैं। बाकी लोकेशन लोड नहीं हुईं।',
+    empty: 'मैप पर दिखाने के लिए कोई घर नहीं है।',
+    retry: 'फिर कोशिश करें',
     loading: 'बाकी घर जोड़ रहे हैं…',
     all: 'सभी इलाके',
     homes: (n: number) => `${n} घर`,
@@ -53,7 +67,7 @@ type Props = {
   /** Homes already in the list: the map starts with them while it loads the rest. */
   items: ListingItem[];
   locale: Locale;
-  onLocality: (name: string) => void;
+  onLocality: (name: string | undefined) => void;
   /** Extra controls (Near me, radius) from the map view. */
   tools?: React.ReactNode;
 };
@@ -65,7 +79,7 @@ function tagText(groups: MapGroup[], locale: Locale) {
   const name = `${groups[0]!.name}${groups.length > 1 ? ` ${t.more(groups.length - 1)}` : ''}`;
   const purposes = new Set(homes.map((p) => p.purpose));
   // A stand-in price (₹10 Cr) never leads a tag; with only stand-ins, the tag says "price on request".
-  const priced = homes.filter((p) => !isPlaceholderPrice(p));
+  const priced = homes.filter((p) => !isPlaceholderPrice(p) && askPrice(p) > 0);
   const price = purposes.size === 1 && priced.length ? `${compactPrice(Math.min(...priced.map(askPrice)), locale)}${PERIOD[locale][homes[0]!.purpose] ?? ''}` : null;
   const onRequest = !priced.length ? PRICE_ON_REQUEST[locale].toLowerCase() : null;
   const meta = price
@@ -86,6 +100,7 @@ const PERIOD: Record<Locale, Partial<Record<Property['purpose'], string>>> = {
 export default function PaperMap({ filters, items, locale, onLocality, tools }: Props) {
   const t = T[locale];
   const box = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLSelectElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const key = toSearchParams(filters).toString();
   // Zoomed-in areas belong to one search; a new search starts from the whole area.
@@ -102,8 +117,6 @@ export default function PaperMap({ filters, items, locale, onLocality, tools }: 
           params: { query: toApiQuery(filters, { limit: 100 }) },
         }),
       ),
-    // Never an empty sheet: the previous search's homes, or else the homes in the list.
-    placeholderData: (prev) => prev ?? { items, next_cursor: null, has_more: false, limit: items.length, total: null },
     staleTime: 60_000,
   });
 
@@ -118,23 +131,65 @@ export default function PaperMap({ filters, items, locale, onLocality, tools }: 
     return () => ro.disconnect();
   }, []);
 
-  const groups = useMemo(() => groupHomes(q.data?.items ?? [], askPrice), [q.data]);
-  const shown = focus ? groups.filter((g) => focus.includes(g.name)) : groups;
+  // Seed with this search's list, including on a failed map request. A previous
+  // query's tags would let someone choose a locality outside the new criteria.
+  const homes = q.data?.items ?? items;
+  const groups = useMemo(() => groupHomes(homes, askPrice), [homes]);
+  const shown = useMemo(() => focus ? groups.filter((g) => focus.includes(g.name)) : groups, [focus, groups]);
+  const mapped = shown.reduce((sum, group) => sum + group.homes.length, 0);
+  const options = [...shown].sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
+  const chooseArea = (name: string | undefined) => {
+    setFocus(null);
+    onLocality(name);
+    picker.current?.focus({ preventScroll: true });
+  };
   const layout = useMemo(
     () =>
       size
-        ? layoutMap(shown, size.w, size.h, { top: TAG_H + 16, right: 28, bottom: 72, left: 28 }, (gs) => {
+        ? layoutMap(shown, size.w, size.h, { top: TAG_H + 24, right: 28, bottom: 68, left: 28 }, (gs) => {
             const x = tagText(gs, locale);
             return estimateTagWidth(x.name, x.meta);
           })
         : null,
     [shown, size, locale],
   );
-  const scale = layout ? niceScale(layout.pxPerKm, size!.w * 0.22) : null;
+  const scale = layout && size ? niceScale(layout.pxPerKm, size.w * 0.18) : null;
+  const status = q.isPending ? t.loading : q.isError ? t.limited : homes.length ? t.none : t.empty;
 
   return (
     <div className="pmap" role="region" aria-label={t.region} aria-busy={q.isFetching || undefined}>
-      <div ref={box} className="pmap-sheet">
+      <div className="pmap-tools">
+        {focus ? (
+          <button type="button" className="btn btn-quiet" onClick={() => {
+            setFocus(null);
+            picker.current?.focus();
+          }}>
+            <Icon name="arrow-left" size={18} />
+            {t.all}
+          </button>
+        ) : null}
+        <label className="pmap-picker">
+          <Icon name="pin" size={18} />
+          <select
+            ref={picker}
+            className="select"
+            aria-label={t.area}
+            value={filters.locality ?? ''}
+            disabled={!options.length && !filters.locality}
+            onChange={(e) => chooseArea(e.target.value || undefined)}
+          >
+            <option value="">{filters.locality ? t.all : t.areas(options.length)}</option>
+            {filters.locality && !options.some((g) => g.name === filters.locality) ? (
+              <option value={filters.locality}>{filters.locality}</option>
+            ) : null}
+            {options.map((g) => (
+              <option key={g.name} value={g.name}>{g.name} · {t.homes(g.homes.length)}</option>
+            ))}
+          </select>
+        </label>
+        {tools}
+      </div>
+      <div ref={box} className="pmap-sheet" data-empty={!mapped || undefined}>
         {layout && size ? (
           <svg className="pmap-art" viewBox={`0 0 ${size.w} ${size.h}`} width={size.w} height={size.h} aria-hidden="true" focusable="false">
             <defs>
@@ -142,12 +197,22 @@ export default function PaperMap({ filters, items, locale, onLocality, tools }: 
                 <feDropShadow dx="1.5" dy="2.5" stdDeviation="1" floodColor="rgb(181 70 0 / 0.35)" />
               </filter>
             </defs>
+            {scale ? (
+              <>
+                <defs>
+                  <pattern id="pmap-grid" width={scale.px} height={scale.px} patternUnits="userSpaceOnUse">
+                    <path d={`M0 ${scale.px}V0H${scale.px}`} fill="none" stroke="currentColor" />
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#pmap-grid)" />
+              </>
+            ) : null}
             {layout.blocks.map((b) => (
               <Block key={b.group.name} b={b} />
             ))}
             {scale ? (
               <>
-                <ScaleBar x={20} y={size.h - 24} px={scale.px} label={`${scale.km} km`} />
+                <ScaleBar x={20} y={size.h - 24} px={scale.px} label={`${scale.km} ${locale === 'hi' ? 'किमी' : 'km'}`} />
                 <North x={size.w - 28} y={size.h - 34} />
               </>
             ) : null}
@@ -173,7 +238,13 @@ export default function PaperMap({ filters, items, locale, onLocality, tools }: 
                     } as React.CSSProperties
                   }
                   aria-label={merged ? t.zoom(names, x.n) : t.show(names[0]!, x.n, x.price)}
-                  onClick={() => (merged ? setFocus(names) : onLocality(names[0]!))}
+                  aria-pressed={merged ? undefined : on}
+                  onClick={() => {
+                    if (!merged) return chooseArea(on ? undefined : names[0]);
+                    setFocus(names);
+                    // Even coincident coordinates are reachable by keyboard.
+                    picker.current?.focus();
+                  }}
                 >
                   <span className="pmap-tag-name">
                     {c.groups[0]!.name}
@@ -184,26 +255,18 @@ export default function PaperMap({ filters, items, locale, onLocality, tools }: 
               );
             })
           : null}
-        {q.isSuccess && groups.length === 0 && (q.data?.items.length ?? 0) > 0 ? (
-          <p className="pmap-note" role="status">
-            {t.none}
-          </p>
-        ) : null}
+        {mapped ? (
+          <span className="pmap-count" role="status">{t.mapped(mapped)}</span>
+        ) : (
+          <p className="pmap-note" role="status">{status}</p>
+        )}
       </div>
       <div className="pmap-foot">
         <p className="pmap-caption" role="status">
+          {mapped ? <strong>{q.isError || q.isPending ? status : t.hint} </strong> : null}
           {t.note}
-          {q.isPlaceholderData && q.isFetching ? ` ${t.loading}` : ''}
         </p>
-        <div className="pmap-tools">
-          {focus ? (
-            <button type="button" className="btn btn-quiet" onClick={() => setFocus(null)}>
-              <Icon name="arrow-left" size={18} />
-              {t.all}
-            </button>
-          ) : null}
-          {tools}
-        </div>
+        {q.isError ? <button type="button" className="btn btn-quiet" onClick={() => void q.refetch()}>{t.retry}</button> : null}
       </div>
     </div>
   );

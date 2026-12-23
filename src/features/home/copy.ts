@@ -1,6 +1,8 @@
 /** New home page strings (round 3). Older strings stay in `site:home.*`. */
 export const COPY = {
   en: {
+    emptyTitle: 'No featured homes right now',
+    emptyBody: 'Browse all listings or search by sector or society.',
     diorama: 'Paper-cut golden-hour Gurugram street: a layered paper sun, the Aravalli ridge, Cyber City towers, a kite, the Rapid Metro, a lit apartment window, gulmohar trees, a chai stall and a cow.',
     photos: (n: number) => `${n} photos of this home`,
     photoAlt: (i: number, n: number, name: string) => `${name}, photo ${i} of ${n}`,
@@ -59,6 +61,8 @@ export const COPY = {
     ],
   },
   hi: {
+    emptyTitle: 'अभी दिखाने के लिए कोई चुनिंदा घर नहीं है',
+    emptyBody: 'सभी लिस्टिंग देखें या सेक्टर या सोसाइटी के नाम से खोजें।',
     diorama: 'कागज़ से कटी गुरुग्राम की सुनहरी शाम: कागज़ का सूरज, अरावली की पहाड़ियाँ, साइबर सिटी के टावर, एक पतंग, रैपिड मेट्रो, अपार्टमेंट की एक रोशन खिड़की, गुलमोहर के पेड़, चाय की दुकान और एक गाय।',
     photos: (n: number) => `इस घर की ${n} फ़ोटो`,
     photoAlt: (i: number, n: number, name: string) => `${name}, फ़ोटो ${i} / ${n}`,

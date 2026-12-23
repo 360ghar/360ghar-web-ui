@@ -32,6 +32,12 @@ export function safeNext(next: string | null | undefined, locale: Locale): strin
   return next;
 }
 
+/** Only carry the validated return path when moving between auth forms. */
+export function entryHref(path: '/login' | '/register', locale: Locale, next: string | null) {
+  const href = localizePath(path, locale);
+  return next ? `${href}?next=${encodeURIComponent(safeNext(next, locale))}` : href;
+}
+
 /** Sign-in URL that returns to `next` (default: the current page, path and query). Browser only when `next` is omitted. */
 export function loginHref(locale: Locale, next: string = window.location.pathname + window.location.search): string {
   return `${localizePath('/login', locale)}?next=${encodeURIComponent(next)}`;

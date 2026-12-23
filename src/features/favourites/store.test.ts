@@ -71,3 +71,38 @@ describe('account change', () => {
     expect(useFavourites.getState().liked.size).toBe(0);
   });
 });
+
+describe('delayed favourite responses', () => {
+  const first = { user: { id: 'first' } };
+  const second = { user: { id: 'second' } };
+
+  it('does not merge an old page or request its cursor after switching accounts', async () => {
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { release = resolve; });
+    const fetchMock = vi.fn().mockReturnValueOnce(pending).mockImplementation(async () => json(page([22], null)));
+    vi.stubGlobal('fetch', fetchMock);
+    const { loadFavourites, useFavourites } = await load();
+    const old = loadFavourites();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    listener!({ status: 'authed', session: second }, { session: first });
+    await loadFavourites();
+    release(json(page([11], 'old-cursor')));
+    await old;
+    expect([...useFavourites.getState().liked]).toEqual([22]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not undo a previous account’s failed removal in the new account', async () => {
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pending).mockImplementation(async () => json(page([22], null))));
+    const { loadFavourites, toggleFavourite, useFavourites } = await load();
+    useFavourites.getState().set(11, true);
+    const old = toggleFavourite(11, false);
+    listener!({ status: 'authed', session: second }, { session: first });
+    await loadFavourites();
+    release(new Response(null, { status: 500 }));
+    await expect(old).rejects.toBeTruthy();
+    expect([...useFavourites.getState().liked]).toEqual([22]);
+  });
+});

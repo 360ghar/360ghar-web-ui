@@ -207,7 +207,7 @@ export function parseFilters(sp: URLSearchParams): Filters {
   const budget = BUDGETS[(get('budget') ?? '').toLowerCase()];
   if (budget && f.price_max === undefined) f.price_max = budget.price_max;
 
-  f.furnishing = all('furnishing').filter((v): v is Filters['furnishing'][number] => (FURNISHING as readonly string[]).includes(v));
+  f.furnishing = [...new Set(all('furnishing'))].filter((v): v is Filters['furnishing'][number] => (FURNISHING as readonly string[]).includes(v));
   f.amenities = [...new Set([...all('amenities'), ...all('amenity')])].slice(0, 20);
   f.features = [...new Set(all('features'))].slice(0, 20);
   f.parking_spaces_min = int(get('parking_spaces_min'), 0, 10);
@@ -359,21 +359,42 @@ export function toApiQuery(f: Filters, page: { limit?: number; cursor?: string |
   };
 }
 
-/** Number of filters the user set (for the "Filters (3)" button). */
-export function activeCount(f: Filters): number {
-  let n = 0;
-  if (f.purpose) n += 1;
-  if (f.property_type.length) n += 1;
-  if (f.price_min !== undefined || f.price_max !== undefined) n += 1;
-  if (f.bedrooms_min !== undefined || f.bedrooms_max !== undefined) n += 1;
-  if (f.bathrooms_min !== undefined || f.bathrooms_max !== undefined) n += 1;
-  if (f.area_min !== undefined || f.area_max !== undefined) n += 1;
-  n += f.furnishing.length ? 1 : 0;
-  n += f.amenities.length + f.features.length;
-  for (const k of ['parking_spaces_min', 'floor_number_min', 'floor_number_max', 'age_max', 'has_lift', 'gender_preference', 'sharing_type', 'move_in', 'available_from', 'check_in', 'guests', 'city', 'locality', 'pincode'] as const) {
-    if (f[k] !== undefined) n += 1;
+// A purpose or type switch can hide form groups. Remove their constraints as well.
+export function withPurpose(f: Filters, purpose: Filters['purpose']): Filters {
+  if (purpose === f.purpose) return f;
+  const next = { ...f, purpose, price_min: undefined, price_max: undefined };
+  if (purpose !== 'short_stay') {
+    delete next.check_in;
+    delete next.check_out;
+    delete next.guests;
   }
-  return n;
+  return clean(next);
+}
+
+export const isSharedHousing = (types: Filters['property_type']) => types.includes('pg') || types.includes('flatmate');
+
+export function withPropertyTypes(f: Filters, property_type: Filters['property_type']): Filters {
+  const next = { ...f, property_type };
+  if (!isSharedHousing(property_type)) {
+    delete next.sharing_type;
+    delete next.gender_preference;
+  }
+  return next;
+}
+
+/** A typed query or local suggestion replaces the previous search centre. */
+export function withArea(f: Filters, text: string, field: 'q' | 'locality' = 'q'): Filters {
+  const next = { ...f };
+  delete next.place;
+  delete next.lat;
+  delete next.lng;
+  delete next.radius;
+  delete next.locality;
+  delete next.q;
+  const value = text.trim().slice(0, 200);
+  if (value) next[field] = value;
+  if (next.sort_by === 'distance' || (next.sort_by === 'relevance' && !next.q)) delete next.sort_by;
+  return next;
 }
 
 const LEGACY_KEYS = [

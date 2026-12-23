@@ -65,29 +65,38 @@ const L = localizer(locale);
   }
 
   .refer-amounts {
+    container-type: inline-size;
     display: grid;
-    gap: 1rem 2.5rem;
+    gap: 1rem 1.5rem;
   }
 
   @media (min-width: 36rem) {
     .refer-amounts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     }
   }
 
   .refer-amounts p {
     display: grid;
-    gap: 0.25rem;
+    align-content: start;
+    gap: 0.5rem;
   }
 
   .refer-num {
     font-family: var(--font-display);
-    font-size: clamp(2.5rem, 1.5rem + 3.4vw, 4rem);
-    white-space: nowrap;
+    /* The available column narrows when the copy moves next to both amounts. */
+    font-size: clamp(1.875rem, 7.5cqi, 4rem);
+    text-wrap: balance;
     font-weight: 700;
-    line-height: 1;
+    line-height: 1.15;
     letter-spacing: 0.01em;
     color: var(--color-kesar-700);
+  }
+
+  @media (max-width: 35.999rem) {
+    .refer-num {
+      font-size: clamp(1.875rem, 13cqi, 4rem);
+    }
   }
 
   .refer-text {

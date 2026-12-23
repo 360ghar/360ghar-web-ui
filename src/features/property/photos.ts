@@ -1,9 +1,37 @@
+import type { Locale } from '@/lib/i18n/locale';
 import type { Property, PropertyImage } from '@/lib/api/types';
 import { imageUrl, srcSet } from '@/lib/format';
 
 /** Room groups for the viewer, in walk-through order. */
 export const PHOTO_GROUPS = ['hall', 'room', 'kitchen', 'bathroom', 'balcony', 'terrace', 'entrance', 'exterior', 'others'] as const;
 export type PhotoGroup = (typeof PHOTO_GROUPS)[number];
+
+const ROOM: Record<PhotoGroup, [string, string]> = {
+  hall: ['Living and dining', 'लिविंग और डाइनिंग'],
+  room: ['Bedrooms', 'बेडरूम'],
+  kitchen: ['Kitchen', 'रसोई'],
+  bathroom: ['Bathrooms', 'बाथरूम'],
+  balcony: ['Balcony', 'बालकनी'],
+  terrace: ['Terrace', 'छत'],
+  entrance: ['Entrance', 'प्रवेश'],
+  exterior: ['Outside', 'बाहर से'],
+  others: ['More', 'और'],
+};
+
+/** The viewer and floor plan link to the same photo in each room, including a non-contiguous cover photo. */
+export function photoRooms(photos: readonly { group?: PhotoGroup }[], locale: Locale) {
+  const rooms = new Map<PhotoGroup, { first: number; count: number }>();
+  photos.forEach(({ group }, first) => {
+    if (!group) return;
+    const existing = rooms.get(group);
+    if (existing) existing.count++;
+    else rooms.set(group, { first, count: 1 });
+  });
+  return PHOTO_GROUPS.flatMap((group) => {
+    const entry = rooms.get(group);
+    return entry ? [{ group, ...entry, label: ROOM[group][locale === 'hi' ? 1 : 0] }] : [];
+  });
+}
 
 /**
  * The room group of a photo: its `image_category`, or for "others" a group

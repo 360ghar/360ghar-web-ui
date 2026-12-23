@@ -8,6 +8,7 @@
  * and phases filter on the exact `locality` field; societies, roads, townships
  * and villages go through the keyword `q` (see features/localities/data.ts).
  */
+import { normalizeArea } from '@/features/localities/normalizeArea';
 import raw from '@/data/area-index.json';
 import type { Locale } from '@/lib/i18n/locale';
 import type { PlaceHit } from '@/lib/maps';
@@ -47,17 +48,7 @@ const LABELS: Record<AreaType, [string, string]> = {
   phase: ['Phase', 'फ़ेज़'],
 };
 
-/** Lower case, no diacritics, no hyphens, and "sec" reads as "sector". */
-export function normalizeArea(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[_-]+/g, ' ')
-    .replace(/\bsec\.?(?=\s|$)/g, 'sector')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export { normalizeArea };
 
 const INDEXED: Indexed[] = DATA.areas.map((area) => ({
   area,

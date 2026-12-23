@@ -6,6 +6,7 @@
  * base_price is the sale price, the monthly rent or the nightly rate.
  */
 import { z } from 'zod';
+import type { Locale } from '@/lib/i18n/locale';
 import type { CardProperty } from '@/features/property/PropertyCardView';
 import { FURNISHING_LEVELS, GENDER_PREFERENCES, KITCHEN_TYPES, PROPERTY_TYPES, SHARING_TYPES, VENTILATION_TYPES } from '@/lib/api/enums';
 import type { PropertyCreate, PropertyType, PropertyUpdate } from '@/lib/api/types';
@@ -37,18 +38,18 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
  * `edit`: the owner fields and the terms box are not asked again when editing
  * (the owner is already known).
  */
-export const makeFormSchema = (edit = false) =>
+export const makeFormSchema = (edit = false, locale: Locale = 'en') =>
   z
   .object({
-    purpose: z.enum(['buy', 'rent', 'short_stay'], { message: 'Choose sell, rent out or short stay.' }),
-    property_type: z.enum(TYPES, { message: 'Choose the type of property.' }),
-    full_address: z.string().trim().min(5, 'Enter the address (5 characters or more).').max(300),
+    purpose: z.enum(['buy', 'rent', 'short_stay'], { message: locale === 'hi' ? 'बेचने, किराये पर देने या थोड़े समय के लिए ठहरने का विकल्प चुनें।' : 'Choose sell, rent out or short stay.' }),
+    property_type: z.enum(TYPES, { message: locale === 'hi' ? 'प्रॉपर्टी का प्रकार चुनें।' : 'Choose the type of property.' }),
+    full_address: z.string().trim().min(5, locale === 'hi' ? 'कम से कम 5 अक्षरों में पता लिखें।' : 'Enter the address (5 characters or more).').max(300),
     locality: z.string().trim().max(120).optional(),
-    city: z.string().trim().min(2, 'Enter the city.').max(80),
+    city: z.string().trim().min(2, locale === 'hi' ? 'शहर लिखें।' : 'Enter the city.').max(80),
     pincode: z
       .string()
       .trim()
-      .refine((v) => v === '' || /^\d{6}$/.test(v), 'Enter a 6-digit PIN code.')
+      .refine((v) => v === '' || /^\d{6}$/.test(v), locale === 'hi' ? '6 अंकों का पिन कोड लिखें।' : 'Enter a 6-digit PIN code.')
       .optional(),
     landmark: z.string().trim().max(120).optional(),
     latitude: z.number().min(-90).max(90).optional(),
@@ -64,7 +65,7 @@ export const makeFormSchema = (edit = false) =>
     age_of_property: whole(200),
     furnishing_level: pick(FURNISHING_LEVELS),
     // The backend takes YYYY-MM-DD only (a date input gives that).
-    available_from: z.string().refine((x) => x === '' || DATE_ONLY.test(x), 'Enter a valid date.').optional(),
+    available_from: z.string().refine((x) => x === '' || DATE_ONLY.test(x), locale === 'hi' ? 'सही तारीख लिखें।' : 'Enter a valid date.').optional(),
     // PG and flatmate listings.
     gender_preference: pick(GENDER_PREFERENCES),
     sharing_type: pick(SHARING_TYPES),
@@ -81,15 +82,15 @@ export const makeFormSchema = (edit = false) =>
     setup_cost: num(PRICE_MAX),
     other_charges: num(PRICE_MAX),
     other_charges_description: z.string().trim().max(300).optional(),
-    title: z.string().trim().min(5, 'Write a title (5 characters or more).').max(200),
+    title: z.string().trim().min(5, locale === 'hi' ? 'कम से कम 5 अक्षरों में शीर्षक लिखें।' : 'Write a title (5 characters or more).').max(200),
     description: z.string().trim().max(5000).optional(),
-    owner_name: edit ? z.string().optional() : z.string().trim().min(2, 'Enter your name.').max(120),
-    owner_phone: edit ? z.string().optional() : z.string().regex(MOBILE_RE, 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.'),
+    owner_name: edit ? z.string().optional() : z.string().trim().min(2, locale === 'hi' ? 'अपना नाम लिखें।' : 'Enter your name.').max(120),
+    owner_phone: edit ? z.string().optional() : z.string().regex(MOBILE_RE, locale === 'hi' ? '6, 7, 8 या 9 से शुरू होने वाला 10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.'),
     images: z.array(z.url()).max(20).default([]),
-    terms: edit ? z.boolean().optional() : z.literal(true, { message: 'Accept the terms to continue.' }),
+    terms: edit ? z.boolean().optional() : z.literal(true, { message: locale === 'hi' ? 'आगे बढ़ने के लिए शर्तें स्वीकार करें।' : 'Accept the terms to continue.' }),
   })
   .superRefine((v, ctx) => {
-    for (const i of crossIssues(v)) ctx.addIssue({ code: 'custom', path: [i.path], message: i.message });
+    for (const i of crossIssues(v, locale)) ctx.addIssue({ code: 'custom', path: [i.path], message: i.message });
   });
 
 export const formSchema = makeFormSchema(false);
@@ -100,15 +101,15 @@ type Cross = { purpose?: string; property_type?: string; monthly_rent?: number; 
  * Rules that compare fields. Zod runs an object refinement only after every
  * field passes, so the wizard also calls this directly for each step.
  */
-export function crossIssues(v: Cross): { path: 'purpose' | 'monthly_rent' | 'sale_price' | 'daily_rate' | 'floor_number'; message: string }[] {
+export function crossIssues(v: Cross, locale: Locale = 'en'): { path: 'purpose' | 'monthly_rent' | 'sale_price' | 'daily_rate' | 'floor_number'; message: string }[] {
   const out: ReturnType<typeof crossIssues> = [];
   const rentOnly = RENT_ONLY.includes(v.property_type as PropertyType);
-  if (rentOnly && v.purpose !== 'rent') out.push({ path: 'purpose', message: 'PG and flatmate listings must be for rent.' });
-  if ((v.purpose === 'rent' || rentOnly) && !(v.monthly_rent && v.monthly_rent > 0)) out.push({ path: 'monthly_rent', message: 'Enter the monthly rent.' });
-  if (v.purpose === 'buy' && !(v.sale_price && v.sale_price > 0)) out.push({ path: 'sale_price', message: 'Enter the price.' });
-  if (v.purpose === 'short_stay' && !(v.daily_rate && v.daily_rate > 0)) out.push({ path: 'daily_rate', message: 'Enter the price per night.' });
+  if (rentOnly && v.purpose !== 'rent') out.push({ path: 'purpose', message: locale === 'hi' ? 'पीजी और फ़्लैटमेट की लिस्टिंग सिर्फ़ किराये के लिए है।' : 'PG and flatmate listings must be for rent.' });
+  if ((v.purpose === 'rent' || rentOnly) && !(v.monthly_rent && v.monthly_rent > 0)) out.push({ path: 'monthly_rent', message: locale === 'hi' ? 'महीने का किराया लिखें।' : 'Enter the monthly rent.' });
+  if (v.purpose === 'buy' && !(v.sale_price && v.sale_price > 0)) out.push({ path: 'sale_price', message: locale === 'hi' ? 'कीमत लिखें।' : 'Enter the price.' });
+  if (v.purpose === 'short_stay' && !(v.daily_rate && v.daily_rate > 0)) out.push({ path: 'daily_rate', message: locale === 'hi' ? 'हर रात की कीमत लिखें।' : 'Enter the price per night.' });
   if (v.floor_number !== undefined && v.total_floors !== undefined && v.floor_number > v.total_floors)
-    out.push({ path: 'floor_number', message: 'The floor cannot be above the top floor.' });
+    out.push({ path: 'floor_number', message: locale === 'hi' ? 'मंज़िल नंबर कुल मंज़िलों से ज़्यादा नहीं हो सकता।' : 'The floor cannot be above the top floor.' });
   return out;
 }
 
