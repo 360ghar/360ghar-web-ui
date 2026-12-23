@@ -25109,6 +25109,27 @@
               "type": "string",
               "title": "Floor Plan Id"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[!-~]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this key only to retry the same request as the same owner.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Reuse this key only to retry the same request as the same owner."
           }
         ],
         "responses": {
@@ -29117,8 +29138,31 @@
           "ai"
         ],
         "summary": "Generate tour",
-        "description": "Generate a new tour from uploaded 360 images using AI.\n\nAccepts multipart/form-data with image files and tour options.\nImages are uploaded to storage and then processed by AI to:\n- Detect room types\n- Generate scene titles and descriptions\n- Optionally suggest hotspot placements using spatial doorway detection\n\nThe credits are checked before the upload. Too few credits give 402\nQUOTA_EXCEEDED and nothing is uploaded. When a parallel request uses the\ncredits first, the 402 comes after the upload and the uploaded files are\ndeleted.",
+        "description": "Generate a new tour from uploaded 360 images using AI.\n\nAccepts multipart/form-data with up to 200 MiB of images. Use presigned\nuploads for larger sets. Reuse Idempotency-Key on retries of v2 requests.\nImages are uploaded to storage and then processed by AI to:\n- Detect room types\n- Generate scene titles and descriptions\n- Optionally suggest hotspot placements using spatial doorway detection\n\nThe credits are checked before the upload. Too few credits give 402\nQUOTA_EXCEEDED and nothing is uploaded. When a parallel request uses the\ncredits first, the 402 comes after the upload and the uploaded files are\ndeleted.",
         "operationId": "generate_tour_api_v1_ai_tours_generate_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[!-~]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Reuse this key only to retry the same request as the same owner.",
+              "title": "Idempotency-Key"
+            },
+            "description": "Reuse this key only to retry the same request as the same owner."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -44918,6 +44962,19 @@
       },
       "CaptureSessionComplete": {
         "properties": {
+          "capture_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Mode",
+            "description": "Supply the actual mode if the session was created without one."
+          },
           "replace": {
             "items": {
               "$ref": "#/components/schemas/CaptureReplace"
@@ -45030,7 +45087,7 @@
           "capture_meta": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/CaptureSessionMeta"
+                "$ref": "#/components/schemas/CaptureSessionMetaResponse"
               },
               {
                 "type": "null"
@@ -45165,18 +45222,6 @@
       },
       "CaptureSessionMeta": {
         "properties": {
-          "capture_mode": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,32}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Capture Mode"
-          },
           "lens": {
             "anyOf": [
               {
@@ -45211,19 +45256,82 @@
               }
             ],
             "title": "Extra"
+          },
+          "capture_mode": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Capture Mode"
           }
         },
         "additionalProperties": false,
         "type": "object",
+        "required": [
+          "capture_mode"
+        ],
         "title": "CaptureSessionMeta",
-        "description": "The client names the actual lens, tracking backend and mode."
+        "description": "New metadata must name the actual capture mode."
+      },
+      "CaptureSessionMetaResponse": {
+        "properties": {
+          "lens": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lens"
+          },
+          "pose_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureTrackingBackend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extra": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra"
+          },
+          "capture_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capture Mode"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CaptureSessionMetaResponse",
+        "description": "Historical sessions can predate explicit mode selection."
       },
       "CaptureSessionResponse": {
         "properties": {
           "capture_meta": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/CaptureSessionMeta"
+                "$ref": "#/components/schemas/CaptureSessionMetaResponse"
               },
               {
                 "type": "null"
@@ -78547,7 +78655,8 @@
                 "type": "null"
               }
             ],
-            "title": "Capture Mode"
+            "title": "Capture Mode",
+            "description": "Required for a calibrated stitch. Legacy URL frames may omit it."
           },
           "pose_source": {
             "anyOf": [

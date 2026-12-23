@@ -5938,7 +5938,8 @@ export interface paths {
          * Generate tour
          * @description Generate a new tour from uploaded 360 images using AI.
          *
-         *     Accepts multipart/form-data with image files and tour options.
+         *     Accepts multipart/form-data with up to 200 MiB of images. Use presigned
+         *     uploads for larger sets. Reuse Idempotency-Key on retries of v2 requests.
          *     Images are uploaded to storage and then processed by AI to:
          *     - Detect room types
          *     - Generate scene titles and descriptions
@@ -10789,6 +10790,11 @@ export interface components {
         };
         /** CaptureSessionComplete */
         CaptureSessionComplete: {
+            /**
+             * Capture Mode
+             * @description Supply the actual mode if the session was created without one.
+             */
+            capture_mode?: string | null;
             /** Replace */
             replace?: components["schemas"]["CaptureReplace"][];
         };
@@ -10809,7 +10815,7 @@ export interface components {
         };
         /** CaptureSessionDetail */
         CaptureSessionDetail: {
-            capture_meta?: components["schemas"]["CaptureSessionMeta"] | null;
+            capture_meta?: components["schemas"]["CaptureSessionMetaResponse"] | null;
             processing?: components["schemas"]["CaptureProcessing"] | null;
             /**
              * Created Tour
@@ -10859,11 +10865,9 @@ export interface components {
         };
         /**
          * CaptureSessionMeta
-         * @description The client names the actual lens, tracking backend and mode.
+         * @description New metadata must name the actual capture mode.
          */
         CaptureSessionMeta: {
-            /** Capture Mode */
-            capture_mode?: string | null;
             /** Lens */
             lens?: string | null;
             pose_source?: components["schemas"]["CaptureTrackingBackend"] | null;
@@ -10871,10 +10875,27 @@ export interface components {
             extra?: {
                 [key: string]: unknown;
             } | null;
+            /** Capture Mode */
+            capture_mode: string;
+        };
+        /**
+         * CaptureSessionMetaResponse
+         * @description Historical sessions can predate explicit mode selection.
+         */
+        CaptureSessionMetaResponse: {
+            /** Lens */
+            lens?: string | null;
+            pose_source?: components["schemas"]["CaptureTrackingBackend"] | null;
+            /** Extra */
+            extra?: {
+                [key: string]: unknown;
+            } | null;
+            /** Capture Mode */
+            capture_mode?: string | null;
         };
         /** CaptureSessionResponse */
         CaptureSessionResponse: {
-            capture_meta?: components["schemas"]["CaptureSessionMeta"] | null;
+            capture_meta?: components["schemas"]["CaptureSessionMetaResponse"] | null;
             processing?: components["schemas"]["CaptureProcessing"] | null;
             /**
              * Created Tour
@@ -21164,7 +21185,10 @@ export interface components {
             /** Frames */
             frames?: components["schemas"]["SceneFrameMetadata"][] | null;
             camera_profile?: components["schemas"]["CameraProfileIn"] | null;
-            /** Capture Mode */
+            /**
+             * Capture Mode
+             * @description Required for a calibrated stitch. Legacy URL frames may omit it.
+             */
             capture_mode?: string | null;
             pose_source?: components["schemas"]["CaptureTrackingBackend"] | null;
         };
@@ -36622,7 +36646,10 @@ export interface operations {
     analyze_tour_plan_api_v1_tours__tour_id__floor_plans__floor_plan_id__analyze_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Reuse this key only to retry the same request as the same owner. */
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 tour_id: string;
                 floor_plan_id: string;
@@ -39080,7 +39107,10 @@ export interface operations {
     generate_tour_api_v1_ai_tours_generate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Reuse this key only to retry the same request as the same owner. */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

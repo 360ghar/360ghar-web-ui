@@ -1,4 +1,5 @@
 import type { PropertyDetail } from '@/lib/api/types';
+import { listingTourUrl } from './tourFrame';
 
 // The Tours showcase uses these exact public plans. Keep these renderings
 // separate from the owner's tour, including the listing badge and JSON-LD.
@@ -30,7 +31,7 @@ type Listing = Pick<PropertyDetail,
 >;
 
 export function illustratedTourId(p: Listing): IllustratedTourId | null {
-  if (p.tour_id || p.virtual_tour_url || p.status !== 'available' || p.is_available !== true || p.city !== 'Gurugram') return null;
+  if (listingTourUrl(p) || p.status !== 'available' || p.is_available !== true || p.city !== 'Gurugram') return null;
   const item = illustrations.find((entry) => entry.id === p.id);
   if (!item || p.title !== item.title || p.locality !== item.locality || p.bedrooms !== item.bedrooms ||
     p.area_sqft !== item.area || p.floor_plan_url !== item.plan || p.main_image_url !== item.image) return null;

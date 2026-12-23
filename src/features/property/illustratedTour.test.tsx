@@ -44,6 +44,10 @@ describe.each(listings)('illustrated tour of listing $id', (listing) => {
     expect(managed).toContain('pg-shot is-tour');
   });
 
+  it('keeps the illustration if neither source provides a playable tour', () => {
+    expect(illustratedTourId({ ...listing, tour_id: 'bad/route', virtual_tour_url: 'http://example.com/' })).toBe(listing.id);
+  });
+
   it('hides the illustration for unavailable, changed or already toured listings', () => {
     for (const changes of [
       { status: 'sold' },
