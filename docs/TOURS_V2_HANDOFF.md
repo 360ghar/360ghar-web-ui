@@ -1,11 +1,15 @@
 # 360 Tours v2 Phase 1 — 360ghar.com
 
-[Draft PR #57](https://github.com/360ghar/360ghar-web-ui/pull/57) · [Implementation plan](plans/2026-12-17-tours-v2-p1-website.md) · [All six repositories](https://github.com/360ghar/360-tours/blob/tours-v2/docs/TOURS_V2_HANDOFF.md)
+[PR #57](https://github.com/360ghar/360ghar-web-ui/pull/57) · [Implementation plan](plans/2026-12-17-tours-v2-p1-website.md) · [All six repositories](https://github.com/360ghar/360-tours/blob/main/docs/TOURS_V2_HANDOFF.md)
 
-Checkpoint on 2026-12-22. The last implementation commit here is `4f969fd`.
-Continue on `tours-v2` against `main`. Read the plan, check `git status -sb`
-and `git log -5 --oneline`, and compare the local HEAD with the live PR.
-Keep later edits. Update this checklist as you complete each step.
+Checkpoint on 2026-12-23, updated for the [gallery review](plans/2026-12-18-tours-v2-gallery.md).
+PR #57 includes the video player hardening in `f92c70a`, badge parity
+in `5b97e6f` and the compact locality integration in `75e9652`.
+The follow-up fixes preserve Vimeo privacy hashes and link two illustrated
+walkthroughs from the matching English and Hindi listings. Use the current
+reviewed head from PR #57 while it is open and the squash commit on `main`
+after merge. Compare that revision with `git status -sb` and `git log -5 --oneline`
+before resuming. Keep later edits.
 
 ## Where to resume
 
@@ -39,8 +43,13 @@ checks passed after the correction. GitHub CI passed on `4f969fd` and
 WellMerged reported failure. Check the latest commit before release.
 
 Real store pages, installed device links, deployed embeds and motion
-controls are NOT-RUN. They require device or production access. A merge
-to main deploys the website through Cloudflare Workers Builds.
+controls are NOT-RUN. They require device or production access. A merge to
+`main` triggers deployment only if Cloudflare Workers Builds is connected.
+Check the deployed Worker version against the reviewed revision. If no
+automatic build ran, follow the manual deployment and cache warm-up in
+[AGENTS.md](../AGENTS.md) rules 6 and 7. Verify the live version afterward.
+Use [Worker rollback](perf/cloudflare-rollback.md) to preserve the
+`/design-blueprint` exception.
 
 ## Before merge
 

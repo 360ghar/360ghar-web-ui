@@ -15,11 +15,13 @@ import { FACT_ICONS } from '@/ui/icons/amenities';
 import { afterLoad } from '@/ui/photoStrip';
 import { GALLERY_SIZES, GALLERY_WIDTHS, photoRooms, type PhotoGroup } from './photos';
 import { TourFrame } from './TourEmbed';
-import { tourOpenUrl } from './tourFrame';
+import { TOURS_ORIGIN, tourOpenUrl } from './tourFrame';
+import type { IllustratedTourId } from './illustratedTour';
 
 export type Media = {
   photos: { url: string; caption?: string | null; group?: PhotoGroup }[];
   tour?: string | null;
+  illustratedTourId?: IllustratedTourId | null;
   plan?: string | null;
   video?: string | null;
 };
@@ -33,6 +35,7 @@ const T = {
     short: (n: number) => `${n} photos`,
     photos: 'Photos',
     tour: '360° tour',
+    illustrated: 'Illustrated 360° tour',
     startTour: 'Start the 360° tour',
     plan: 'Floor plan',
     video: 'Video',
@@ -55,6 +58,7 @@ const T = {
     short: (n: number) => `${n} फ़ोटो`,
     photos: 'फ़ोटो',
     tour: '360° टूर',
+    illustrated: 'फ़्लोर प्लान से बना 360° टूर',
     startTour: '360° टूर शुरू करें',
     plan: 'फ़्लोर प्लान',
     video: 'वीडियो',
@@ -206,13 +210,20 @@ export default function Gallery({ media: input, title, locale = 'en' }: { media:
         </div>
       )}
 
-      {modes.length ? (
+      {modes.length || media.illustratedTourId ? (
         <div className="pg-tools">
           {media.tour ? (
             <button type="button" className="btn" onClick={() => open('tour')}>
               <Icon name={FACT_ICONS.tour} size={18} />
               {t.tour}
             </button>
+          ) : media.illustratedTourId ? (
+            <a className="btn btn-ink" href={`${TOURS_ORIGIN}/showcase/${media.illustratedTourId}`} target="_blank" rel="noopener noreferrer">
+              <Icon name={FACT_ICONS.tour} size={18} />
+              {t.illustrated}
+              <Icon name="arrow-up-right" size={16} />
+              <span className="sr-only"> ({t.newTab})</span>
+            </a>
           ) : null}
           {n ? (
             <button type="button" className="btn" onClick={() => open('photos', 0)}>

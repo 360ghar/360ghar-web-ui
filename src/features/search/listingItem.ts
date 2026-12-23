@@ -43,6 +43,8 @@ export function toListingItem(p: PropertyCard & Pick<Property, 'liked'>): Listin
     longitude: p.longitude,
     distance_km: p.distance_km,
     main_image_url: main,
+    // /properties/cards resolves a public linked-only tour into virtual_tour_url
+    // before dropping tour_id. Full rows can carry the ID alone. Serialize only the badge.
     hasTour: Boolean(listingTourUrl(p)),
     liked: p.liked,
     images,

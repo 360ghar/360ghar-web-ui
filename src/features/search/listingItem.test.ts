@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { cardPhotos, PropertyCardView } from '@/features/property/PropertyCardView';
 import { partial } from '@/lib/api/testing';
-import type { Amenity, Property, PropertyImage } from '@/lib/api/types';
+import type { Amenity, Property, PropertyCard, PropertyImage } from '@/lib/api/types';
 import { toAmenityOption, toListingItem } from './listingItem';
 
 const img = (image_url: string, image_category: NonNullable<PropertyImage['image_category']>, display_order: number): PropertyImage => ({
@@ -92,6 +92,23 @@ describe('listing item for the results island', () => {
     for (const key of ['tour_id', 'virtual_tour_url', 'tour_cover_pano_url', 'owner_name']) {
       expect(compact).not.toHaveProperty(key);
     }
+  });
+
+  it('matches linked-only full listings to the ID-free /properties/cards response', () => {
+    const id = '5ddd107a-6b92-4937-ac61-e1250b833564';
+    const card = partial<PropertyCard>({
+      id: home.id,
+      title: home.title,
+      virtual_tour_url: `https://tours.360ghar.com/embed/${id}`,
+    });
+    expect(card).not.toHaveProperty('tour_id');
+    const first = toListingItem(card);
+    const full = { ...home, tour_id: id, virtual_tour_url: null };
+    const later = toListingItem(full);
+    expect(first.hasTour).toBe(true);
+    expect(first.hasTour).toBe(later.hasTour);
+    expect(JSON.stringify(first)).not.toContain(id);
+    expect(toListingItem({ ...card, virtual_tour_url: null }).hasTour).toBe(false);
   });
 
   it('works for a home with no photos', () => {

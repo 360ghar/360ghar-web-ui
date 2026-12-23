@@ -28,8 +28,9 @@ the gallery against the generated property response. Test a null tour link,
 a valid first-party embed and an existing external tour. Add coverage in
 `tourFrame.test.tsx` or the gallery tests for any missing case. Verify that
 an owner can start capture for a property with no tour. Preserve the frame
-sandbox, Hindi copy and the current security headers. Publication and video
-frame changes belong to Phase 2.
+sandbox, Hindi copy and the current security headers. Phase 1 also covers video
+frame validation for existing listings. Publication belongs to Phase 2.
+See the [gallery plan](2026-12-18-tours-v2-gallery.md).
 
 ### T3. Update lane documentation and run all checks
 
@@ -91,7 +92,11 @@ The street map route still rejected IDs with more than nine digits.
 An ID of 1234567890 returned 404 in the new test. The route now uses
 the same parser as the two listing pages. It accepts a canonical
 positive decimal ID up to 9007199254740991. It rejects aliases that
-use leading zeros. All 19 focused checks passed. The API check, lint,
-type checks, 1,344 unit tests and production build passed. One unit
-test was skipped. Fourteen browser tests and six more cases for the
-gallery passed with local responses on phone and desktop.
+use leading zeros.
+
+The original Phase 1 API check, full lint, type checks, 1,344 passing
+unit tests, one skipped unit test and production build preceded the
+map correction. Fourteen browser tests and six gallery cases used local
+responses on phone and desktop. After the map correction, the 19 focused
+checks and changed-file lint passed. Check the latest PR revision for
+the subsequent full-suite results.

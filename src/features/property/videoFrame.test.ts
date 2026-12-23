@@ -24,3 +24,26 @@ it('accepts canonical embeds and trailing slashes without forwarding player para
   }
   expect(videoFrame('https://player.vimeo.com/video/123/?x=1').src).toBe('https://player.vimeo.com/video/123');
 });
+
+it.each([
+  'https://player.vimeo.com/video/123456789?h=913062c8ff',
+  'https://player.vimeo.com/video/123456789/?autoplay=1&h=913062c8ff&utm_id=2#watch',
+  'https://www.vimeo.com/123456789/913062c8ff/?share=copy',
+  'https://vimeo.com/123456789?h=913062c8ff&tracking=off',
+])('preserves one Vimeo privacy hash and strips unrelated options from %s', (url) => {
+  expect(videoFrame(url)).toEqual({
+    src: 'https://player.vimeo.com/video/123456789?h=913062c8ff',
+    sandbox: 'allow-scripts allow-same-origin allow-presentation',
+  });
+});
+
+it.each([
+  'https://player.vimeo.com/video/123?h=913062c8ff&h=913062c8ff',
+  'https://vimeo.com/123/913062c8ff?h=0000000000',
+  'https://player.vimeo.com/video/123?h=913062c8fg',
+  'https://player.vimeo.com/video/123?h=913062c8ff%26autoplay%3D1',
+  'https://player.vimeo.com/video/123?h=913062c8f',
+  'https://vimeo.com/123?h=913062c8fff',
+])('drops malformed or ambiguous Vimeo privacy hashes from %s', (url) => {
+  expect(videoFrame(url).src).toBe('https://player.vimeo.com/video/123');
+});
