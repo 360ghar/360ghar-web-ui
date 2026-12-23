@@ -55,11 +55,23 @@ async function loadProfile(report = false) {
       call(api.GET('/api/v1/users/profile')),
       call(api.GET('/api/v1/users/me/auth-state', { params: { query: { app: 'ghar' } } })).catch(() => null),
     ]);
+    const current = useAuthStore.getState().session;
+    if (sessionId !== current?.user.id) return;
     useAuthStore.setState({ profile, stage, profileError: null });
     rememberName(useAuthStore.getState().session?.user.id, profile.full_name);
-    if (report && sessionId && sessionId === useAuthStore.getState().session?.user.id) void recordSession(tags => call(api.POST('/api/v1/customers/events', {keepalive: true, body:{...tags,kind:'Session',platform:'web',product:'Ghar'}})));
+    if (report && current?.access_token && sessionId) {
+      void recordSession(sessionId, tags => {
+        if (useAuthStore.getState().session?.user.id !== sessionId) throw new Error('Session changed');
+        return call(api.POST('/api/v1/customers/events', {
+          headers: { Authorization: 'Bearer ' + current.access_token },
+          keepalive: true,
+          body: { ...tags, kind: 'Session', platform: 'web', product: 'Ghar' },
+        }));
+      });
+    }
     identify(String(profile.id), { email: profile.email ?? undefined, name: profile.full_name ?? undefined });
   } catch (error) {
+    if (sessionId !== useAuthStore.getState().session?.user.id) return;
     useAuthStore.setState({ profileError: error instanceof ApiError ? error : null });
   }
 }

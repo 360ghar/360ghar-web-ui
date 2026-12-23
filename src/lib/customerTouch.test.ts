@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { landing, isAuthReturn, hasAttribution } from './customerTouch';
+import { describe, expect, it, vi } from 'vitest';
+import { landing, isAuthReturn, hasAttribution, recordSession, clearSessionTouch } from './customerTouch';
 
 describe('campaign attribution', () => {
   it('keeps campaign labels without retaining sensitive parameters or slugs', () => {
@@ -39,4 +39,30 @@ it('recognizes external arrivals without explicit campaign tags', () => {
   const page = new URL('https://example.org/property/123');
   expect(hasAttribution(landing(page, 'https://www.google.com/'))).toBe(true);
   expect(hasAttribution(landing(page, 'https://example.org/search'))).toBe(false);
+});
+
+it('scopes delivered sessions to the restored account after navigation', async () => {
+  const saved = new Map<string, string>();
+  vi.stubEnv('PROD', true);
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('navigator', {});
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => saved.set(key, value),
+    removeItem: (key: string) => saved.delete(key),
+  });
+  vi.stubGlobal('crypto', { subtle: { digest: async (_name: string, bytes: Uint8Array) => bytes } });
+  try {
+    const send = vi.fn().mockResolvedValue(undefined);
+    await recordSession('first', send);
+    await recordSession('first', send);
+    expect(send).toHaveBeenCalledTimes(1);
+    await recordSession('second', send);
+    expect(send).toHaveBeenCalledTimes(2);
+    clearSessionTouch();
+    expect(saved.size).toBe(0);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
 });

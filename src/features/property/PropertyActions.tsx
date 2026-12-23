@@ -38,7 +38,9 @@ function Actions({ id, title, locale = 'en', part = 'top' }: Props) {
   const uid = useAuthStore(s => s.session?.user.id);
   useEffect(() => {
     if (!uid || !top || !measurementAllowed()) return;
-    void api.POST('/api/v1/customers/events', {body:{kind:'View',platform:'web',product:'Ghar',property_id:id}}).catch(()=>undefined);
+    const session = useAuthStore.getState().session;
+    if (!session?.access_token || session.user.id !== uid) return;
+    void api.POST('/api/v1/customers/events', {headers: {Authorization: 'Bearer ' + session.access_token},body:{kind:'View',platform:'web',product:'Ghar',property_id:id}}).catch(()=>undefined);
   }, [uid,top,id]);
   return (
     // Phones show short labels; the save button takes its short label from these CSS variables (property.css).

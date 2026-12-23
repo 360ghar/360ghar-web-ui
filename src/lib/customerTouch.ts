@@ -16,7 +16,7 @@ export function landing(url: URL, referrer: string): Attribution {
   const tags: Attribution = {};
   for (const field of ['source', 'medium', 'campaign', 'content', 'referral']) {
     const value = url.searchParams.get(field === 'referral' ? 'ref' : 'utm_' + field)?.trim();
-    if (value && /^[\w .+-]{1,80}$/.test(value) && value.replace(/\D/g, '').length < 8) tags[field] = value;
+    if (value && /^[\w.+-]{1,80}$/.test(value) && value.replace(/\D/g, '').length < 8) tags[field] = value;
   }
   const host = referrer ? new URL(referrer).hostname : '';
   const channel = host !== url.hostname && [
@@ -65,11 +65,15 @@ const sentKey = key + '-sent';
 const lastKey = key + '-campaign';
 
 // Reloading a tab should retry an interrupted send. Persist only acknowledged events.
+let epoch = 0;
+const ownerKey = key + '-scope';
 let pending: {signature: string} | undefined;
 
 export function clearSessionTouch() {
+  epoch++;
   pending = undefined;
   try {
+    sessionStorage.removeItem(ownerKey);
     sessionStorage.removeItem(key);
     sessionStorage.removeItem(sentKey);
     sessionStorage.removeItem(lastKey);
@@ -91,14 +95,18 @@ export function captureLanding() {
   }
 }
 
-export async function recordSession(send: (tags: Attribution) => Promise<unknown>) {
+export async function recordSession(account: string, send: (tags: Attribution) => Promise<unknown>) {
   if (!measurementAllowed()) return;
   try {
+    const start = epoch;
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(account));
+    if (start !== epoch) return;
+    const owner = Array.from(new Uint8Array(hash)).join('.');
     const value = sessionStorage.getItem(key);
     const saved = value ? JSON.parse(value) : null;
     const tags = saved?.expires > Date.now() ? saved.tags : { source: 'Unknown' };
-    const signature = JSON.stringify(tags);
-    if (Number(sessionStorage.getItem(sentKey)) > Date.now() &&
+    const signature = JSON.stringify([owner, tags]);
+    if (sessionStorage.getItem(ownerKey) === owner && Number(sessionStorage.getItem(sentKey)) > Date.now() &&
         (!hasAttribution(tags) || signature === sessionStorage.getItem(lastKey))) {
       sessionStorage.removeItem(key);
       return;
@@ -111,6 +119,7 @@ export async function recordSession(send: (tags: Attribution) => Promise<unknown
       if (pending !== attempt) return;
       if (result && typeof result === 'object' && 'response' in result &&
           result.response instanceof Response && !result.response.ok) return;
+      sessionStorage.setItem(ownerKey, owner);
       sessionStorage.setItem(lastKey, signature);
       sessionStorage.setItem(sentKey, String(Date.now() + 1800000));
       if (sessionStorage.getItem(key) === value) sessionStorage.removeItem(key);
