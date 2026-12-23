@@ -48,6 +48,8 @@ const locale = Astro.locals.locale;
     <WebMcp />
     <script>
       import { startAnalytics } from '@/lib/analytics';
+      import { captureLanding } from '@/lib/customerTouch';
+      captureLanding();
       startAnalytics();
     </script>
   </body>

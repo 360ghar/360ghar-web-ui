@@ -6912,6 +6912,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Track Touch */
+        post: operations["track_touch_api_v1_customers_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Access */
+        get: operations["customer_access_api_v1_customers_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Overview */
+        get: operations["customer_overview_api_v1_customers_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Reports */
+        get: operations["customer_reports_api_v1_customers_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Directory */
+        get: operations["customer_directory_api_v1_customers_directory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Activity */
+        get: operations["customer_activity_api_v1_customers_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Audit */
+        get: operations["customer_audit_api_v1_customers_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/profile/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Profile */
+        get: operations["customer_profile_api_v1_customers_profile__uid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/brief/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer Brief */
+        post: operations["customer_brief_api_v1_customers_brief__uid__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Customer Action */
+        post: operations["customer_action_api_v1_customers_actions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Operations */
+        get: operations["read_operations_api_v1_operations__section__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Operations */
+        post: operations["change_operations_api_v1_operations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/share/tours/{tour_id}": {
         parameters: {
             query?: never;
@@ -7771,6 +7975,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * AgentInteractionType
+         * @enum {string}
+         */
+        AgentInteractionType: "chat" | "call" | "email";
         /** AgentStats */
         AgentStats: {
             /** Total Users Assigned */
@@ -12427,6 +12636,238 @@ export interface components {
             /** Options */
             options?: string[] | null;
         };
+        /** CustomerAccess */
+        CustomerAccess: {
+            /** Role */
+            role: string;
+            /** Actions */
+            actions: string[];
+        };
+        /** CustomerAction */
+        CustomerAction: {
+            /** Ids */
+            ids: number[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Note" | "Task" | "Complete" | "Tag" | "Untag" | "Stage" | "Intent" | "Assign" | "Balance" | "Suspend" | "Reactivate" | "Revoke" | "Export" | "Notify";
+            /** Value */
+            value: string;
+            /** Reason */
+            reason: string;
+            /** Due */
+            due?: string | null;
+        };
+        /** CustomerActionResult */
+        CustomerActionResult: {
+            /** Processed */
+            processed: number;
+        };
+        /** CustomerActivity */
+        CustomerActivity: {
+            /** Created At */
+            created_at: string;
+            /** User Id */
+            user_id: number;
+            /** Full Name */
+            full_name: string | null;
+            /** Product */
+            product: string;
+            /** Kind */
+            kind: string;
+            /** Detail */
+            detail: string | null;
+            /** Property Id */
+            property_id: number | null;
+            /** Title */
+            title: string | null;
+            /** Ref */
+            ref: string;
+        };
+        /** CustomerBenchmark */
+        CustomerBenchmark: {
+            /** Sample */
+            sample: number;
+            /** Rate */
+            rate: number;
+        };
+        /** CustomerBucket */
+        CustomerBucket: {
+            /** Start At */
+            start_at: string;
+            /** Customers */
+            customers: number;
+            /** Signups */
+            signups: number;
+        };
+        /** CustomerChange */
+        CustomerChange: {
+            /** Id */
+            id: number;
+            /** Value */
+            value: string;
+            /** Due */
+            due: string | null;
+            /** Created At */
+            created_at: string;
+            /** User Id */
+            user_id: number;
+            /** Operator */
+            operator: string | null;
+            /** Actor */
+            actor: number | null;
+            /** Kind */
+            kind: string;
+            /** Reason */
+            reason: string;
+        };
+        /** CustomerOverview */
+        CustomerOverview: {
+            /** Queues */
+            queues: {
+                [key: string]: number;
+            };
+            /** Trend */
+            trend: {
+                [key: string]: number;
+            }[];
+            /** Series */
+            series: components["schemas"]["CustomerBucket"][];
+            /** Open Reports */
+            open_reports: number;
+        };
+        /** CustomerPerson */
+        CustomerPerson: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string | null;
+            /** Created At */
+            created_at: string;
+            /** Last Active */
+            last_active: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Agent */
+            agent: string | null;
+            /** Source */
+            source: string;
+            /** Platform */
+            platform: string | null;
+            /** Campaign */
+            campaign: string | null;
+            /** Intent */
+            intent: string;
+            /** Agent Id */
+            agent_id: number | null;
+            /** Labels */
+            labels: string | null;
+            /** Stage */
+            stage: string;
+            /** Stage At */
+            stage_at: string | null;
+            /** Score */
+            score: number;
+            /** City */
+            city: string | null;
+            /** Due */
+            due: string | null;
+            /** Next Task */
+            next_task: string | null;
+            /** Budget Min */
+            budget_min: string | null;
+            /** Budget Max */
+            budget_max: string | null;
+            /** Phone Verified */
+            phone_verified: boolean;
+            /** Email Verified */
+            email_verified?: boolean;
+            /** Last Auth Method */
+            last_auth_method?: string | null;
+            /** Last Auth Method At */
+            last_auth_method_at?: string | null;
+            /** Onboarded */
+            onboarded: boolean;
+            /** Searches */
+            searches: number;
+            /** Views */
+            views: number;
+            /** Likes */
+            likes: number;
+            /** Callbacks */
+            callbacks: number;
+            /** Visits */
+            visits: number;
+            /** Bookings */
+            bookings: number;
+            /** Onboarding Points */
+            onboarding_points: number;
+            /** Callback Points */
+            callback_points: number;
+            /** Visit Points */
+            visit_points: number;
+            /** Like Points */
+            like_points: number;
+            /** Inactivity Points */
+            inactivity_points: number;
+            /** Locations */
+            locations?: string[] | string | null;
+            /** Types */
+            types?: string[] | string | null;
+            /** Bedrooms */
+            bedrooms?: string | null;
+            /** Moving */
+            moving?: string | null;
+            /** Flatmates Budget Min */
+            flatmates_budget_min?: number | null;
+            /** Flatmates Budget Max */
+            flatmates_budget_max?: number | null;
+            /** Estate Onboarding Completed */
+            estate_onboarding_completed?: boolean;
+            /** Flatmates Onboarding Completed */
+            flatmates_onboarding_completed?: boolean;
+            /** Stays Onboarding Completed */
+            stays_onboarding_completed?: boolean;
+        };
+        /** CustomerPick */
+        CustomerPick: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Interactions */
+            interactions: number;
+        };
+        /** CustomerProfile */
+        CustomerProfile: {
+            benchmark: components["schemas"]["CustomerBenchmark"] | null;
+            person: components["schemas"]["CustomerPerson"];
+            /** Tasks */
+            tasks: components["schemas"]["CustomerTask"][];
+            /** Actions */
+            actions: components["schemas"]["CustomerChange"][];
+            /** Touches */
+            touches: {
+                [key: string]: string | number | null;
+            }[];
+            /** Picks */
+            picks: components["schemas"]["CustomerPick"][];
+        };
+        /** CustomerSummary */
+        CustomerSummary: {
+            /** Summary */
+            summary: string;
+        };
+        /** CustomerTask */
+        CustomerTask: {
+            /** Id */
+            id: number;
+            /** Value */
+            value: string;
+            /** Due */
+            due: string | null;
+        };
         /**
          * DailyView
          * @description Daily view count for analytics. date is a calendar day (YYYY-MM-DD).
@@ -12815,6 +13256,101 @@ export interface components {
         DeviceUnregisterIn: {
             /** Token */
             token: string;
+        };
+        /** DirectoryCustomer */
+        DirectoryCustomer: {
+            /** Id */
+            id: number;
+            /** Full Name */
+            full_name: string | null;
+            /** Created At */
+            created_at: string;
+            /** Last Active */
+            last_active: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Agent */
+            agent: string | null;
+            /** Source */
+            source: string;
+            /** Platform */
+            platform: string | null;
+            /** Campaign */
+            campaign: string | null;
+            /** Intent */
+            intent: string;
+            /** Agent Id */
+            agent_id: number | null;
+            /** Labels */
+            labels: string | null;
+            /** Stage */
+            stage: string;
+            /** Stage At */
+            stage_at: string | null;
+            /** Score */
+            score: number;
+            /** City */
+            city: string | null;
+            /** Due */
+            due: string | null;
+            /** Next Task */
+            next_task: string | null;
+            /** Budget Min */
+            budget_min: string | null;
+            /** Budget Max */
+            budget_max: string | null;
+            /** Phone Verified */
+            phone_verified: boolean;
+            /** Email Verified */
+            email_verified?: boolean;
+            /** Last Auth Method */
+            last_auth_method?: string | null;
+            /** Last Auth Method At */
+            last_auth_method_at?: string | null;
+            /** Onboarded */
+            onboarded: boolean;
+            /** Searches */
+            searches: number;
+            /** Views */
+            views: number;
+            /** Likes */
+            likes: number;
+            /** Callbacks */
+            callbacks: number;
+            /** Visits */
+            visits: number;
+            /** Bookings */
+            bookings: number;
+            /** Onboarding Points */
+            onboarding_points: number;
+            /** Callback Points */
+            callback_points: number;
+            /** Visit Points */
+            visit_points: number;
+            /** Like Points */
+            like_points: number;
+            /** Inactivity Points */
+            inactivity_points: number;
+            /** Locations */
+            locations?: string[] | string | null;
+            /** Types */
+            types?: string[] | string | null;
+            /** Bedrooms */
+            bedrooms?: string | null;
+            /** Moving */
+            moving?: string | null;
+            /** Flatmates Budget Min */
+            flatmates_budget_min?: number | null;
+            /** Flatmates Budget Max */
+            flatmates_budget_max?: number | null;
+            /** Estate Onboarding Completed */
+            estate_onboarding_completed?: boolean;
+            /** Flatmates Onboarding Completed */
+            flatmates_onboarding_completed?: boolean;
+            /** Stays Onboarding Completed */
+            stays_onboarding_completed?: boolean;
+            /** Matches */
+            matches: number;
         };
         /**
          * Document
@@ -16102,6 +16638,375 @@ export interface components {
             model: "opencv";
             /** Coeffs */
             coeffs: number[];
+        };
+        /** Operation */
+        Operation: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "Create" | "Update" | "Contact" | "Shortlist" | "Grant" | "Target" | "Rules" | "Draft" | "Approve" | "Cancel" | "Availability" | "Export" | "Ask" | "Complete" | "Review";
+            /** Reason */
+            reason: string;
+            /** Target */
+            target?: number | null;
+            /** Customer */
+            customer?: number | null;
+            /** Property Id */
+            property_id?: number | null;
+            /** Agent */
+            agent?: number | null;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Category
+             * @default Follow-up
+             * @enum {string}
+             */
+            category?: "Follow-up" | "Inspection" | "Support" | "Approval" | "Reassignment" | "Verification" | "Payment review" | "Correction" | "Reminder";
+            /**
+             * Priority
+             * @default Normal
+             * @enum {string}
+             */
+            priority?: "Normal" | "High" | "Urgent";
+            /** Due */
+            due?: string | null;
+            /**
+             * Status
+             * @default Open
+             * @enum {string}
+             */
+            status?: "Open" | "In progress" | "Escalated" | "Resolved" | "Approved" | "Rejected";
+            /** Modules */
+            modules?: ("finance" | "team" | "campaigns" | "products" | "export" | "review" | "assistant")[];
+            /**
+             * Audience
+             * @default New
+             * @enum {string}
+             */
+            audience?: "Inactive" | "New" | "High intent" | "Incomplete onboarding";
+            /**
+             * Capacity
+             * @default 0
+             */
+            capacity?: number;
+            /**
+             * Monthly Target
+             * @default 0
+             */
+            monthly_target?: number;
+            /**
+             * Commission Bps
+             * @default 0
+             */
+            commission_bps?: number;
+            /**
+             * Sla Hours
+             * @default 24
+             */
+            sla_hours?: number;
+            /**
+             * Inactivity Days
+             * @default 30
+             */
+            inactivity_days?: number;
+            /**
+             * Priority Score
+             * @default 20
+             */
+            priority_score?: number;
+            /** Available */
+            available?: boolean | null;
+            /** @default call */
+            channel?: components["schemas"]["AgentInteractionType"];
+        };
+        /** OperationsAccess */
+        OperationsAccess: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "super_admin" | "admin" | "agent";
+            /** Agent */
+            agent: number | null;
+            /** Modules */
+            modules: string[];
+        };
+        /** OperationsRead */
+        OperationsRead: {
+            access: components["schemas"]["OperationsAccess"];
+            /** At */
+            at: string;
+            /** Crm */
+            crm?: string[];
+            /** Items */
+            items?: components["schemas"]["OperationsRow"][];
+            /** More */
+            more?: boolean;
+            /** Products */
+            products?: string[];
+            /** Agents */
+            agents?: components["schemas"]["OperationsRow"][];
+            rules?: components["schemas"]["OperationsRules"];
+            /** Modules */
+            modules?: string[];
+            /** Super Ids */
+            super_ids?: number[];
+            /** Enabled */
+            enabled?: boolean;
+            /** Size */
+            size?: number;
+            /** Totals */
+            totals?: {
+                [key: string]: number;
+            };
+            work?: components["schemas"]["OperationsRow"];
+            listing?: components["schemas"]["OperationsRow"];
+            person?: components["schemas"]["OperationsRow"];
+            /** Matches */
+            matches?: components["schemas"]["OperationsRow"][];
+            /** History */
+            history?: components["schemas"]["OperationsRow"][];
+            /** Milestones */
+            milestones?: components["schemas"]["OperationsRow"][];
+            /** Interests */
+            interests?: components["schemas"]["OperationsRow"][];
+            /** Peers */
+            peers?: number;
+            /** Median */
+            median?: number | null;
+        };
+        /** OperationsResult */
+        OperationsResult: {
+            /** Id */
+            id: number | null;
+            /** Items */
+            items?: components["schemas"]["OperationsRow"][];
+            /** Summary */
+            summary?: string;
+        };
+        /**
+         * OperationsRow
+         * @description Columns depend on the requested section. Missing keys are not returned.
+         */
+        OperationsRow: {
+            /** Id */
+            id?: number;
+            /** Title */
+            title?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** City */
+            city?: string | null;
+            /** Image */
+            image?: string | null;
+            /** Agent */
+            agent?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Intent */
+            intent?: string | null;
+            /** Stage */
+            stage?: string | null;
+            /** Score */
+            score?: number | null;
+            /** Platform */
+            platform?: string | null;
+            /** Campaign */
+            campaign?: string | null;
+            /** Last Active */
+            last_active?: string | null;
+            /** First Recorded Login */
+            first_recorded_login?: string | null;
+            /** Last Auth Method At */
+            last_auth_method_at?: string | null;
+            /** Last Auth Method */
+            last_auth_method?: string | null;
+            /** Onboarded */
+            onboarded?: boolean | null;
+            /** Email Verified */
+            email_verified?: boolean | null;
+            /** Phone Verified */
+            phone_verified?: boolean | null;
+            /** Budget Min */
+            budget_min?: string | number | null;
+            /** Budget Max */
+            budget_max?: string | number | null;
+            /** Searches */
+            searches?: number | null;
+            /** Callbacks */
+            callbacks?: number | null;
+            /** Next Task */
+            next_task?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Owner Id */
+            owner_id?: number | null;
+            /** Locality */
+            locality?: string | null;
+            /** Base Price */
+            base_price?: number | null;
+            /** Purpose */
+            purpose?: string | null;
+            /** Type */
+            type?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Has Tour */
+            has_tour?: boolean | null;
+            /** Possible Duplicate */
+            possible_duplicate?: boolean | null;
+            /** Views */
+            views?: number | null;
+            /** Likes */
+            likes?: number | null;
+            /** Visits */
+            visits?: number | null;
+            /** Bookings */
+            bookings?: number | null;
+            /** Enquiries */
+            enquiries?: number | null;
+            /** Bedrooms */
+            bedrooms?: number | null;
+            /** Interests */
+            interests?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Created By */
+            created_by?: number | null;
+            /** Approved By */
+            approved_by?: number | null;
+            /** Claimed At */
+            claimed_at?: string | null;
+            /** Area Sqft */
+            area_sqft?: number | null;
+            /** Is Managed */
+            is_managed?: boolean | null;
+            /** Kind */
+            kind?: string | null;
+            /** Product */
+            product?: string | null;
+            /** Ref */
+            ref?: string | number | null;
+            /** Label */
+            label?: string | null;
+            /** Priority */
+            priority?: string | null;
+            /** Due */
+            due?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Attention */
+            attention?: boolean | null;
+            /** Customer Id */
+            customer_id?: number | null;
+            /** Property Id */
+            property_id?: number | null;
+            /** Agent Id */
+            agent_id?: number | null;
+            /** Category */
+            category?: string | null;
+            /** Action */
+            action?: string | null;
+            /** Actor */
+            actor?: number | null;
+            /** Detail */
+            detail?: string | null;
+            /** Work Id */
+            work_id?: number | null;
+            /** Total */
+            total?: number | null;
+            /** Latest */
+            latest?: string | null;
+            /** First At */
+            first_at?: string | null;
+            /** Last At */
+            last_at?: string | null;
+            /** Days */
+            days?: number | null;
+            /** Mean Price */
+            mean_price?: number | null;
+            /** Properties */
+            properties?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Is Available */
+            is_available?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Role */
+            role?: string | null;
+            /** Modules */
+            modules?: ("finance" | "team" | "campaigns" | "products" | "export" | "review" | "assistant")[];
+            /** Capacity */
+            capacity?: number | null;
+            /** Territory */
+            territory?: string | null;
+            /** Monthly Target */
+            monthly_target?: number | null;
+            /** Commission Bps */
+            commission_bps?: number | null;
+            /** Completed */
+            completed?: number | null;
+            /** Customers */
+            customers?: number | null;
+            /** Contacts */
+            contacts?: number | null;
+            /** Overdue */
+            overdue?: number | null;
+            /** Converted */
+            converted?: number | null;
+            /** Rating */
+            rating?: number | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /** Listings */
+            listings?: number | null;
+            /** Available */
+            available?: number | null;
+            /** Average Price */
+            average_price?: number | null;
+            /** Booking Reference */
+            booking_reference?: string | null;
+            /** Total Amount */
+            total_amount?: number | null;
+            /** Refund Amount */
+            refund_amount?: number | null;
+            /** Payment Status */
+            payment_status?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Audience */
+            audience?: string | null;
+            /** Requested */
+            requested?: number | null;
+            /** Processed */
+            processed?: number | null;
+            /** Records */
+            records?: number | null;
+            /** Pending */
+            pending?: number | null;
+        };
+        /** OperationsRules */
+        OperationsRules: {
+            /** Sla Hours */
+            sla_hours: number;
+            /** Priority Score */
+            priority_score: number;
+            /** Inactivity Days */
+            inactivity_days: number;
         };
         /**
          * OptimizeTourResult
@@ -20245,6 +21150,42 @@ export interface components {
              */
             event: "tool_call_start";
             data: components["schemas"]["ToolCallStartData"];
+        };
+        /** Touch */
+        Touch: {
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "Ghar" | "Flatmates" | "Tours" | "Stays" | "PM";
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "web" | "android" | "ios" | "other";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Session" | "View" | "Intent";
+            /** Property Id */
+            property_id?: number | null;
+            /** Intent */
+            intent?: ("buy" | "rent" | "list" | "flatmate" | "pg" | "short_stay" | "manage" | "invest" | "explore") | null;
+            /** Source */
+            source?: string | null;
+            /** Medium */
+            medium?: string | null;
+            /** Campaign */
+            campaign?: string | null;
+            /** Content */
+            content?: string | null;
+            /** Term */
+            term?: string | null;
+            /** Referral */
+            referral?: string | null;
+            /** Landing */
+            landing?: string | null;
         };
         /**
          * Tour
@@ -39356,6 +40297,525 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    track_touch_api_v1_customers_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Touch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_access_api_v1_customers_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAccess"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_overview_api_v1_customers_overview_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_reports_api_v1_customers_reports_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: string | number | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_directory_api_v1_customers_directory_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                queue?: string;
+                stage?: string;
+                sort?: string;
+                offset?: number;
+                source?: string;
+                platform?: string;
+                city?: string;
+                intent?: string;
+                campaign?: string;
+                agent?: string;
+                verified?: boolean | null;
+                onboarded?: boolean | null;
+                active?: boolean | null;
+                joined_days?: number | null;
+                budget?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryCustomer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_activity_api_v1_customers_activity_get: {
+        parameters: {
+            query?: {
+                uid?: number | null;
+                product?: string;
+                kind?: string;
+                days?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerActivity"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_audit_api_v1_customers_audit_get: {
+        parameters: {
+            query?: {
+                uid?: number | null;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_profile_api_v1_customers_profile__uid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_brief_api_v1_customers_brief__uid__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    customer_action_api_v1_customers_actions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerActionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    read_operations_api_v1_operations__section__get: {
+        parameters: {
+            query?: {
+                q?: string;
+                city?: string;
+                agent?: number | null;
+                product?: string;
+                state?: string;
+                source?: string;
+                platform?: string;
+                start?: string | null;
+                end?: string | null;
+                target?: number | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                section: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    change_operations_api_v1_operations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Operation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationsResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
                 };
             };
             /** @description Error. Every non-2xx response has this body. */
