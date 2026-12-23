@@ -6,9 +6,9 @@
  * phone menu is a native <dialog> that slides in from the right.
  *
  * A small script closes open menus (outside click, Escape, focus leaving),
- * plays the fold-away, marks the header once the page scrolls, and shows the
+ * marks the header once the page scrolls, and shows the
  * signed-in user's name from the stored session without loading the auth SDK.
- * Every menu works without the script; only the motion needs it.
+ * Native disclosures and invoker commands work before hydration.
  */
 import ChatLauncher from '@/features/chat/ChatLauncher.astro';
 import { getT } from '@/i18n';
@@ -33,6 +33,7 @@ const otherLocale = locale === 'en' ? 'hi' : 'en';
 const switchHref = localizePath(here, otherLocale) + Astro.url.search;
 const isCurrent = (href: string) => (href === '/' ? here === '/' : here === href || here.startsWith(`${href}/`));
 const groups = [DATA_HUB, TOOLS];
+const mobilePrimary: NavLink[] = [...PRIMARY, { key: 'site:footer.mapSearch', href: '/map-location', icon: 'map' }];
 const inGroup = (g: NavGroup) => g.links.some((l) => isCurrent(l.href));
 const menuLinks = (g: NavGroup): NavLink[] => g.links.filter((l) => l.href !== g.more?.href);
 const desc = (l: NavLink) => l.desc?.[locale];
@@ -40,14 +41,14 @@ const desc = (l: NavLink) => l.desc?.[locale];
 // Wide box, cut every ~40 units; `slice` keeps that spacing on every screen, so the edge never bunches into a zigzag on phones.
 const edge = compactPath(cutBandPath('header-edge', 2560, 10, 64));
 // Icons drawn more than once (desktop menus and phone menu) go in one sprite.
-const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatMap((g) => g.links)].flatMap((l) => (l.icon ? [l.icon] : []))];
+const spriteIcons: IconName[] = ['chevron-down', ...[...mobilePrimary, ...groups.flatMap((g) => g.links)].flatMap((l) => (l.icon ? [l.icon] : []))];
 ---
 
 <a class="skip-link" href="#main">{t('site:nav.skip')}</a>
 <header class:list={['site-header', overHero && 'is-over-hero']} data-header>
   <IconSprite names={spriteIcons} />
   <div class="container-page header-bar">
-    <a class="brand" href={L('/')} aria-label="360Ghar home">
+    <a class="brand" href={L('/')} aria-label={`360Ghar ${t('common:nav.home')}`}>
       <img src="/assets/images/logo/logo-horizontal-272.webp" srcset="/assets/images/logo/logo-horizontal-272.webp 272w, /assets/images/logo/logo-horizontal.webp 424w" sizes="136px" alt="360Ghar" width="424" height="112" decoding="async" />
     </a>
 
@@ -65,7 +66,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
         {
           groups.map((g) => (
             <li>
-              <details class="menu" data-menu data-current={inGroup(g) ? '' : undefined}>
+              <details class="menu" name="primary-menu" data-menu data-current={inGroup(g) ? '' : undefined}>
                 <summary>
                   {t(g.key)}
                   <Icon name="chevron-down" size={16} class="menu-chevron" sprite />
@@ -87,7 +88,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
                       {g.theme && <PaperVignette theme={g.theme} seed="menu" class="menu-art" lazy />}
                       {g.note && <p class="menu-note">{g.note[locale]}</p>}
                       {g.more && (
-                        <a class="link" href={L(g.more.href)}>
+                        <a class="link" href={L(g.more.href)} aria-current={isCurrent(g.more.href) ? 'page' : undefined}>
                           {t(g.more.key)}
                           <Icon name="arrow-up-right" size={16} class="arrow" />
                         </a>
@@ -103,7 +104,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
     </nav>
 
     <div class="header-actions">
-      <a class="lang" href={switchHref} hreflang={otherLocale} lang={otherLocale === 'hi' ? 'hi' : 'en'} title={t('site:nav.languageLabel')}>
+      <a class="lang" href={switchHref} hreflang={otherLocale} lang={otherLocale} title={t('site:nav.languageLabel')}>
         {t('site:nav.language')}
       </a>
       <a class="account" href={L('/account')} data-account>
@@ -143,7 +144,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
       </a>
       <ul class="mobile-primary">
         {
-          PRIMARY.map((l) => (
+          mobilePrimary.map((l) => (
             <li>
               <a href={L(l.href)} aria-current={isCurrent(l.href) ? 'page' : undefined}>
                 {l.icon && <Icon name={l.icon} size={22} class="mobile-primary-icon" sprite />}
@@ -153,6 +154,11 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
           ))
         }
       </ul>
+      <a class="btn btn-primary btn-block" href={L('/post-property')}>{t('site:nav.postProperty')}</a>
+      <div class="mobile-utilities">
+        <a href={L('/account')}><Icon name="user" size={18} />{t('site:nav.account')}</a>
+        <a href={switchHref} hreflang={otherLocale} lang={otherLocale} title={t('site:nav.languageLabel')}>{t('site:nav.language')}</a>
+      </div>
       {
         groups.map((g) => (
           <details class="mobile-group" open={inGroup(g) || undefined}>
@@ -174,13 +180,6 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
           </details>
         ))
       }
-      <div class="mobile-foot">
-        <a class="btn btn-primary btn-block" href={L('/post-property')}>{t('site:nav.postProperty')}</a>
-        <div class="mobile-foot-row">
-          <a class="link" href={L('/account')}>{t('site:nav.account')}</a>
-          <a class="link" href={switchHref} hreflang={otherLocale}>{t('site:nav.language')}</a>
-        </div>
-      </div>
     </nav>
     <img class="mobile-art" src={artUrl.skyline('menu')} alt="" width="600" height="90" loading="lazy" decoding="async" />
   </dialog>
@@ -245,15 +244,23 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
   }
 
   .brand {
-    flex: none;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
   }
 
   .brand img {
-    height: 36px;
-    width: auto;
+    width: 136px;
+    max-width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 22.49rem) {
+    .header-bar {
+      padding-inline: 0.625rem;
+      gap: 0.5rem;
+    }
   }
 
   .primary-nav {
@@ -313,12 +320,18 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
     transition: rotate 180ms var(--ease-paper);
   }
 
-  .menu[open]:not([data-closing]) summary :global(.menu-chevron),
+  .menu[open] summary :global(.menu-chevron),
   .mobile-group[open] summary :global(.menu-chevron) {
     rotate: 180deg;
   }
 
   /* ---- Desktop menu sheet ---- */
+
+  /* While tabbing in the sheet its own scroller handles focus. The page's
+     usual clearance for the chat launcher would scroll the page behind it. */
+  :global(html):has(.menu[open]:focus-within) {
+    scroll-padding-bottom: 0;
+  }
 
   .menu-panel {
     position: absolute;
@@ -330,6 +343,11 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
 
   .menu-sheet {
     display: grid;
+    /* Keep the last link reachable when the sticky bar stays put. */
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+    scroll-padding-block: 0.5rem;
+    overscroll-behavior: contain;
     grid-template-columns: minmax(0, 1fr) 11.5rem;
     gap: 1rem;
     padding: 0.875rem;
@@ -425,7 +443,9 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
     display: grid;
     align-content: start;
     gap: 0.625rem;
-    padding: 0.25rem 0.25rem 0 0;
+    padding: 0.875rem;
+    background: var(--color-mist-50);
+    border-radius: var(--radius-md);
   }
 
   .menu-note {
@@ -509,9 +529,15 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
       gap: 0.5rem;
     }
 
+    .header-bar:has([data-install]:not([hidden])) {
+      padding-inline: 1rem;
+    }
+
     .top-link,
     .menu summary {
-      padding-inline: 0.5rem;
+      min-width: 44px;
+      justify-content: center;
+      padding-inline: 0.375rem;
     }
 
     .account {
@@ -542,6 +568,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
     background: var(--color-paper);
     color: inherit;
     overscroll-behavior: contain;
+    scroll-padding-top: 4.5rem;
   }
 
   @media (min-width: 40rem) {
@@ -587,22 +614,31 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
   .mobile-primary {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 1rem;
+    gap: 0.5rem;
   }
 
   .mobile-primary a {
     display: flex;
+    height: 100%;
     align-items: center;
-    gap: 0.625rem;
-    min-height: 56px;
-    border-bottom: 1px solid var(--color-ink-100);
+    gap: 0.5rem;
+    min-height: 52px;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-mist-50);
     font-family: var(--font-display);
-    font-size: 1.3125rem;
+    font-size: clamp(1rem, 5vw, 1.125rem);
     font-weight: 700;
     text-decoration: none;
   }
 
+  .mobile-primary a:is(:hover, :focus-visible),
+  .mobile-utilities a:is(:hover, :focus-visible) {
+    background: var(--color-mist-100);
+  }
+
   .mobile-primary a[aria-current='page'] {
+    background: var(--color-kesar-50);
     font-weight: 800;
     color: var(--color-kesar-700);
   }
@@ -637,15 +673,24 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
     margin-inline: -0.75rem;
   }
 
-  .mobile-foot {
-    display: grid;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-  }
-
-  .mobile-foot-row {
+  .mobile-utilities {
     display: flex;
     justify-content: space-between;
+    margin-block: -0.5rem;
+  }
+
+  .mobile-utilities a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-sm);
+    color: var(--color-pine-800);
+    font-weight: 600;
+    text-decoration: none;
   }
 
   /* A strip of the paper street closes the menu, as it closes every page. */
@@ -675,8 +720,15 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
       animation: menu-unfold 200ms var(--ease-paper);
     }
 
-    .menu[data-closing] .menu-panel {
+    /* The native disclosure closes immediately for focus and keyboard users.
+       Supporting browsers can finish painting its fold without a JS timer. */
+    .menu::details-content {
+      transition: content-visibility 140ms allow-discrete;
+    }
+
+    .menu:not([open]) .menu-panel {
       animation: menu-fold 140ms ease-in forwards;
+      pointer-events: none;
     }
 
     .mobile-menu {
@@ -739,71 +791,60 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...PRIMARY, ...groups.flatM
 
   const header = document.querySelector<HTMLElement>('[data-header]');
   if (header) {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-
     // Shadow under the cut edge once the page scrolls.
     const onScroll = () => header.toggleAttribute('data-scrolled', window.scrollY > 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    // Desktop menus: one open at a time. Closing plays a short fold-away.
+    // Native details with the same name are exclusive, including without JS.
     const menus = [...header.querySelectorAll<HTMLDetailsElement>('[data-menu]')];
-    const close = (m: HTMLDetailsElement, focus = false) => {
-      if (!m.open || m.hasAttribute('data-closing')) return;
-      if (focus) m.querySelector('summary')?.focus();
-      if (reduce.matches) {
-        m.open = false;
-        return;
-      }
-      m.setAttribute('data-closing', '');
-      const done = () => {
-        m.removeAttribute('data-closing');
-        m.open = false;
-      };
-      const panel = m.querySelector('[data-menu-panel]');
-      panel?.addEventListener('animationend', done, { once: true });
-      // If the animation never runs (hidden tab), close anyway.
-      window.setTimeout(() => m.hasAttribute('data-closing') && done(), 260);
-    };
-
-    for (const m of menus) {
-      const summary = m.querySelector('summary');
-      summary?.addEventListener('click', (e) => {
-        if (m.open) {
-          e.preventDefault();
-          close(m);
-        }
+    const openMenu = () => menus.find((menu) => menu.open);
+    for (const menu of menus) {
+      menu.querySelector('summary')?.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse' && !menu.open && openMenu()) menu.open = true;
       });
-      m.addEventListener('toggle', () => {
-        if (m.open) for (const o of menus) if (o !== m) close(o);
-      });
-      // Like a menu bar: with one menu open, pointing at the other opens it.
-      summary?.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse' && !m.open && menus.some((o) => o !== m && o.open)) m.open = true;
-      });
-      // Tabbing out of an open menu closes it.
-      m.addEventListener('focusout', (e) => {
-        const next = e.relatedTarget as Node | null;
-        if (next && !m.contains(next)) close(m);
+      menu.addEventListener('focusout', (event) => {
+        if (event.relatedTarget && !menu.contains(event.relatedTarget as Node)) menu.open = false;
       });
     }
-    document.addEventListener('click', (e) => {
-      for (const m of menus) if (m.open && !m.contains(e.target as Node)) close(m);
+    document.addEventListener('click', (event) => {
+      const menu = openMenu();
+      if (menu && !menu.contains(event.target as Node)) menu.open = false;
     });
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      for (const m of menus) if (m.open) close(m, true);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const menu = openMenu();
+      if (menu) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
     });
 
     // Phone menu. The buttons also carry `command` attributes, so the menu opens
     // before this script runs in browsers that support invoker commands.
     const dialog = header.querySelector<HTMLDialogElement>('[data-mobile-menu]');
-    header.querySelector('[data-menu-open]')?.addEventListener('click', () => {
+    const menuButton = header.querySelector<HTMLButtonElement>('[data-menu-open]');
+    menuButton?.addEventListener('click', () => {
       if (dialog && !dialog.open) dialog.showModal();
     });
     header.querySelector('[data-menu-close]')?.addEventListener('click', () => dialog?.close());
     dialog?.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close();
+    });
+
+    // On rotation or zoom the old trigger is hidden. Close the obsolete
+    // surface and move focus to a visible navigation control.
+    window.matchMedia('(min-width: 64rem)').addEventListener('change', ({ matches }) => {
+      if (matches && dialog?.open) {
+        dialog.close();
+        header.querySelector<HTMLElement>('.top-link')?.focus();
+      } else if (!matches) {
+        const menu = openMenu();
+        if (menu) {
+          menu.open = false;
+          menuButton?.focus();
+        }
+      }
     });
 
     // Signed-in name, read from the stored session (no SDK download).

@@ -12,7 +12,7 @@ import type { Locale } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { FACT_ICONS } from '@/ui/icons/amenities';
 import { afterLoad } from '@/ui/photoStrip';
-import { GALLERY_SIZES, GALLERY_WIDTHS, PHOTO_GROUPS, type PhotoGroup } from './photos';
+import { GALLERY_SIZES, GALLERY_WIDTHS, photoRooms, type PhotoGroup } from './photos';
 import { TourFrame } from './TourEmbed';
 import { tourOpenUrl } from './tourFrame';
 
@@ -48,7 +48,6 @@ const T = {
     thumbs: 'All photos',
     modes: 'What to show',
     groupsLabel: 'Rooms',
-    groups: { hall: 'Living and dining', room: 'Bedrooms', kitchen: 'Kitchen', bathroom: 'Bathrooms', balcony: 'Balcony', terrace: 'Terrace', entrance: 'Entrance', exterior: 'Outside', others: 'More' } as Record<PhotoGroup, string>,
   },
   hi: {
     all: (n: number) => `सभी ${n} फ़ोटो देखें`,
@@ -71,7 +70,6 @@ const T = {
     thumbs: 'सभी फ़ोटो',
     modes: 'क्या दिखाएँ',
     groupsLabel: 'कमरे',
-    groups: { hall: 'लिविंग और डाइनिंग', room: 'बेडरूम', kitchen: 'रसोई', bathroom: 'बाथरूम', balcony: 'बालकनी', terrace: 'छत', entrance: 'प्रवेश', exterior: 'बाहर से', others: 'और' } as Record<PhotoGroup, string>,
   },
 };
 
@@ -146,7 +144,7 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
   useEffect(() => {
     if (!isOpen) return;
     dlg.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [index, isOpen]);
+  }, [index, isOpen, mode]);
 
   // The tour poster sits second, where it is seen at once on every screen.
   const slides: Slide[] = photos.map((_, i) => ({ kind: 'photo', i }));
@@ -156,8 +154,8 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
 
   const current = photos[index];
   // Room groups for the viewer: the first photo of each group and how many it has.
-  const groups = PHOTO_GROUPS.map((g) => ({ g, first: photos.findIndex((p) => p.group === g), count: photos.filter((p) => p.group === g).length })).filter((x) => x.count > 0);
-  const label = mode === 'photos' ? t.photos : mode === 'tour' ? t.tour : mode === 'plan' ? t.plan : t.video;
+  const groups = useMemo(() => photoRooms(photos, locale), [photos, locale]);
+
 
   return (
     <div className="pg">
@@ -258,14 +256,14 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
           {modes.length > 1 ? (
             <div className="pv-modes" role="group" aria-label={t.modes}>
               {modes.map((m) => (
-                <button key={m} type="button" className="pv-mode" aria-pressed={mode === m} onClick={() => open(m, m === 'photos' ? index : 0)}>
+                <button key={m} type="button" className="pv-mode" aria-pressed={mode === m} onClick={() => setMode(m)}>
                   <Icon name={m === 'photos' ? 'camera' : m === 'plan' ? FACT_ICONS.floorPlan : m === 'tour' ? FACT_ICONS.tour : FACT_ICONS.video} size={18} />
-                  {m === 'photos' ? t.photos : m === 'plan' ? t.plan : m === 'tour' ? t.tour : t.video}
+                  {t[m]}
                 </button>
               ))}
             </div>
           ) : (
-            <span className="pv-title">{label}</span>
+            <span className="pv-title">{t[mode]}</span>
           )}
           {(mode === 'tour' && media.tour) || (mode === 'video' && media.video) ? (
             <a className="pv-link" href={mode === 'tour' ? tourOpenUrl(media.tour!) : media.video!} target="_blank" rel="noopener">
@@ -325,9 +323,9 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
         </div>
         {isOpen && mode === 'photos' && groups.length > 1 ? (
           <div className="pv-groups" role="group" aria-label={t.groupsLabel}>
-            {groups.map(({ g, first, count }) => (
-              <button key={g} type="button" className="pv-group" aria-pressed={current?.group === g} onClick={() => setIndex(first)}>
-                {t.groups[g]} <span className="tabular">{count}</span>
+            {groups.map(({ group, label, first, count }) => (
+              <button key={group} type="button" className="pv-group" aria-pressed={current?.group === group} onClick={() => setIndex(first)}>
+                {label} <span className="tabular">{count}</span>
               </button>
             ))}
           </div>

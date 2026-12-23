@@ -51,7 +51,7 @@ test('account: signed out shows the door and both ways in', async ({ page }) => 
   await page.goto('/account?tab=visits');
   await expect(page.getByRole('heading', { name: 'Sign in to see your account' })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login?next=%2Faccount%3Ftab%3Dvisits');
-  await expect(page.getByRole('main').getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register?next=%2Faccount%3Ftab%3Dvisits');
   await axe(page);
   await w.check();
 });

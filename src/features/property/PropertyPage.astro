@@ -28,7 +28,7 @@ import Gallery, { type Media } from './Gallery';
 import { priceContext } from './market';
 import { localityLandmarks, localityPath, nearestHubs } from './nearby';
 import PriceContextView from './PriceContext.astro';
-import { floorPlanUrl, galleryPhotos, PHOTO_GROUPS, type PhotoGroup } from './photos';
+import { floorPlanUrl, galleryPhotos, photoRooms } from './photos';
 import Amenities from './Amenities.astro';
 import HomeCard from './HomeCard.astro';
 import MoreDetails from './MoreDetails.astro';
@@ -58,6 +58,10 @@ const facts = keyFacts(p, locale);
 const sqft = perSqft(p);
 const cost = costs(p, locale);
 const market = priceContext(p, peers);
+const rate = sqft ? `${rupees(sqft, locale)} ${hi ? 'प्रति वर्ग फ़ुट' : 'per sq ft'}` : null;
+const moveIn = cost.moveInTotal ? `${hi ? 'शिफ़्ट होने का खर्च' : 'Move-in cost'} ${rupees(cost.moveInTotal, locale)}` : null;
+const hasCosts = cost.rows.length > 0;
+const hasAmenities = Boolean(p.amenities?.length);
 const date = (iso?: string | null) =>
   iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 
@@ -71,21 +75,7 @@ const paragraphs = (p.description ?? '').split(/\n{2,}/).map((s) => tidy(s.trim(
 const clamp = paragraphs.length > 2 && paragraphs.join(' ').length > 600;
 
 const address = p.full_address ?? placeLine(p);
-const ROOM: Record<PhotoGroup, [string, string]> = {
-  hall: ['Living and dining', 'लिविंग और डाइनिंग'],
-  room: ['Bedrooms', 'बेडरूम'],
-  kitchen: ['Kitchen', 'रसोई'],
-  bathroom: ['Bathrooms', 'बाथरूम'],
-  balcony: ['Balcony', 'बालकनी'],
-  terrace: ['Terrace', 'छत'],
-  entrance: ['Entrance', 'प्रवेश'],
-  exterior: ['Outside', 'बाहर से'],
-  others: ['', ''],
-};
-// Photo groups with at least one photo: a link to the first one, for the floor plan section.
-const rooms = PHOTO_GROUPS.filter((g) => g !== 'others')
-  .map((g) => ({ label: ROOM[g][hi ? 1 : 0], first: photos.findIndex((x) => x.group === g), count: photos.filter((x) => x.group === g).length }))
-  .filter((r) => r.count > 0);
+const rooms = photoRooms(photos, locale).filter((room) => room.group !== 'others');
 const mapQ = p.latitude && p.longitude ? `${p.latitude},${p.longitude}` : encodeURIComponent(address);
 const hubs = nearestHubs(p.latitude, p.longitude, 5);
 const landmarks = localityLandmarks(p.locality, p.city);
@@ -129,7 +119,13 @@ const emiHref = L(`/emi-calculator${p.purpose === 'buy' && !price.onRequest && p
 
   <div class:list={['prop-layout', photos.length > 0 && 'is-over']}>
     <div class="prop-main">
-      <HomeCard p={p} locale={locale} price={price} heading={heading} address={address} title={title} big={big} facts={facts} wa={wa} phone={contact.phone} />
+      <HomeCard p={p} locale={locale} price={price} heading={heading} address={address} title={title} big={big} facts={facts} wa={wa} phone={contact.phone} priceNote={rate ?? moveIn}>
+        <nav class="prop-jumps" aria-label={hi ? 'प्रॉपर्टी के अनुभाग' : 'Property sections'}>
+          {hasCosts && <a href="#prop-money"><Icon name="receipt" size={17} />{hi ? 'खर्च' : 'Costs'}</a>}
+          {hasAmenities && <a href="#prop-amen"><Icon name="grid" size={17} />{hi ? 'सुविधाएँ' : 'Amenities'}</a>}
+          <a href="#prop-loc"><Icon name="map" size={17} />{hi ? 'लोकेशन' : 'Location'}</a>
+        </nav>
+      </HomeCard>
 
       {
         generated && (
@@ -162,7 +158,7 @@ const emiHref = L(`/emi-calculator${p.purpose === 'buy' && !price.onRequest && p
       }
 
       {
-        cost.rows.length > 0 && (
+        hasCosts && (
           <section class="prop-section" aria-labelledby="prop-money">
             <h2 id="prop-money" class="prop-h2">{hi ? 'कितना खर्च होगा' : 'What it costs'}</h2>
             <div class="prop-cost">
@@ -271,7 +267,7 @@ const emiHref = L(`/emi-calculator${p.purpose === 'buy' && !price.onRequest && p
       }
 
       {
-        (p.amenities?.length ?? 0) > 0 && (
+        hasAmenities && (
           <section class="prop-section is-hung" aria-labelledby="prop-amen">
             <h2 id="prop-amen" class="prop-h2">{hi ? 'सुविधाएँ' : 'Amenities'}</h2>
             <div class="prop-hung-body"><Amenities amenities={p.amenities!} locale={locale} /></div>
@@ -366,7 +362,7 @@ const emiHref = L(`/emi-calculator${p.purpose === 'buy' && !price.onRequest && p
       <div class="prop-side-sheet sheet">
         <p class:list={['prop-side-price tabular', price.onRequest && 'is-ask']}>{price.amount}{price.period && <span>{price.period}</span>}</p>
         <p class="prop-side-sub tabular">
-          {sqft ? `${rupees(sqft, locale)} ${hi ? 'प्रति वर्ग फ़ुट' : 'per sq ft'} · ` : ''}{hi ? 'लिस्टिंग' : 'Listing'} #{p.id}
+          {rate ? `${rate} · ` : ''}{hi ? 'लिस्टिंग' : 'Listing'} #{p.id}
         </p>
         <ContactPanel client:idle locale={locale} property={{ id: p.id, title: p.title }} contact={contact} shareUrl={shareUrl} available={p.is_available} />
       </div>
@@ -417,6 +413,42 @@ const emiHref = L(`/emi-calculator${p.purpose === 'buy' && !price.onRequest && p
 <style>
   .prop {
     padding-top: 1rem;
+  }
+
+  .prop-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    color: var(--color-pine-800);
+  }
+
+  .prop-jumps a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-underline-offset: 0.25rem;
+  }
+
+  .prop-jumps a:hover {
+    background: var(--color-mist-100);
+  }
+
+  @container (width < 22rem) {
+    .prop-jumps {
+      justify-content: space-between;
+      gap: 0;
+    }
+
+    .prop-jumps a {
+      padding-inline: 0.125rem;
+      font-size: 0.8125rem;
+    }
   }
 
   .prop-layout {

@@ -26,10 +26,26 @@ export function passwordProblems(pw: string): ('length' | 'upper' | 'digit')[] {
 
 /** Only same-site paths are allowed as a return target. */
 export function safeNext(next: string | null | undefined, locale: Locale): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return localizePath('/', locale);
-  const bare = stripLocale(next.split(/[?#]/)[0] ?? '/');
+  const home = localizePath('/', locale);
+  if (!next?.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || /[\t\r\n]/.test(next)) return home;
+  // A fixed origin keeps this check identical in browser and server code.
+  const origin = 'https://return.invalid';
+  let target: URL;
+  try {
+    target = new URL(next, origin);
+  } catch {
+    return home;
+  }
+  if (target.origin !== origin || target.pathname.startsWith('//')) return home;
+  const bare = stripLocale(target.pathname);
   if (['/login', '/register', '/auth/callback', '/forgot-password', '/reset-password', '/profile-completion'].includes(bare)) return localizePath('/account', locale);
   return next;
+}
+
+/** Only carry the validated return path when moving between auth forms. */
+export function entryHref(path: '/login' | '/register', locale: Locale, next: string | null) {
+  const href = localizePath(path, locale);
+  return next ? `${href}?next=${encodeURIComponent(safeNext(next, locale))}` : href;
 }
 
 /** Sign-in URL that returns to `next` (default: the current page, path and query). Browser only when `next` is omitted. */

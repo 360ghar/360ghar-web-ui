@@ -118,6 +118,7 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
             <Icon name="search" size={18} />
             <input class="input" type="search" placeholder={hi ? 'जैसे सेक्टर 57' : 'e.g. Sector 57'} data-dir-q autocomplete="off" />
           </label>
+          <button type="button" hidden class="btn btn-quiet dir-reset" data-dir-reset>{hi ? 'सब हटाएँ' : 'Reset'}</button>
           <p class="dir-count" aria-live="polite" data-dir-count>{hi ? `${fmt(total)} नतीजे` : `${fmt(total)} results`}</p>
         </div>
         <div class="dir-types" role="group" aria-label={hi ? 'प्रकार' : 'Type'}>
@@ -220,7 +221,7 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
 
   .dir-bar {
     display: grid;
-    grid-template-columns: minmax(0, 36rem) auto;
+    grid-template-columns: minmax(0, 36rem) auto auto;
     justify-content: start;
     align-items: center;
     gap: 0.5rem 1rem;
@@ -241,6 +242,26 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
 
   .dir-search .input {
     padding-left: 2.5rem;
+  }
+
+  .dir-reset {
+    padding-inline: 0.625rem;
+  }
+
+  @media (max-width: 40rem) {
+    .dir-bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.375rem;
+    }
+    .dir-count {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-height: 32rem) {
+    .dir-tools {
+      position: static;
+    }
   }
 
   .dir-count {
@@ -309,7 +330,7 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
 
   .dir :global(.dir-group) {
     margin-top: 2rem;
-    scroll-margin-top: 190px;
+    scroll-margin-top: 14rem;
   }
 
   .dir :global(.dir-letter) {
@@ -381,6 +402,39 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
     display: none;
   }
 
+  /* Search results have a larger tap area than the dense A–Z index. */
+  .dir :global(.dir-groups[data-query] .dir-list li) {
+    position: relative;
+    align-items: center;
+    background: var(--color-mist-50);
+    padding: 0.375rem 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.5rem;
+  }
+
+  .dir :global(.dir-groups[data-query] .dir-list a) {
+    font-weight: 700;
+    color: var(--color-pine-800);
+  }
+
+  .dir :global(.dir-groups[data-query] .dir-list a::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .dir :global(.dir-groups[data-query] .dir-list li:hover) {
+    background: var(--color-mist-100);
+  }
+
+  .dir :global(.dir-groups[data-single] .dir-letter) {
+    display: none;
+  }
+
+  .dir :global(.dir-groups[data-single] .dir-group) {
+    margin-top: 0.75rem;
+  }
+
   .dir-none {
     margin-top: 2rem;
     color: var(--color-ink-600);
@@ -388,6 +442,7 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
 </style>
 
 <script>
+  import { normalizeArea } from './normalizeArea';
   import { formatNum } from '@/lib/format';
 
   const root = document.querySelector<HTMLElement>('[data-dir]');
@@ -397,34 +452,68 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-dir-type]')];
     const count = root.querySelector<HTMLElement>('[data-dir-count]')!;
     const none = document.querySelector<HTMLElement>('[data-dir-none]')!;
-    const rows = [...list.querySelectorAll<HTMLElement>('[data-n]')];
-    const groups = [...list.querySelectorAll<HTMLElement>('[data-group]')];
-    const letters = new Map([...document.querySelectorAll<HTMLElement>('[data-letter]')].map((a) => [a.dataset.letter, a]));
+    const reset = root.querySelector<HTMLButtonElement>('[data-dir-reset]')!;
+    const alphabet = document.querySelector<HTMLElement>('.dir-letters')!;
+    const groups = [...list.querySelectorAll<HTMLElement>('[data-group]')].map((group) => ({
+      group,
+      rows: [...group.querySelectorAll<HTMLElement>('[data-n]')],
+      count: group.querySelector<HTMLElement>('[data-gn]')!,
+      letter: alphabet.querySelector<HTMLElement>(`[data-letter="${group.id.slice(4)}"]`)!,
+    }));
     const hi = document.documentElement.lang.startsWith('hi');
     const fmt = (n: number) => formatNum(n, 'en');
 
+    const heading = document.getElementById('dir-all')!;
     let type = '';
     let t = 0;
     const run = () => {
-      const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      window.clearTimeout(t);
+      // Filtering deep in the sticky directory should reveal the first match.
+      const aboveViewport = heading.getBoundingClientRect().bottom < 0;
+      const words = normalizeArea(q.value).split(' ').filter(Boolean);
+      const totals = new Map<string, number>();
+      let matches = 0;
       let shown = 0;
-      for (const r of rows) {
-        const ok = (!type || r.dataset.t === type) && words.every((w) => r.dataset.n!.includes(w));
-        r.hidden = !ok;
-        if (ok) shown += 1;
-      }
+      let sections = 0;
       for (const g of groups) {
-        const n = g.querySelectorAll('[data-n]:not([hidden])').length;
-        g.hidden = n === 0;
-        g.querySelector('[data-gn]')!.textContent = fmt(n);
-        const letter = letters.get(g.id.slice(4));
-        if (letter) letter.hidden = n === 0;
+        let n = 0;
+        for (const row of g.rows) {
+          const key = row.dataset.t!;
+          const match = words.every((word) => row.dataset.n!.includes(word));
+          if (match) {
+            matches++;
+            totals.set(key, (totals.get(key) ?? 0) + 1);
+          }
+          const visible = match && (!type || key === type);
+          row.toggleAttribute('hidden', !visible);
+          if (visible) n++;
+        }
+        shown += n;
+        if (n) sections++;
+        g.group.hidden = g.letter.hidden = n === 0;
+        g.count.textContent = fmt(n);
       }
-      if (type) list.dataset.type = type;
-      else delete list.dataset.type;
-      count.textContent = hi ? `${fmt(shown)} नतीजे` : `${fmt(shown)} results`;
+      for (const button of buttons) {
+        const key = button.dataset.dirType!;
+        const n = key ? totals.get(key) ?? 0 : matches;
+        button.querySelector('.dir-tn')!.textContent = fmt(n);
+        button.hidden = !!key && !n && key !== type;
+      }
+      list.toggleAttribute('data-type', !!type);
+      list.toggleAttribute('data-query', words.length > 0);
+      list.toggleAttribute('data-single', sections === 1);
+      alphabet.hidden = sections < 2;
+      const unit = hi ? (shown === 1 ? 'नतीजा' : 'नतीजे') : (shown === 1 ? 'result' : 'results');
+      count.textContent = `${fmt(shown)} ${unit}`;
       none.hidden = shown > 0;
+      reset.hidden = !type && !q.value;
+      if (aboveViewport) heading.scrollIntoView({ behavior: 'instant' });
     };
+    reset.addEventListener('click', () => {
+      q.value = '';
+      buttons[0]!.click();
+      q.focus();
+    });
     q.addEventListener('input', () => {
       window.clearTimeout(t);
       t = window.setTimeout(run, 120);

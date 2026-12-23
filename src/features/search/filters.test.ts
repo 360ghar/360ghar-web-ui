@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { activeCount, legacySearchRedirect, parseFilters, toApiQuery, toSearchParams } from './filters';
+import { buildChips } from './filterChips';
+import { legacySearchRedirect, parseFilters, toApiQuery, toSearchParams } from './filters';
 
 const p = (s: string) => parseFilters(new URLSearchParams(s));
 
@@ -87,8 +88,8 @@ describe('round trip', () => {
   });
 
   it('counts active filters', () => {
-    expect(activeCount(p(''))).toBe(0);
-    expect(activeCount(p('purpose=buy&bhk=3&amenities=Gym&amenities=Parking'))).toBe(4);
+    expect(buildChips(p(''), 'en', [])).toHaveLength(0);
+    expect(buildChips(p('purpose=buy&bhk=3&amenities=Gym&amenities=Parking'), 'en', [])).toHaveLength(4);
   });
 });
 
