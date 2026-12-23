@@ -111,3 +111,13 @@ describe('legacyRedirect scraped localities (owner decision 2026-09-29)', () => 
     expect(legacyRedirect('/property-sidebar')).toBe('/properties');
   });
 });
+
+it('redirects known favicon aliases directly to language-neutral files without catching guessed paths', () => {
+  for (const dir of ['img', 'static', 'images', 'assets', 'icon']) {
+    expect(redirectLocation('/' + dir + '/favicon.ico', '?v=2')).toBe('/favicon.ico?v=2');
+  }
+  expect(redirectLocation('/hi/favicon.png')).toBe('/assets/images/logo/favicon-32.png');
+  for (const p of ['/favicon.ico', '/assets/images/logo/favicon-32.png', '/unknown/favicon.ico', '/locality/projects-in-sohna-sector-10-gurgaon/rent']) {
+    expect(redirectLocation(p)).toBeNull();
+  }
+});

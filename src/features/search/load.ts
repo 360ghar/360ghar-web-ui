@@ -30,8 +30,8 @@ async function requestCards(query: ReturnType<typeof toApiQuery>) {
 // Share only in-flight anonymous SSR searches. The key includes every API
 // parameter and no response, error or request stream survives completion.
 const pending = new Map<string, ReturnType<typeof requestCards>>();
-function searchCards(filters: Filters) {
-  const query = toApiQuery(filters, { limit: 12, total: true });
+export function searchCards(filters: Filters, page = { limit: 12, total: true }) {
+  const query = toApiQuery(filters, page);
   if (typeof window !== 'undefined') return requestCards(query);
   const key = JSON.stringify(query);
   const hit = pending.get(key);

@@ -1,18 +1,18 @@
 /**
- * Live homes for place pages, matched on the server from the full list of
- * homes (one cached call, shared with the sitemaps). The API's `locality`
+ * Live homes for place pages, matched on the server from the compact inventory of
+ * homes (one cached call, shared with city pages). The API's `locality`
  * filter is a substring match ("Sector 8" also returns Sector 85), so the
  * place pages match names exactly here instead.
  */
-import type { Property, PropertyImage } from '@/lib/api/types';
-import { allProperties } from '@/lib/listings/homes';
+import type { LocalityHome, PropertyImage } from '@/lib/api/types';
+import { localityHomes } from '@/lib/listings/homes';
 import { isPlaceholderPrice, percentile } from '@/lib/listings/prices';
 import { LISTED_LOCALITIES, citySlug, type Locality } from './data';
 
 /** Every live home, or null when the backend is down. Never throws. */
-export async function liveHomes(): Promise<Property[] | null> {
+export async function liveHomes(): Promise<LocalityHome[] | null> {
   try {
-    return await allProperties();
+    return await localityHomes();
   } catch {
     return null;
   }
@@ -20,25 +20,25 @@ export async function liveHomes(): Promise<Property[] | null> {
 
 const norm = (s: string | null | undefined) => ` ${(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 const AREA_TYPES = new Set(['locality', 'sector', 'phase']);
-const sameCity = (p: Property, l: Locality) => citySlug(p.city ?? '') === citySlug(l.city);
+const sameCity = (p: LocalityHome, l: Locality) => citySlug(p.city ?? '') === citySlug(l.city);
 
 /** Address parts that say where the home is, without "near X" parts. */
-function placeText(p: Property): string {
+function placeText(p: LocalityHome): string {
   const parts = [p.title, p.sub_locality, ...(p.full_address ?? '').split(',')].filter((x) => x && !/^\s*near\b/i.test(x));
   return norm(parts.join(' , '));
 }
 
-// A new allProperties snapshot has a new array identity. Never hold an old
+// A new localityHomes snapshot has a new array identity. Never hold an old
 // snapshot alive or redo normalization for every neighbor on every render.
-function indexHomes(homes: Property[]) {
+function indexHomes(homes: LocalityHome[]) {
   return homes.map((p) => ({
     home: p, city: citySlug(p.city ?? ''), locality: norm(p.locality),
     sub: norm(p.sub_locality), text: placeText(p),
   }));
 }
-const snapshots = new WeakMap<Property[], ReturnType<typeof indexHomes>>();
+const snapshots = new WeakMap<LocalityHome[], ReturnType<typeof indexHomes>>();
 
-export function homesIn(l: Locality, homes: Property[]): Property[] {
+export function homesIn(l: Locality, homes: LocalityHome[]): LocalityHome[] {
   let rows = snapshots.get(homes);
   if (!rows) {
     rows = indexHomes(homes);
@@ -52,7 +52,7 @@ export function homesIn(l: Locality, homes: Property[]): Property[] {
     .map((row) => row.home).sort(newestFirst);
 }
 
-export const newestFirst = (a: Property, b: Property) => (b.created_at ?? '').localeCompare(a.created_at ?? '');
+export const newestFirst = (a: LocalityHome, b: LocalityHome) => (b.created_at ?? '').localeCompare(a.created_at ?? '');
 
 /**
  * Homes of one purpose: how many, the lowest real price, and the middle half
@@ -61,7 +61,7 @@ export const newestFirst = (a: Property, b: Property) => (b.created_at ?? '').lo
  */
 export type Range = { n: number; min: number | null; lo: number | null; hi: number | null };
 
-function range(homes: Property[], price: (p: Property) => number | null | undefined, placeholder: (p: Property) => boolean = () => false): Range | null {
+function range(homes: LocalityHome[], price: (p: LocalityHome) => number | null | undefined, placeholder: (p: LocalityHome) => boolean = () => false): Range | null {
   if (!homes.length) return null;
   const v = homes
     .filter((p) => !placeholder(p))
@@ -74,8 +74,8 @@ function range(homes: Property[], price: (p: Property) => number | null | undefi
 export type Summary = { total: number; buy: Range | null; rent: Range | null; stay: Range | null };
 
 /** Counts and price ranges by purpose, from the homes themselves. */
-export function summarize(homes: Property[]): Summary {
-  const of = (purpose: Property['purpose']) => homes.filter((p) => p.purpose === purpose);
+export function summarize(homes: LocalityHome[]): Summary {
+  const of = (purpose: LocalityHome['purpose']) => homes.filter((p) => p.purpose === purpose);
   return {
     total: homes.length,
     buy: range(of('buy'), (p) => p.base_price, isPlaceholderPrice),
@@ -105,7 +105,7 @@ function photoRank(i: PropertyImage): number {
  * The most telling photo among some homes (newest first) that is not in `used`.
  * The pick is added to `used`, so cards on one page never repeat a photo.
  */
-export function bestPhoto(homes: Property[], used: Set<string>): string | null {
+export function bestPhoto(homes: LocalityHome[], used: Set<string>): string | null {
   const all = homes.flatMap((p, n) => [...(p.images ?? []).map((i) => ({ url: i.image_url, rank: photoRank(i), n })), { url: p.main_image_url ?? '', rank: 8, n }]);
   const pick = all.filter((x) => x.url && !used.has(x.url)).sort((a, b) => a.rank - b.rank || a.n - b.n)[0];
   if (!pick) return null;
@@ -113,7 +113,7 @@ export function bestPhoto(homes: Property[], used: Set<string>): string | null {
   return pick.url;
 }
 
-export type ListedPlace = { locality: Locality; homes: Property[]; photo: string | null };
+export type ListedPlace = { locality: Locality; homes: LocalityHome[]; photo: string | null };
 
 const areasByCity = new Map<string, Map<string, Locality>>();
 function areaIndex(city: string) {
@@ -134,9 +134,9 @@ function areaIndex(city: string) {
  * under the area entity (sector, locality, phase) that matches its locality.
  * `used` holds the photo URLs already on the page; each place gets its own photo.
  */
-export function listedPlaces(homes: Property[], city = 'gurgaon', used: Set<string> = new Set()): ListedPlace[] {
+export function listedPlaces(homes: LocalityHome[], city = 'gurgaon', used: Set<string> = new Set()): ListedPlace[] {
   const areas = areaIndex(city);
-  const groups = new Map<Locality, Property[]>();
+  const groups = new Map<Locality, LocalityHome[]>();
   for (const p of homes) {
     const l = areas.get(norm(p.locality));
     if (l && sameCity(p, l)) {
@@ -152,7 +152,7 @@ export function listedPlaces(homes: Property[], city = 'gurgaon', used: Set<stri
 }
 
 /** Lowest and highest real asking price of the homes for sale, or null when none has one. Stand-in prices are skipped. */
-export function saleBounds(homes: Property[]): { n: number; low: number; high: number } | null {
+export function saleBounds(homes: LocalityHome[]): { n: number; low: number; high: number } | null {
   const v = homes
     .filter((p) => p.purpose === 'buy' && !isPlaceholderPrice(p))
     .map((p) => p.base_price)
@@ -164,8 +164,8 @@ export function saleBounds(homes: Property[]): { n: number; low: number; high: n
  * Title of a locality page from live listings: the place, asking prices when
  * a listing has a real price, and the month. Null when empty or too long.
  */
-export function localityTitle(name: string, city: string, homes: Property[], month: string, hi = false): string | null {
-  const priced = (p: Property) => (p.purpose === 'buy' ? !isPlaceholderPrice(p) && (p.base_price ?? 0) > 0 : (p.monthly_rent ?? 0) > 0);
+export function localityTitle(name: string, city: string, homes: LocalityHome[], month: string, hi = false): string | null {
+  const priced = (p: LocalityHome) => (p.purpose === 'buy' ? !isPlaceholderPrice(p) && (p.base_price ?? 0) > 0 : (p.monthly_rent ?? 0) > 0);
   const parts = [
     ...(homes.some(priced) ? [hi ? 'लिस्टेड कीमतें' : 'listed prices'] : []),
     ...(homes.some((p) => p.bedrooms === 2 && priced(p)) ? [hi ? '2 BHK की कीमतें' : '2 BHK listed prices'] : []),

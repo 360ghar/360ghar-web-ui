@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+import { pilotLayouts } from './locality-pilot.mjs';
 import { localitySlug } from '../src/features/localities/slugs.ts';
 
 const root = 'dist/client';
@@ -17,6 +18,24 @@ const expected = rows.map(localitySlug).filter((slug) => /^[a-z0-9-]+$/.test(slu
 const assets = new Set(files);
 const missing = expected.filter((slug) => !assets.has(join('art', 'localities', slug + '.json')));
 if (!expected.length || missing.length) throw new Error('Incomplete locality art: ' + missing.length + ' missing of ' + expected.length + ' expected. ' + missing.slice(0, 5).join(', '));
+const layouts = [...pilotLayouts(rows)];
+if (layouts.length !== 512 || files.some((f) => f.includes('locality-layout/'))) throw new Error('Unexpected pilot coverage or public HTML route');
+for (const { path, asset } of layouts) {
+  const html = readFileSync(join(root, asset), 'utf8');
+  const en = path.replace(/^\/hi\//, '/');
+  const other = path.startsWith('/hi/') ? en : '/hi' + path;
+  const links = html.split('</head>')[0].match(/<link\b[^>]*>/g) ?? [];
+  for (const lang of ['en', 'hi', 'x-default']) {
+    const url = 'https://360ghar.com' + (lang === 'hi' ? '/hi' : '') + en;
+    const tags = links.filter((tag) => tag.includes('rel="alternate"') && tag.includes('hreflang="' + lang + '"'));
+    if (tags.length !== 1 || !tags[0].includes('href="' + url + '"')) throw new Error('Invalid ' + lang + ' alternate in ' + asset);
+  }
+  if (!html.includes('rel="canonical" href="https://360ghar.com' + path + '"')
+      || !html.includes('href="' + other + '"') || html.includes('locality-layout/')
+      || html.split('</head>')[0].includes('noindex') || !html.includes('SearchResults')) {
+    throw new Error('Invalid locality layout: ' + asset);
+  }
+}
 const run = spawnSync('node_modules/.bin/wrangler', ['deploy', '--dry-run'], { encoding: 'utf8', maxBuffer: 8 * 1024 ** 2 });
 const size = Number(run.stdout?.match(/Total Upload:\s*([\d.]+) KiB/)?.[1]);
 if (run.status !== 0 || !size || size > 64 * 1024) throw new Error('Check Workers Free 64 MiB uncompressed upload limit: ' + (run.stderr || run.stdout?.slice(-512)));

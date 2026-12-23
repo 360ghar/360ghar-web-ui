@@ -5,6 +5,9 @@ const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:8787');
 assert(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 const fixture = process.argv[3] ?? '';
 assert(/^(empty|[1-9]\d*)$/.test(fixture), 'Pass the local origin followed by empty or the expected property ID');
+const mode = process.argv[4] ?? '--enabled';
+assert(['--enabled', '--disabled'].includes(mode), 'Pass --enabled (default) or --disabled');
+const expectPilot = fixture === 'empty' && mode === '--enabled';
 const get = (path) => fetch(new URL(path, origin), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
 const xml = await (await get('/sitemap-localities.xml')).text();
 const urls = [...xml.matchAll(/<loc>https:\/\/360ghar\.com([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -41,3 +44,42 @@ for (const intent of [true, false]) {
   }
   console.log(sample.length, intent ? 'intent pages passed' : 'overview pages passed');
 }
+
+// The empty fixture must serve the build's amenity catalog, including its order.
+// A cookie forces the ordinary renderer for a like-for-like markup comparison.
+const content = (html) => html.replace(/<style[^>]*>[\s\S]*?<\/style>|<link rel="stylesheet"[^>]*>/g, '');
+for (const prefix of ['', '/hi']) {
+  for (const intent of ['buy', 'rent']) {
+    const path = prefix + '/locality/sector-56-gurgaon/' + intent;
+    const res = await get(path);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-locality-render'), expectPilot ? 'pilot' : null);
+    assert.equal(res.headers.get('x-robots-tag'), null);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    const html = await res.text();
+    assert(!html.includes('locality-layout/'));
+    if (fixture !== 'empty') assert(html.includes('href="' + prefix + '/property/' + fixture + '"'));
+    const dynamic = await fetch(new URL(path, origin), { headers: { Cookie: 'local-test=true' }, signal: AbortSignal.timeout(15000) });
+    assert.equal(dynamic.headers.get('x-locality-render'), null);
+    assert.equal(res.headers.get('cloudflare-cdn-cache-control'), dynamic.headers.get('cloudflare-cdn-cache-control'));
+    assert(content(html) === content(await dynamic.text()), path + ' changed server HTML');
+    for (const query of ['?bedrooms_min=3', '?utm_source=fixture']) {
+      const filtered = await get(path + query);
+      assert.equal(filtered.status, 200);
+      assert.equal(filtered.headers.get('x-locality-render'), null);
+      await filtered.body?.cancel();
+    }
+    const asset = await get('/layout-data/' + (prefix ? 'hi' : 'en') + '/sector-56-gurgaon/' + intent + '.bin');
+    assert.equal(asset.status, 404);
+    assert.equal(asset.headers.get('x-robots-tag'), 'noindex');
+    assert.equal(await asset.text(), '');
+  }
+}
+const legacy = await get('/hi/locality/sector-56/buy?bhk=2');
+assert.equal(legacy.status, 301);
+assert.equal(new URL(legacy.headers.get('location'), origin).pathname, '/hi/locality/sector-56-gurgaon/buy');
+assert.equal(new URL(legacy.headers.get('location'), origin).search, '?bhk=2');
+const unknown = await get('/locality/this-place-is-missing-gurgaon/buy');
+assert.equal(unknown.status, 404);
+assert((await unknown.text()).split('</head>')[0].includes('noindex'));
+console.log('Pilot and fallback HTML, private and filtered requests, redirects and 404s passed');

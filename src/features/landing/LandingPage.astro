@@ -8,9 +8,8 @@
  * median price per sq ft), a chart of listed prices, notes from
  * landingTypeContext.json, and links to nearby pages.
  */
-import type { ListingPage } from '@/features/search/listingItem';
+import type { ListingItem, ListingPage } from '@/features/search/listingItem';
 import typeContext from '@/data/landingTypeContext.json';
-import type { Property } from '@/lib/api/types';
 import type { AmenityOption } from '@/features/search/listingItem';
 import type { ApiError } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/locale';
@@ -39,7 +38,7 @@ type Props = {
   error: ApiError | null;
   amenities: AmenityOption[];
   locale: Locale;
-  homes: Property[] | null;
+  homes: ListingItem[] | null;
   related: Related[];
 };
 

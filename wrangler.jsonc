@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "360ghar-web-ui",
-  // Adapter-generated worker entry (Astro 6+ unified package entrypoint).
-  "main": "@astrojs/cloudflare/entrypoints/server",
+  // The bounded locality pilot delegates all other requests to the Astro handler.
+  "main": "./src/worker.ts",
   "compatibility_date": "2026-11-02",
   "compatibility_flags": [
     // Node.js API compat for the SSR bundle.
@@ -11,8 +11,10 @@
     // api.360ghar.com (same zone) are not intercepted by this Worker.
     "global_fetch_strictly_public"
   ],
+  "vars": { "LOCALITY_HTML_PILOT": "1" },
   "assets": {
     "binding": "ASSETS",
+    "run_worker_first": ["/layout-data/*"],
     "directory": "./dist"
   },
   // Edge cache in front of the Worker: honors s-maxage + stale-while-revalidate

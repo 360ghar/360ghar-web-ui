@@ -4,6 +4,7 @@ import { localeFromPath, localizePath } from '@/lib/i18n/locale';
 import { parseFilters, type Filters } from '@/features/search/filters';
 import { loadFirstPage } from '@/features/search/load';
 import { listingMatch, localitySlug } from './slugs';
+import { requestPages } from './requestPages';
 import { resolveIntent } from './intentIndex';
 
 /**
@@ -26,7 +27,7 @@ export async function loadLocalityIntent(Astro: AstroGlobal) {
   let filters: Filters | null = null;
   if (l && intent) {
     filters = { ...parseFilters(Astro.url.searchParams), purpose: intent, ...listingMatch(l) };
-    first = await loadFirstPage(filters);
+    first = requestPages.get(Astro.request) ?? await loadFirstPage(filters);
     cachePage(Astro, 'hour', { error: Boolean(first.error) });
   } else {
     respond(Astro, 'hour', { notFound: true });

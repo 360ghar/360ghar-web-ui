@@ -101,3 +101,7 @@
 
 /art/localities/*
   X-Robots-Tag: noindex
+
+/layout-data/*
+  Content-Type: application/octet-stream
+  X-Robots-Tag: noindex

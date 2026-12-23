@@ -44,7 +44,9 @@ export default defineConfig({
     hooks: {
       'astro:build:done': async ({ dir }) => {
         const { writeLocalityArt } = await import('./scripts/locality-art.mjs');
+        const { moveLayouts } = await import('./scripts/locality-pilot.mjs');
         writeLocalityArt(dir);
+        moveLayouts(dir);
       },
     },
   }],

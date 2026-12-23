@@ -4,7 +4,7 @@
  * intent, the places with homes now, the newest homes, homes near office
  * hubs, localities and the tools to check before deciding.
  */
-import type { Property } from '@/lib/api/types';
+import type { LocalityHome } from '@/lib/api/types';
 import type { Locale } from '@/lib/i18n/locale';
 import { localizer } from '@/lib/i18n/locale';
 import FavouriteButton from '@/features/favourites/FavouriteButton';
@@ -24,7 +24,7 @@ import { CITIES } from './model';
 import { CITY_META, cityFaqs } from './cities';
 import { LANDMARKS, NEAR_HI } from './loadNear';
 
-type Props = { city: string; homes: Property[]; listed: ListedPlace[]; failed: boolean; locale: Locale };
+type Props = { city: string; homes: LocalityHome[]; listed: ListedPlace[]; failed: boolean; locale: Locale };
 const { city, homes, listed, failed, locale } = Astro.props;
 const hi = locale === 'hi';
 const L = localizer(locale);
