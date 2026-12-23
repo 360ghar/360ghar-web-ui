@@ -721,6 +721,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/properties/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List property cards
+         * @description Same filters, viewer masking and cursors as the full list, without detail fields.
+         */
+        get: operations["get_property_cards_api_v1_properties_cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/properties/semantic-search": {
         parameters: {
             query?: never;
@@ -12594,6 +12614,25 @@ export interface components {
              */
             total: number | null;
         };
+        /** CursorPage[PropertyCard] */
+        CursorPage_PropertyCard_: {
+            /** Items */
+            items: components["schemas"]["PropertyCard"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Has More
+             * @default false
+             */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /**
+             * Total
+             * @description Set only when the request sets include_total=true; otherwise null.
+             */
+            total: number | null;
+        };
         /** CursorPage[Property] */
         CursorPage_Property_: {
             /** Items */
@@ -18899,6 +18938,51 @@ export interface components {
             icon?: string | null;
             /** Category */
             category?: string | null;
+        };
+        /**
+         * PropertyCard
+         * @description Public search result fields consumed by the SSR card, map and gallery.
+         */
+        PropertyCard: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            property_type: components["schemas"]["PropertyType"];
+            purpose: components["schemas"]["PropertyPurpose"];
+            /** Base Price */
+            base_price: number;
+            /** Monthly Rent */
+            monthly_rent?: number | null;
+            /** Daily Rate */
+            daily_rate?: number | null;
+            /** Price Per Sqft */
+            price_per_sqft?: number | null;
+            /** Bedrooms */
+            bedrooms?: number | null;
+            /** Bathrooms */
+            bathrooms?: number | null;
+            /** Area Sqft */
+            area_sqft?: number | null;
+            furnishing_level?: components["schemas"]["FurnishingLevel"] | null;
+            /** Locality */
+            locality?: string | null;
+            /** Sub Locality */
+            sub_locality?: string | null;
+            /** City */
+            city?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Distance Km */
+            distance_km?: number | null;
+            /** Main Image Url */
+            main_image_url?: string | null;
+            /** Virtual Tour Url */
+            virtual_tour_url?: string | null;
+            /** Images */
+            images?: components["schemas"]["PropertyImage"][] | null;
         };
         /**
          * PropertyCreate
@@ -25215,6 +25299,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_Property_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_property_cards_api_v1_properties_cards_get: {
+        parameters: {
+            query?: {
+                /** @description Latitude for location-based search */
+                lat?: number | null;
+                /** @description Longitude for location-based search */
+                lng?: number | null;
+                /** @description Search radius in km */
+                radius?: number;
+                /** @description Search query for text or semantic search */
+                q?: string | null;
+                /** @description Enable semantic vector similarity search */
+                semantic_search?: boolean;
+                /** @description Filter by property IDs */
+                ids?: number[] | null;
+                property_type?: components["schemas"]["PropertyType"][] | null;
+                purpose?: components["schemas"]["PropertyPurpose"] | null;
+                price_min?: number | null;
+                price_max?: number | null;
+                bedrooms_min?: number | null;
+                bedrooms_max?: number | null;
+                bathrooms_min?: number | null;
+                bathrooms_max?: number | null;
+                area_min?: number | null;
+                area_max?: number | null;
+                /** @description Listing status */
+                status?: components["schemas"]["PropertyStatus"] | null;
+                city?: string | null;
+                /** @description Exact locality name (case-insensitive) */
+                locality?: string | null;
+                /** @description Exact sub-locality name (case-insensitive) */
+                sub_locality?: string | null;
+                pincode?: string | null;
+                /** @description Exact society type (case-insensitive) */
+                society_type?: string | null;
+                /** @description Listings that carry every given society vibe tag */
+                society_vibe_tags?: string[] | null;
+                amenities?: string[] | null;
+                features?: string[] | null;
+                /** @description Furnishing levels: furnished, semi_furnished, unfurnished */
+                furnishing?: components["schemas"]["FurnishingLevel"][] | null;
+                /** @description Kitchen types: vegetarian, non_vegetarian, eggetarian, any */
+                kitchen_type?: components["schemas"]["KitchenType"][] | null;
+                /** @description Ventilation: good, average, poor */
+                ventilation_type?: components["schemas"]["VentilationType"][] | null;
+                /** @description Minimum window count */
+                windows_min?: number | null;
+                /** @description Require a lift amenity */
+                has_lift?: boolean | null;
+                gender_preference?: components["schemas"]["ListingGenderPreference"] | null;
+                sharing_type?: components["schemas"]["ListingSharingType"] | null;
+                /** @description Minimum availability date (YYYY-MM-DD) */
+                available_from?: string | null;
+                /** @description Move-in timeline. flexible applies no filter. */
+                move_in?: components["schemas"]["MoveInTimeline"] | null;
+                parking_spaces_min?: number | null;
+                floor_number_min?: number | null;
+                floor_number_max?: number | null;
+                age_max?: number | null;
+                /** @description Check-in date (YYYY-MM-DD) */
+                check_in?: string | null;
+                /** @description Check-out date (YYYY-MM-DD) */
+                check_out?: string | null;
+                guests?: number | null;
+                /** @description Sort by: distance, price_low, price_high, newest, popular, relevance */
+                sort_by?: components["schemas"]["SortBy"];
+                /** @description Exclude properties already swiped by the authenticated user */
+                exclude_swiped?: boolean;
+                /** @description Opaque pagination cursor from a prior response's next_cursor. */
+                cursor?: string | null;
+                /** @description Max items to return (1-100). */
+                limit?: number;
+                /** @description If true, include a total count (extra COUNT query). */
+                include_total?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_PropertyCard_"];
                 };
             };
             /** @description Validation Error */
