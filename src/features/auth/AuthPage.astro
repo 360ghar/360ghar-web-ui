@@ -31,7 +31,7 @@ const [title, description] = META[mode][locale === 'hi' ? 'hi' : 'en'];
       <div class="auth-art" aria-hidden="true">
         <Diorama class="auth-diorama" label="" />
       </div>
-      <div class="auth-sheet sheet">
+      <div class="auth-sheet sheet" data-mode={mode}>
         <AuthFlows client:only="react" mode={mode} locale={locale}>
           <div slot="fallback" class="auth-card" aria-busy="true">
             <span class="skeleton h-9 w-48"></span>
@@ -82,15 +82,15 @@ const [title, description] = META[mode][locale === 'hi' ? 'hi' : 'en'];
     }
 
     .auth-grid {
-      grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
-      gap: 2rem;
+      grid-template-columns: minmax(0, 31.5rem) minmax(0, 1fr);
+      max-width: 74rem;
     }
 
     .auth-art {
       order: 2;
       margin-inline: 0;
       height: auto;
-      border-radius: var(--radius-lg);
+      border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
     }
 
     .auth-art :global(.auth-diorama) {
@@ -98,17 +98,28 @@ const [title, description] = META[mode][locale === 'hi' ? 'hi' : 'en'];
     }
 
     .auth-sheet {
+      display: grid;
+      align-items: center;
+      max-width: none;
+      padding: 2.25rem 2.5rem;
       margin-top: 0;
+      border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+      border: 1px solid var(--color-ink-100);
+      border-right: none;
+      box-shadow: none;
     }
   }
 
   .auth-sheet :global(.auth-title) {
-    font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+    font-size: clamp(1.625rem, 1.375rem + 1.5vw, 2.25rem);
+    text-wrap: balance;
   }
 
   .auth-sheet :global(.auth-lead) {
-    margin-top: 0.5rem;
-    color: var(--color-ink-800);
+    margin-top: 0.375rem;
+    color: var(--color-ink-600);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
   }
 
   .auth-sheet :global(.auth-change) {
@@ -122,39 +133,118 @@ const [title, description] = META[mode][locale === 'hi' ? 'hi' : 'en'];
     font-weight: 600;
   }
 
-  /* Steps: plain text, the current one in ink, done ones with a tick. */
   .auth-sheet :global(.auth-steps) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.125rem;
-    margin-top: 1rem;
-    font-size: 0.875rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    margin-top: 1.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
     color: var(--color-ink-600);
   }
 
   .auth-sheet :global(.auth-steps li) {
-    display: inline-flex;
-    align-items: center;
+    display: flex;
+    align-items: flex-start;
     gap: 0.375rem;
+    border-top: 3px solid var(--color-ink-100);
+    padding-top: 0.625rem;
   }
 
   .auth-sheet :global(.auth-steps li > span) {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: var(--color-mist-100);
+    border-radius: 50%;
     font-weight: 700;
   }
 
   .auth-sheet :global(.auth-steps [data-state='now']) {
+    border-color: var(--color-kesar-500);
     color: var(--color-ink-950);
-    font-weight: 600;
+    font-weight: 700;
+  }
+
+  .auth-sheet :global(.auth-steps [data-state='now'] > span) {
+    background: var(--color-pine-800);
+    color: var(--color-paper);
   }
 
   .auth-sheet :global(.auth-steps [data-state='done']) {
+    border-color: var(--color-leaf-700);
     color: var(--color-leaf-700);
   }
 
-  .auth-sheet :global(.auth-body) {
-    margin-top: 1.5rem;
+  .auth-sheet :global(.auth-card) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .auth-sheet :global(.auth-google) {
+    border: 1px solid var(--color-ink-200);
+    box-shadow: none;
+  }
+
+  .auth-sheet :global(.auth-password) {
     display: grid;
-    gap: 1rem;
+  }
+
+  .auth-sheet :global(.auth-password .field) {
+    display: contents;
+  }
+
+  .auth-sheet :global(.auth-password .field-label) {
+    margin-bottom: 0.375rem;
+  }
+
+  .auth-sheet :global(.auth-password .input),
+  .auth-sheet :global(.auth-password .btn) {
+    grid-area: 2 / 1;
+  }
+
+  .auth-sheet :global(.auth-password .input) {
+    padding-inline-end: 5rem;
+  }
+
+  .auth-sheet :global(.auth-password .btn) {
+    justify-self: end;
+    padding-inline: 0.875rem;
+  }
+
+  .auth-sheet :global(.auth-password .field-error) {
+    margin-top: 0.375rem;
+  }
+
+  .auth-sheet :global(.check) {
+    font-size: 0.875rem;
+  }
+
+  /* Give the first and last labels room on a phone without wrapping “Your details”. */
+  @media (min-width: 24rem) and (width < 32rem) {
+    .auth-sheet[data-mode='register'] :global(.auth-steps) {
+      grid-template-columns: 1.2fr 0.75fr 1.05fr;
+    }
+  }
+
+  @media (width < 24rem) {
+    .auth-sheet {
+      padding-inline: 1rem;
+    }
+
+    .auth-sheet :global(.auth-steps li) {
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+  }
+
+  .auth-sheet :global(.auth-body) {
+    margin-top: 1.25rem;
+    display: grid;
+    gap: 0.75rem;
   }
 
   .auth-sheet :global(.auth-or) {
@@ -183,6 +273,7 @@ const [title, description] = META[mode][locale === 'hi' ? 'hi' : 'en'];
 
   .auth-sheet :global(.auth-switch) {
     text-align: center;
+    font-size: 0.9375rem;
     color: var(--color-ink-800);
   }
 

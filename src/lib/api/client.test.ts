@@ -94,6 +94,19 @@ describe('api client', () => {
     expect([...store.values()][0]!.headers.get('cache-control')).toBe('public, max-age=300');
   });
 
+  it.each([[300, 0, 15], [20, 11, 9], [300, 15, 15]])('reserves freshness for the origin and isolate on manifests (%i, age %i)', async (ttl, age, expected) => {
+    const store = stubEdgeCache();
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ items: [], truncated: false }, {
+      headers: { 'cache-control': 'public, max-age=' + ttl, age: String(age) },
+    })));
+    const original = await api.GET('/api/v1/content/manifest');
+    expect(original.response.headers.get('age')).toBe(String(age));
+    const hit = await api.GET('/api/v1/content/manifest');
+    expect(store.size).toBe(1);
+    expect(hit.response.headers.get('cache-control')).toBe('public, max-age=' + expected);
+    expect(hit.response.headers.has('age')).toBe(false);
+  });
+
   it('does not store server errors, no-store responses or writes in the edge cache', async () => {
     const store = stubEdgeCache();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500 })));
@@ -188,5 +201,46 @@ describe('api client', () => {
     await client.call(client.api.GET('/api/v1/amenities'));
     vi.unstubAllEnvs();
     expect(client.sawNoStore()).toBe(true);
+  });
+});
+
+describe('SSR caching and deadlines', () => {
+  it('never reads or writes a shared entry with credentials', async () => {
+    const cache = { match: vi.fn(), put: vi.fn() };
+    vi.stubGlobal('caches', { default: cache });
+    vi.stubGlobal('fetch', vi.fn(async () => ok(page([]))));
+    for (const key of ['authorization', 'cookie']) {
+      await call(api.GET('/api/v1/amenities', { headers: { [key]: 'test' } }));
+    }
+    expect(cache.match).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it.each(['no-store', 'private', 'no-cache', 'public, max-age=0', 'set-cookie'])('skips shared writes for %s', async (directive) => {
+    const cache = { match: vi.fn(async () => undefined), put: vi.fn(async () => undefined) };
+    vi.stubGlobal('caches', { default: cache });
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      const response = ok(page([]));
+      response.headers.set(directive === 'set-cookie' ? 'set-cookie' : 'cache-control', directive);
+      return response;
+    }));
+    await call(api.GET('/api/v1/amenities'));
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it('does not sleep beyond the remaining SSR retry budget', async () => {
+    const fetch = vi.fn(async () => new Response('busy', { status: 503, headers: { 'retry-after': '2' } }));
+    vi.stubGlobal('fetch', fetch);
+    vi.useFakeTimers();
+    try {
+      const done = vi.fn();
+      const result = attempt(api.GET('/api/v1/amenities', timeoutMs(100))).then(done);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toHaveBeenCalledWith(expect.objectContaining({ error: expect.objectContaining({ status: 503 }) }));
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await result;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

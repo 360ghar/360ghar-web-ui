@@ -4181,6 +4181,154 @@
         ]
       }
     },
+    "/api/v1/properties/locality-inventory": {
+      "get": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "Get Locality Inventory",
+        "description": "Newest public listings for locality matches, price summaries and photo selection.",
+        "operationId": "get_locality_inventory_api_v1_properties_locality_inventory_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque pagination cursor from a prior response's next_cursor.",
+              "title": "Cursor"
+            },
+            "description": "Opaque pagination cursor from a prior response's next_cursor."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Max items to return (1-100).",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Max items to return (1-100)."
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "If true, include a total count (extra COUNT query).",
+              "default": false,
+              "title": "Include Total"
+            },
+            "description": "If true, include a total count (extra COUNT query)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_LocalityHome_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/properties/landing-counts": {
+      "get": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "Get Landing Counts",
+        "description": "Public counts by purpose and type, including city aliases. Absent groups have zero homes.",
+        "operationId": "get_landing_counts_api_v1_properties_landing_counts_get",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S",
+              "title": "City"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LandingCount"
+                  },
+                  "title": "Response Get Landing Counts Api V1 Properties Landing Counts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/properties/semantic-search": {
       "get": {
         "tags": [
@@ -49632,6 +49780,58 @@
         ],
         "title": "CursorPage[Lease]"
       },
+      "CursorPage_LocalityHome_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LocalityHome"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "Set only when the request sets include_total=true; otherwise null."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more",
+          "limit",
+          "total"
+        ],
+        "title": "CursorPage[LocalityHome]"
+      },
       "CursorPage_MaintenanceRequest_": {
         "properties": {
           "items": {
@@ -58713,6 +58913,33 @@
         ],
         "title": "LandUsageResponse"
       },
+      "LandingCount": {
+        "properties": {
+          "purpose": {
+            "$ref": "#/components/schemas/PropertyPurpose"
+          },
+          "property_type": {
+            "$ref": "#/components/schemas/PropertyType"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "city_total": {
+            "type": "integer",
+            "title": "City Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purpose",
+          "property_type",
+          "total",
+          "city_total"
+        ],
+        "title": "LandingCount",
+        "description": "One public inventory bucket, before and after filtering to the requested city."
+      },
       "LastMethodRequest": {
         "properties": {
           "method": {
@@ -60342,6 +60569,233 @@
           "entire_flat"
         ],
         "title": "ListingSharingType"
+      },
+      "LocalityHome": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "property_type": {
+            "$ref": "#/components/schemas/PropertyType"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/PropertyPurpose"
+          },
+          "base_price": {
+            "type": "number",
+            "title": "Base Price"
+          },
+          "monthly_rent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Rent"
+          },
+          "daily_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Rate"
+          },
+          "price_per_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Per Sqft"
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bedrooms"
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathrooms"
+          },
+          "area_sqft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Sqft"
+          },
+          "furnishing_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FurnishingLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "locality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locality"
+          },
+          "sub_locality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub Locality"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "main_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Image Url"
+          },
+          "virtual_tour_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Virtual Tour Url"
+          },
+          "images": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PropertyImage"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
+          "full_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Address"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "property_type",
+          "purpose",
+          "base_price",
+          "created_at"
+        ],
+        "title": "LocalityHome",
+        "description": "Anonymous cards with the public matching and sort fields used by place pages."
       },
       "LocationUpdate": {
         "properties": {

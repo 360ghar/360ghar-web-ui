@@ -41,11 +41,12 @@ const L = localizer(locale);
 const { lead, homes, count, localities, posts: blog, faqs, homesError, facts } = data;
 const c = COPY[locale];
 
-const leadPhotos = lead ? galleryPhotos(lead).slice(0, 5) : [];
+const gallery = lead ? galleryPhotos(lead) : [];
+const leadPhotos = gallery.slice(0, 5);
 const leadName = lead ? homeKind(lead, locale) : '';
 const leadPrice = lead ? listingPrice(lead, locale) : null;
 const leadArea = lead ? areaSqft(lead.area_sqft, locale) : null;
-const leadCount = lead ? galleryPhotos(lead).length : 0;
+const leadCount = gallery.length;
 const ExploreHeading = localities.length ? 'h3' : 'h2';
 
 const explore = [
@@ -83,10 +84,14 @@ const pmFeatures = c.owner;
       {count ? <span class="visually-hidden">{count} </span> : null}
       {count ? t('site:home.countLead') : t('site:home.countFallback')}
     </h2>
-    <a class="link home-count-link" href={L('/properties')}>
-      {t('site:home.seeAll')}
-      <Icon name="arrow-up-right" size={16} class="arrow" />
-    </a>
+    {
+      lead || homes.length ? (
+        <a class="link home-count-link" href={L('/properties')}>
+          {t('site:home.seeAll')}
+          <Icon name="arrow-up-right" size={16} class="arrow" />
+        </a>
+      ) : null
+    }
   </div>
 
   {
@@ -169,8 +174,8 @@ const pmFeatures = c.owner;
           <StateBlock
             scene={homesError ? 'offline' : 'empty'}
             level={3}
-            title={t('site:home.listingsError')}
-            body={t('site:home.listingsErrorBody')}
+            title={homesError ? t('site:home.listingsError') : c.emptyTitle}
+            body={homesError ? t('site:home.listingsErrorBody') : c.emptyBody}
             action={{ href: L('/properties'), label: t('site:home.seeAll'), icon: 'search' }}
           />
         </div>

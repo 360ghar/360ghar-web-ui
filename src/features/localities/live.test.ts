@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Property } from '@/lib/api/types';
+import type { LocalityHome } from '@/lib/api/types';
 
-vi.mock('@/lib/listings/homes', () => ({ allProperties: async () => [] }));
+vi.mock('@/lib/listings/homes', () => ({ localityHomes: async () => [] }));
 
 const { ALL_LOCALITIES, isThinLocality, landmarksFor, resolveLocality } = await import('./data');
 const { bestPhoto, homesIn, listedPlaces, localityTitle, summarize } = await import('./live');
 const { placeScene } = await import('./vignette');
 
 let id = 0;
-const home = (p: Partial<Property>) => ({ id: (id += 1), city: 'Gurugram', purpose: 'buy', property_type: 'apartment', base_price: 1e7, created_at: `2026-01-${10 + id}`, ...p }) as Property;
+const home = (p: Partial<LocalityHome>) => ({ id: (id += 1), city: 'Gurugram', purpose: 'buy', property_type: 'apartment', base_price: 1e7, created_at: `2026-01-${10 + id}`, ...p }) as LocalityHome;
 const place = (slug: string) => resolveLocality(slug)!.locality;
 
 describe('homesIn', () => {

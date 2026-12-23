@@ -6,7 +6,7 @@ import type { Locale } from '@/lib/i18n/locale';
 import { loginHref } from '@/features/auth/flows';
 import { Icon } from '@/ui/icons/Icon';
 import { toast } from '@/ui/react/Toaster';
-import { loadFavourites, toggleFavourite, useFavourites } from './store';
+import { favouriteSession, loadFavourites, toggleFavourite, useFavourites } from './store';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
 
 type Props = { propertyId: number; locale?: Locale; initial?: boolean; variant?: 'overlay' | 'inline' };
@@ -35,14 +35,23 @@ function Button({ propertyId, locale = 'en', initial = false, variant = 'overlay
       window.location.assign(loginHref(locale));
       return;
     }
+    const signal = favouriteSession();
+    const showError = (error: unknown) => {
+      if (!signal.aborted) toast(describeError(error, locale).title, 'error');
+    };
     const on = !liked;
     setPending(true);
     try {
       await toggleFavourite(propertyId, on);
+      if (signal.aborted) return;
       haptic('tap');
-      toast(on ? t.saved : t.removed, 'success', on ? undefined : { label: locale === 'hi' ? 'वापस लाएँ' : 'Undo', run: () => void toggleFavourite(propertyId, true).catch((e) => toast(describeError(e, locale).title, 'error')) });
+      toast(on ? t.saved : t.removed, 'success', on ? undefined : {
+        label: locale === 'hi' ? 'वापस लाएँ' : 'Undo',
+        signal,
+        run: () => void toggleFavourite(propertyId, true).catch(showError),
+      });
     } catch (error) {
-      toast(describeError(error, locale).title, 'error');
+      showError(error);
     } finally {
       setPending(false);
     }

@@ -58,7 +58,7 @@ const fold = cutBandPath('home-hero-fold', 1440, 22, 44);
       <div class="home-search-sheet">
         {/* Idle, not load: the form is a server-rendered GET form, so it works
             without JS; hydration only adds suggestions (docs/perf/baseline.md). */}
-        <HeroSearch client:idle locale={locale} postLink="none" />
+        <HeroSearch client:idle locale={locale} />
       </div>
     </div>
   </div>
@@ -112,7 +112,7 @@ const fold = cutBandPath('home-hero-fold', 1440, 22, 44);
     flex-direction: column;
     justify-content: space-between;
     gap: clamp(1.5rem, 4vh, 3rem);
-    padding-block: clamp(2rem, 6vh, 4rem) clamp(2rem, 8vh, 5rem);
+    padding-block: clamp(2rem, 6vh, 4rem) clamp(1rem, 5vh, 3rem);
     /* The stack lies over the whole scene, so it must not swallow the pointer:
        the layers ease toward the cursor. Only the sheet is a real surface. */
     pointer-events: none;
@@ -163,7 +163,7 @@ const fold = cutBandPath('home-hero-fold', 1440, 22, 44);
 
   .home-search-sheet {
     pointer-events: auto;
-    padding: 1rem;
+    padding: 1rem 1rem 0.5rem;
     background: var(--color-paper);
     border-radius: var(--radius-xl);
     box-shadow: 0 2px 2px rgb(var(--tint) / 0.06), 0 18px 32px -14px rgb(var(--tint) / 0.24);
@@ -171,7 +171,7 @@ const fold = cutBandPath('home-hero-fold', 1440, 22, 44);
 
   @media (min-width: 48rem) {
     .home-search-sheet {
-      padding: 1.25rem 1.5rem;
+      padding: 1.25rem 1.5rem 0.5rem;
     }
   }
 </style>

@@ -26,7 +26,7 @@ test('directory: type buttons, search, letters and the places with homes', async
 
   const q = page.getByRole('searchbox', { name: 'Locality name' });
   await q.fill('sector 56');
-  await expect(count).toHaveText(/^[1-9]\d* results$/);
+  await expect(count).toHaveText(/^[1-9]\d* results?$/);
   await expect(page.locator('.dir-list li:not([hidden])').first()).toContainText('Sector 56');
   await q.fill('zzzzqqq');
   await expect(page.getByText('No locality matches. Try fewer words.')).toBeVisible();
@@ -202,4 +202,28 @@ test('near: works with the backend down in the browser, and 404s', async ({ page
   await hydrated(page);
   await w.check();
   expect((await request.get('/near/nowhere-at-all')).status()).toBe(404);
+});
+
+test('directory: Hindi sector search, type counts and keyboard reset', async ({ page }) => {
+  const w = watch(page);
+  await page.goto('/hi/localities', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-dir]')).toHaveAttribute('data-ready', '');
+  const q = page.locator('[data-dir-q]');
+  const total = page.locator('[data-dir-count]');
+  const initial = await total.innerText();
+  await page.locator('[data-dir-type="project"]').click();
+  await q.fill('सेक्टर ५६');
+  await expect(total).toHaveText('0 नतीजे');
+  const sectors = page.locator('[data-dir-type="sector"]');
+  await expect(sectors).toContainText('1');
+  await sectors.click();
+  await expect(total).toHaveText('1 नतीजा');
+  await expect(page.locator('.dir-list li:not([hidden]) a')).toHaveText('Sector 56');
+  await expect(page.locator('.dir-letters')).toBeHidden();
+  await page.locator('[data-dir-reset]').press('Enter');
+  await expect(q).toBeFocused();
+  await expect(q).toHaveValue('');
+  await expect(total).toHaveText(initial);
+  await expect(page.locator('.dir-letters')).toBeVisible();
+  await w.check();
 });

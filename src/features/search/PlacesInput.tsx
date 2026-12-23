@@ -1,8 +1,17 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Locale } from '@/lib/i18n/locale';
 import { resolvePlace, suggestPlaces, type Place, type PlaceHit } from '@/lib/maps';
 import { Icon } from '@/ui/icons/Icon';
 import { mergeSuggestions, searchAreas, type AreaSuggestion, type Suggestion } from './areaSearch';
+
+// Position before paint in the browser, and keep the server render DOM-free.
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+export function suggestionPlacement(field: Pick<DOMRect, 'top' | 'bottom'>, top: number, height: number) {
+  const above = field.top - Math.max(top, 64); // sticky header
+  const below = top + height - field.bottom;
+  return { above: above > below, maxHeight: Math.max(0, Math.max(above, below) - 12) };
+}
 
 type Props = {
   name: string;
@@ -52,7 +61,41 @@ export function PlacesInput({
   const seq = useRef(0);
   const pickSeq = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const options = mergeSuggestions(local, hits);
+  const expanded = open && options.length > 0;
+
+  // The hero sits at the fold, while the results field is near the top.
+  // Mobile keyboards shrink the visual viewport without resizing the page.
+  useBrowserLayoutEffect(() => {
+    const field = inputRef.current;
+    const list = listRef.current;
+    if (!expanded || !field || !list) return;
+    const viewport = window.visualViewport;
+    const position = () => {
+      const { above, maxHeight } = suggestionPlacement(field.getBoundingClientRect(), viewport?.offsetTop ?? 0, viewport?.height ?? window.innerHeight);
+      list.classList.toggle('is-above', above);
+      list.style.maxHeight = `min(24rem, ${maxHeight}px)`;
+      // Padding alone must not create a box taller than the available space.
+      list.style.paddingBlock = maxHeight < 12 ? '0' : '';
+    };
+    position();
+    window.addEventListener('scroll', position, { passive: true });
+    window.addEventListener('resize', position);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    return () => {
+      window.removeEventListener('scroll', position);
+      window.removeEventListener('resize', position);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+    };
+  }, [expanded]);
+
+  // aria-activedescendant leaves focus on the input. Scroll the option ourselves.
+  useBrowserLayoutEffect(() => {
+    if (expanded && active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
+  }, [active, expanded]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -87,7 +130,6 @@ export function PlacesInput({
         if (n !== seq.current) return;
         setHits(res);
         setOpen(res.length > 0 || localRef.current.length > 0);
-        setActive(-1);
       } catch {
         if (n !== seq.current) return; // Escape or blur already cancelled this lookup.
         setFailed(true); // No key or network: the local suggestions still work.
@@ -157,10 +199,10 @@ export function PlacesInput({
         enterKeyHint="search"
         placeholder={placeholder}
         role="combobox"
-        aria-expanded={open}
-        aria-controls={`${id}-list`}
+        aria-expanded={expanded}
+        aria-controls={expanded ? `${id}-list` : undefined}
         aria-autocomplete="list"
-        aria-activedescendant={open && active >= 0 ? `${id}-o${active}` : undefined}
+        aria-activedescendant={expanded && active >= 0 ? `${id}-o${active}` : undefined}
         value={value}
         onFocus={() => openFor(value)}
         onChange={(e) => {
@@ -183,7 +225,12 @@ export function PlacesInput({
             setOpen(false);
             return;
           }
-          if (!open || options.length === 0) return;
+          if (!expanded && e.key === 'ArrowDown') {
+            e.preventDefault();
+            openFor(value);
+            return;
+          }
+          if (!expanded) return;
           if (e.key === 'ArrowDown') {
             e.preventDefault();
             setActive((a) => Math.min(options.length - 1, a + 1));
@@ -202,8 +249,8 @@ export function PlacesInput({
           window.setTimeout(() => setOpen(false), 120);
         }}
       />
-      {open && options.length ? (
-        <ul id={`${id}-list`} role="listbox" aria-label={label} className="places-list">
+      {expanded ? (
+        <ul ref={listRef} id={`${id}-list`} role="listbox" aria-label={label} className="places-list">
           {options.map((option, i) =>
             option.kind === 'area' ? (
               <li

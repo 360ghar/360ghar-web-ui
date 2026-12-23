@@ -1,4 +1,5 @@
 // @ts-check
+import { localityIndex } from './scripts/locality-index.mjs';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import cloudflare from '@astrojs/cloudflare';
@@ -38,13 +39,24 @@ export default defineConfig({
         // Images stay on Cloudinary: 'passthrough' avoids the Cloudflare Images binding.
         imageService: 'passthrough',
       }),
-  integrations: [react()],
+  integrations: [react(), {
+    name: 'locality-art',
+    hooks: {
+      'astro:build:done': async ({ dir }) => {
+        const { writeLocalityArt } = await import('./scripts/locality-art.mjs');
+        const { moveLayouts } = await import('./scripts/locality-pilot.mjs');
+        writeLocalityArt(dir);
+        moveLayouts(dir);
+      },
+    },
+  }],
   devToolbar: { enabled: false },
   // No prefetch: no link opts in (data-astro-prefetch), and its page script scanned every
   // <a> on load, a 60-100 ms main-thread task on PageSpeed's mobile CPU (docs/perf/psi-100.md).
   vite: {
     plugins: [
       tailwindcss(),
+      localityIndex(),
       // sanitize-html is CommonJS and requires htmlparser2, which is ESM only. Leaving it
       // external breaks the SSR bundle at runtime (workerd cannot require an ESM-only
       // package from CJS), and /blog/<slug> falls through to the 404 route. Build only:

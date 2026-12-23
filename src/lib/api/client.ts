@@ -56,16 +56,33 @@ function withTimeout(signal: AbortSignal | null, ms: number): AbortSignal {
  * `caches.default`, so they skip this.
  */
 async function send(request: Request, timeoutMs: number): Promise<Response> {
-  const cache = isServer && request.method.toUpperCase() === 'GET' ? (globalThis as { caches?: { default?: Cache } }).caches?.default : undefined;
+  const anonymous = !request.headers.has('authorization') && !request.headers.has('cookie');
+  const cache = isServer && anonymous && request.method.toUpperCase() === 'GET' ? (globalThis as { caches?: { default?: Cache } }).caches?.default : undefined;
   if (!cache) return fetchWithRetry(request, timeoutMs);
   const hit = await cache.match(request.url).catch(() => undefined);
   if (hit) return hit;
   const response = await fetchWithRetry(request, timeoutMs);
-  const ttl = EDGE_TTL[response.status];
-  // The origin's own no-store or private wins: never put such a response in a shared cache.
-  if (ttl && !/no-store|private/i.test(response.headers.get('cache-control') ?? '')) {
+  const manifest = new URL(request.url).pathname === '/api/v1/content/manifest';
+  // A manifest can already be 15 s old at the origin. Leave 30 s for the isolate.
+  const ceiling = manifest ? (response.status === 200 ? 15 : 0) : EDGE_TTL[response.status];
+  const policy = response.headers.get('cache-control') ?? '';
+  const advertised = policy.match(/(?:^|,)\s*s-maxage=(\d+)/i) ?? policy.match(/(?:^|,)\s*max-age=(\d+)/i);
+  const age = Number(response.headers.get('age') ?? 0);
+  if (!Number.isFinite(age) || age < 0) return response;
+  const remaining = advertised ? Number(advertised[1]) - age : Infinity;
+  const ttl = Math.min(ceiling ?? 0, remaining);
+  const varies = response.headers.get('vary')?.toLowerCase().split(',').some((v) => !['authorization', 'accept-encoding'].includes(v.trim()));
+  const explicit = /(?:^|,)\s*public\s*(?:,|$)/i.test(policy);
+  // Do not turn a private response or a revalidation requirement into a hit.
+  if (ttl > 0 && !varies && (!manifest || (explicit && advertised)) && !response.headers.has('set-cookie') && !/no-store|private|no-cache/i.test(policy)) {
     const stored = new Response(response.clone().body, response);
     stored.headers.set('Cache-Control', `public, max-age=${ttl}`);
+    // The local max-age already subtracts origin Age. Let the edge count
+    // only time since insertion so readers don't subtract origin age twice.
+    if (manifest) {
+      stored.headers.delete('Age');
+      stored.headers.set('Date', new Date().toUTCString());
+    }
     stored.headers.delete('Vary');
     stored.headers.delete('Set-Cookie');
     await cache.put(request.url, stored).catch(() => undefined);
@@ -75,22 +92,30 @@ async function send(request: Request, timeoutMs: number): Promise<Response> {
 
 async function fetchWithRetry(request: Request, timeoutMs: number): Promise<Response> {
   const method = request.method.toUpperCase();
-  const retries = method === 'GET' ? 2 : 0;
+  // Optional editorial copy must never multiply an outage into more requests.
+  const optional = isServer && new URL(request.url).pathname.startsWith('/api/v1/content/');
+  const retries = method === 'GET' && !optional ? 2 : 0;
+  const deadline = isServer ? Date.now() + timeoutMs : Infinity;
+  const budget = isServer ? withTimeout(request.signal, timeoutMs) : null;
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const response = await fetch(request.clone(), { signal: withTimeout(request.signal, timeoutMs) });
+      const response = await fetch(request.clone(), { signal: budget ?? withTimeout(request.signal, timeoutMs) });
       if (attempt < retries && RETRY_STATUS.has(response.status)) {
         const after = Number(response.headers.get('retry-after'));
         // The server said to wait longer than a retry can: a retry now only hits the limit again.
         if (after > MAX_RETRY_WAIT_S) return response;
-        await sleep(after > 0 ? after * 1000 : backoff(attempt));
+        const delay = after > 0 ? after * 1000 : backoff(attempt);
+        if (Date.now() + delay >= deadline || budget?.aborted) return response;
+        void response.body?.cancel().catch(() => undefined);
+        await sleep(delay);
         continue;
       }
       return response;
     } catch (error) {
       if (request.signal?.aborted) throw error;
-      if (attempt >= retries) throw networkError(error);
-      await sleep(backoff(attempt));
+      const delay = backoff(attempt);
+      if (budget?.aborted || attempt >= retries || Date.now() + delay >= deadline) throw networkError(error);
+      await sleep(delay);
     }
   }
 }
@@ -127,7 +152,10 @@ async function authedSend(input: Request, timeoutMs: number): Promise<Response> 
   }
   const response = await send(request, timeoutMs);
   if (response.status === 401 && token && auth) {
+    // A session-bound request may have been cancelled during either await.
+    input.signal.throwIfAborted();
     const fresh = await auth.refresh();
+    input.signal.throwIfAborted();
     if (fresh) {
       const retry = new Request(input, { headers: new Headers(input.headers) });
       retry.headers.set('authorization', `Bearer ${fresh}`);

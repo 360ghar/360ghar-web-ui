@@ -2,115 +2,11 @@ import { useState } from 'react';
 import { PROPERTY_TYPES } from '@/lib/api/enums';
 import type { AmenityOption } from './listingItem';
 import type { Locale } from '@/lib/i18n/locale';
-import { compactPrice, formatNum, typeLabel } from '@/lib/format';
+import { compactPrice, parseNumber, typeLabel } from '@/lib/format';
 import { Check, TextField } from '@/ui/react/Field';
 import { Segmented } from '@/ui/react/Segmented';
-import { FURNISHING, MOVE_IN, type Filters } from './filters';
-
-const T = {
-  en: {
-    purpose: 'Looking to',
-    any: 'Any',
-    type: 'Property type',
-    budget: 'Budget (₹)',
-    min: 'Min',
-    max: 'Max',
-    bhk: 'Bedrooms',
-    baths: 'Bathrooms',
-    area: 'Area (sq ft)',
-    furnishing: 'Furnishing',
-    furnished: 'Furnished',
-    semi_furnished: 'Semi-furnished',
-    unfurnished: 'Unfurnished',
-    amenities: 'Amenities',
-    more: 'More amenities',
-    less: 'Show fewer',
-    pg: 'PG and flatmates',
-    gender: 'For',
-    genderAny: 'Anyone',
-    male: 'Men',
-    female: 'Women',
-    sharing: 'Room',
-    private_room: 'Private room',
-    shared_room: 'Shared room',
-    master_bedroom: 'Master bedroom',
-    entire_flat: 'Entire flat',
-    stay: 'Stay dates',
-    checkIn: 'Check-in',
-    checkOut: 'Check-out',
-    guests: 'Guests',
-    more2: 'More filters',
-    parking: 'Parking (min)',
-    lift: 'Has a lift',
-    age: 'Max age (years)',
-    floorMin: 'Floor from',
-    floorMax: 'Floor to',
-    moveIn: 'Move in',
-    immediate: 'Now',
-    within_1_week: 'Within 1 week',
-    within_2_weeks: 'Within 2 weeks',
-    this_month: 'This month',
-    within_1_month: 'Within 1 month',
-    next_month: 'Next month',
-    within_2_months: 'Within 2 months',
-    within_3_months: 'Within 3 months',
-    flexible: 'Flexible',
-  },
-  hi: {
-    purpose: 'आप क्या चाहते हैं',
-    any: 'कोई भी',
-    type: 'प्रॉपर्टी का प्रकार',
-    budget: 'बजट (₹)',
-    min: 'न्यूनतम',
-    max: 'अधिकतम',
-    bhk: 'बेडरूम',
-    baths: 'बाथरूम',
-    area: 'एरिया (वर्ग फ़ुट)',
-    furnishing: 'फ़र्निशिंग',
-    furnished: 'फ़र्निश्ड',
-    semi_furnished: 'सेमी-फ़र्निश्ड',
-    unfurnished: 'अनफ़र्निश्ड',
-    amenities: 'सुविधाएँ',
-    more: 'और सुविधाएँ',
-    less: 'कम दिखाएँ',
-    pg: 'पीजी और फ़्लैटमेट',
-    gender: 'किसके लिए',
-    genderAny: 'कोई भी',
-    male: 'पुरुष',
-    female: 'महिला',
-    sharing: 'कमरा',
-    private_room: 'निजी कमरा',
-    shared_room: 'शेयर्ड कमरा',
-    master_bedroom: 'मास्टर बेडरूम',
-    entire_flat: 'पूरा फ़्लैट',
-    stay: 'ठहरने की तारीख',
-    checkIn: 'चेक-इन',
-    checkOut: 'चेक-आउट',
-    guests: 'मेहमान',
-    more2: 'और फ़िल्टर',
-    parking: 'पार्किंग (कम से कम)',
-    lift: 'लिफ़्ट हो',
-    age: 'अधिकतम उम्र (साल)',
-    floorMin: 'फ़्लोर से',
-    floorMax: 'फ़्लोर तक',
-    moveIn: 'शिफ़्ट होना',
-    immediate: 'अभी',
-    within_1_week: '1 हफ़्ते के अंदर',
-    within_2_weeks: '2 हफ़्ते के अंदर',
-    this_month: 'इस महीने',
-    within_1_month: '1 महीने के अंदर',
-    next_month: 'अगले महीने',
-    within_2_months: '2 महीने के अंदर',
-    within_3_months: '3 महीने के अंदर',
-    flexible: 'कभी भी',
-  },
-};
-
-/** Purpose names for the filter and its chips. */
-export const PURPOSE_LABEL: Record<Locale, Record<NonNullable<Filters['purpose']>, string>> = {
-  en: { buy: 'Buy', rent: 'Rent', short_stay: 'Short stay' },
-  hi: { buy: 'खरीदना', rent: 'किराया', short_stay: 'कम समय' },
-};
+import { FURNISHING, MOVE_IN, isSharedHousing, withPurpose, withPropertyTypes, type Filters } from './filters';
+import { FILTER_COPY, PURPOSE_LABEL } from './filterCopy';
 
 const BHK = [
   { label: '1', min: 1, max: 1 },
@@ -129,6 +25,7 @@ type Props = {
   locale: Locale;
   /** Facets fixed by the page (landing pages); shown but not editable. */
   locked?: Partial<Record<keyof Filters, true>>;
+  fixedAmenity?: string;
 };
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
@@ -140,18 +37,21 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-const numOrUndef = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? undefined : Math.max(0, Number(v)));
+function numOrUndef(v: string) {
+  const n = parseNumber(v);
+  return n === null ? undefined : Math.max(0, n);
+}
 
-export function FilterForm({ value: f, onChange, amenities, locale, locked = {} }: Props) {
-  const t = T[locale];
+export function FilterForm({ value: f, onChange, amenities, locale, locked = {}, fixedAmenity }: Props) {
+  const t = FILTER_COPY[locale];
   const [allAmenities, setAllAmenities] = useState(false);
   const [more, setMore] = useState(false);
   const set = (patch: Partial<Filters>) => onChange({ ...f, ...patch });
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const pgLike = f.property_type.some((x) => x === 'pg' || x === 'flatmate');
+  const pgLike = isSharedHousing(f.property_type);
   // With no purpose picked, the sale presets show (most homes are for sale) and pick "Buy" too.
   const presets = f.purpose === 'rent' ? RENT_PRESETS : f.purpose === 'short_stay' ? STAY_PRESETS : BUY_PRESETS;
-  const fmt = (n: number) => (n >= 1e7 ? `${n / 1e7} Cr` : n >= 1e5 ? `${n / 1e5} L` : n >= 10_000 ? `${n / 1000}k` : formatNum(n, 'en'));
+  const fmt = (n: number) => (locale === 'en' && n >= 10_000 && n < 1e5 ? `₹${n / 1000}k` : compactPrice(n, locale));
   const readable = (n: number | undefined) => (n ? compactPrice(n, locale) : undefined);
   // The first 8, plus any picked further down, so a checked box never hides.
   const FIRST = 8;
@@ -168,7 +68,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {} 
             label={t.purpose}
             value={f.purpose}
             options={([undefined, 'buy', 'rent', 'short_stay'] as const).map((p) => [p, p ? PURPOSE_LABEL[locale][p] : t.any] as const)}
-            onChange={(p) => set({ purpose: p, price_min: undefined, price_max: undefined })}
+            onChange={(p) => onChange(withPurpose(f, p))}
           />
         </Group>
       ) : null}
@@ -177,7 +77,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {} 
         <Group title={t.type}>
           <div className="filter-row">
             {PROPERTY_TYPES.map((pt) => (
-              <button key={pt} type="button" aria-pressed={f.property_type.includes(pt)} className="toggle" onClick={() => set({ property_type: toggle(f.property_type, pt) })}>
+              <button key={pt} type="button" aria-pressed={f.property_type.includes(pt)} className="toggle" onClick={() => onChange(withPropertyTypes(f, toggle(f.property_type, pt)))}>
                 {typeLabel(pt, locale)}
               </button>
             ))}
@@ -212,7 +112,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {} 
                 })
               }
             >
-              ≤ ₹{fmt(n)}
+              ≤ {fmt(n)}
             </button>
           ))}
         </div>
@@ -225,7 +125,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {} 
             className="filter-row"
             label={t.bhk}
             // 'other' is a range from the URL that no button matches: nothing is checked.
-            value={f.bedrooms_min === undefined ? 'any' : (BHK.find((b) => b.min === f.bedrooms_min && b.max === f.bedrooms_max)?.label ?? 'other')}
+            value={f.bedrooms_min === undefined && f.bedrooms_max === undefined ? 'any' : (BHK.find((b) => b.min === f.bedrooms_min && b.max === f.bedrooms_max)?.label ?? 'other')}
             options={[['any', t.any] as const, ...BHK.map((b) => [b.label, `${b.label} BHK`] as const)]}
             onChange={(label) => {
               const b = BHK.find((x) => x.label === label);
@@ -302,7 +202,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {} 
           {/* Two columns only where each label fits on one line (the wide sheet), one in the sidebar. */}
           <div className="grid grid-cols-1 gap-x-4 @md:grid-cols-2">
             {shown.map((a) => (
-              <Check key={a.id} label={a.title} checked={f.amenities.includes(a.title)} onChange={() => set({ amenities: toggle(f.amenities, a.title) })} />
+              <Check key={a.id} label={a.title} disabled={a.title === fixedAmenity} checked={f.amenities.includes(a.title)} onChange={() => set({ amenities: toggle(f.amenities, a.title) })} />
             ))}
           </div>
           {amenities.length > FIRST ? (
@@ -323,7 +223,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {} 
           <div className="filter-row" role="radiogroup" aria-label={t.baths}>
             <span className="field-label w-full">{t.baths}</span>
             {[undefined, 1, 2, 3].map((n) => (
-              <button key={n ?? 'any'} type="button" role="radio" aria-checked={f.bathrooms_min === n} className="toggle" onClick={() => set({ bathrooms_min: n })}>
+              <button key={n ?? 'any'} type="button" role="radio" aria-checked={f.bathrooms_min === n && f.bathrooms_max === undefined} className="toggle" onClick={() => set({ bathrooms_min: n, bathrooms_max: undefined })}>
                 {n ? `${n}+` : t.any}
               </button>
             ))}

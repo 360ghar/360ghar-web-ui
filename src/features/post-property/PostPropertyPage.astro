@@ -39,8 +39,8 @@ const hi = locale === 'hi';
 <style>
   .post-wrap {
     display: grid;
-    gap: 1.5rem;
-    padding-block: 1.5rem 4rem;
+    gap: 1rem;
+    padding-block: 1rem 4rem;
     max-width: 52rem;
   }
 
@@ -57,13 +57,13 @@ const hi = locale === 'hi';
   .post-lead {
     margin-top: 0.5rem;
     color: var(--color-ink-800);
-    max-width: 56ch;
+    max-width: 76ch;
   }
 
   /* The form sheet, and the live preview beside it on wide screens. */
   .post-wrap :global(.post-layout) {
     display: grid;
-    gap: 2rem;
+    gap: 1rem;
     align-items: start;
   }
 
@@ -80,28 +80,37 @@ const hi = locale === 'hi';
   }
 
   .post-wrap :global(.post-inner) {
-    padding: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+    padding: clamp(1rem, 0.5rem + 2vw, 2rem);
   }
 
   .post-wrap :global(.post) {
     display: grid;
-    gap: 1.75rem;
+    gap: 1rem;
   }
 
   /* ---------- Progress: the paper house and the step bar ---------- */
 
   .post-wrap :global(.post-progress) {
     display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: 0.75rem 1rem;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.25rem 0.875rem;
     align-items: center;
     scroll-margin-top: 5rem;
   }
 
   @media (min-width: 40rem) {
     .post-wrap :global(.post-progress) {
-      grid-template-columns: 9rem minmax(0, 1fr);
+      grid-template-columns: 7.5rem minmax(0, 1fr);
     }
+  }
+
+  .post-wrap :global(.post-stage-heading) {
+    color: var(--color-pine-800);
+    font: 700 0.875rem/1.4 var(--font-sans);
+  }
+
+  .post-wrap :global(.post-stage-lead) {
+    font: 600 clamp(1.125rem, 2vw, 1.5rem)/1.25 var(--font-display);
   }
 
   .post-wrap :global(.post-house) {
@@ -209,6 +218,140 @@ const hi = locale === 'hi';
     margin: 0;
   }
 
+  .post-wrap :global(.post-types) {
+    min-width: 0;
+  }
+
+  .post-wrap :global(.post-options) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .post-wrap :global(.post-option) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    min-height: 48px;
+    border: 1px solid var(--color-ink-400);
+    border-radius: var(--radius-sm);
+    background: var(--color-paper);
+    font: 600 0.875rem/1.25 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+
+  .post-wrap :global(.post-option svg) {
+    color: var(--color-kesar-700);
+  }
+
+  .post-wrap :global(.post-option input) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .post-wrap :global(.post-option:hover) {
+    background: var(--color-mist-50);
+  }
+
+  .post-wrap :global(.post-option:has(:checked)) {
+    background: var(--color-pine-800);
+    border-color: var(--color-pine-800);
+    color: white;
+  }
+
+  .post-wrap :global(.post-option:has(:checked) svg) {
+    color: inherit;
+  }
+
+  .post-wrap :global(.post-option:has(:focus-visible)) {
+    outline: 3px solid var(--color-pine-800);
+    outline-offset: 2px;
+  }
+
+  .post-wrap :global(.post-types-more) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    color: var(--color-kesar-700);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .post-wrap :global(.post-types-more:hover) {
+    text-decoration: underline;
+  }
+
+  .post-wrap :global(.post-restored) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--color-mist-50);
+    border-radius: var(--radius-sm);
+    padding-inline: 0.75rem;
+  }
+
+  .post-wrap :global(.post-restored button) {
+    min-height: 44px;
+    cursor: pointer;
+    color: var(--color-kesar-700);
+  }
+
+  @media (min-width: 40rem) {
+    .post-wrap :global(.post-options) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .post-wrap :global(.post-option) {
+      padding: 0.875rem;
+      min-height: 60px;
+      gap: 0.75rem;
+      font-size: 0.9375rem;
+    }
+  }
+
+  @media (max-width: 39.99rem) {
+    .post-lead {
+      font-size: 0.875rem;
+    }
+
+    .post-wrap :global(.post-step) {
+      gap: 0.875rem;
+    }
+
+    .post-wrap :global(.post-step [role='group'] button) {
+      flex: 1 0 auto;
+      padding-inline: 0.625rem;
+    }
+
+    .post-wrap :global(.post-step [role='group']) {
+      width: 100%;
+    }
+
+    .post-wrap :global(.post-progress:first-child .post-bar:not(:has(button)) .post-seg-btn) {
+      min-height: 1.25rem;
+    }
+
+    .post-wrap :global(.post-nav .btn-primary) {
+      flex: 1;
+    }
+
+    .post-wrap :global(.post-nav > span:empty) {
+      display: none;
+    }
+  }
+
   /* Fields in a row keep their inputs on one line when a hint sits under one of them. */
   .post-wrap :global(.post-step .field) {
     align-content: start;
@@ -249,7 +392,7 @@ const hi = locale === 'hi';
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1rem;
+    gap: 0.25rem 0.875rem;
     padding: 1rem;
     border: 1.5px dashed var(--color-ink-400);
     border-radius: var(--radius-lg);
@@ -351,7 +494,7 @@ const hi = locale === 'hi';
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding-top: 1.25rem;
+    padding-top: 1rem;
     border-top: 1px solid var(--color-ink-100);
   }
 
@@ -361,7 +504,7 @@ const hi = locale === 'hi';
     align-items: center;
     gap: 0.375rem;
     min-height: 1.25rem;
-    margin-top: -0.75rem;
+    margin-top: -0.25rem;
     font-size: 0.8125rem;
     color: var(--color-ink-600);
   }

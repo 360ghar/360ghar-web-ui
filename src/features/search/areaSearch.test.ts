@@ -14,6 +14,13 @@ describe('normalizeArea', () => {
     expect(normalizeArea('Sec. 56')).toBe('sector 56');
   });
 
+  it('recognizes Hindi sectors, Devanagari numbers and compact sector codes', () => {
+    expect(normalizeArea('सेक्टर ५६')).toBe('sector 56');
+    expect(normalizeArea('सेक्टर-57')).toBe('sector 57');
+    expect(normalizeArea('Sec56A')).toBe('sector 56a');
+    expect(exactArea('सेक्टर ५६', 'hi')?.name).toBe('Sector 56');
+  });
+
   it('keeps "sec" inside a longer word', () => {
     expect(normalizeArea('Section 8')).toBe('section 8');
   });

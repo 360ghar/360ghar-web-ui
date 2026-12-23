@@ -7,7 +7,7 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useAuthStore } from '@/features/auth/store';
@@ -347,9 +347,26 @@ function Panel({ locale, property, contact, shareUrl, available }: Props) {
   // page's other WhatsApp and call links (data-contact), and the company number comes
   // back when the session ends.
   const shown = me ? listingContact(me) : contact;
-  useEffect(() => {
-    for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-contact]'))
-      a.href = a.dataset.contact === 'tel' ? `tel:${shown.phone}` : waLink(shown.phone, property.title, shareUrl, locale);
+  // Synchronize SSR links before paint and handle new links without rescanning the page.
+  useLayoutEffect(() => {
+    const tel = `tel:${shown.phone}`;
+    const wa = waLink(shown.phone, property.title, shareUrl, locale);
+    function syncLink(a: HTMLAnchorElement) {
+      a.href = a.dataset.contact === 'tel' ? tel : wa;
+    }
+    const selector = 'a[data-contact]';
+    document.querySelectorAll<HTMLAnchorElement>(selector).forEach(syncLink);
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          if (node instanceof HTMLAnchorElement && node.matches(selector)) syncLink(node);
+          node.querySelectorAll<HTMLAnchorElement>(selector).forEach(syncLink);
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [shown.phone, property.title, shareUrl, locale]);
 
   if (!available)

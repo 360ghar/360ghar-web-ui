@@ -233,3 +233,10 @@ describe('sitemap names', () => {
     for (const n of Object.keys(SITEMAPS)) expect(robots).toContain(`Sitemap: https://360ghar.com/sitemap-${n}.xml`);
   });
 });
+
+it('keeps the sitemap index count identical to XML pagination for catalogue and unusual URLs', async () => {
+  const { pageCount } = await import('./sitemaps');
+  for (const entries of [localityEntries(), staticEntries(), [{ path: '/हिंदी?a=1&b=2' }], []]) {
+    expect(pageCount(entries)).toBe(urlsetPages(entries).length);
+  }
+});

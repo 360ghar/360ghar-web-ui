@@ -74,8 +74,20 @@
 }
 
 .results-map-phone[aria-pressed='true'] {
-  --btn-bg: var(--color-mist-50);
-  color: var(--color-ink-950);
+  --btn-bg: var(--color-pine-800);
+  --btn-fg: var(--color-paper);
+  --btn-hover: var(--color-pine-900);
+}
+
+.results-view-map[aria-pressed='true'] {
+  --btn-bg: var(--color-pine-800);
+  --btn-hover: var(--color-pine-900);
+  color: var(--color-paper);
+}
+
+.results-map .map-tag {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* ---------- Paper map ---------- */
@@ -105,7 +117,36 @@
   min-height: 22.5rem;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: var(--color-mist-100);
+  background: linear-gradient(155deg, var(--color-mist-50), var(--color-mist-200));
+  box-shadow: inset 0 0 0 1px var(--color-mist-300);
+}
+
+.pmap-sheet[data-empty] {
+  flex: none;
+  height: 8rem;
+  min-height: 8rem;
+}
+
+.pmap-count {
+  position: absolute;
+  bottom: 0.875rem;
+  right: 3.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--color-pine-900);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.pmap-count::before {
+  content: '';
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-kesar-400);
+  border: 1px solid var(--color-kesar-700);
+  border-radius: 2px;
+  transform: rotate(-12deg);
 }
 
 @media (min-width: 48rem) {
@@ -136,10 +177,13 @@
   position: absolute;
   inset: 0;
   display: block;
+  color: rgb(var(--tint) / 0.14);
 }
 
 .pmap-block {
-  fill: var(--color-kesar-300);
+  fill: var(--color-kesar-400);
+  stroke: var(--color-kesar-700);
+  stroke-width: 0.7px;
 }
 
 .pmap-scale path {
@@ -163,6 +207,8 @@
   left: 0;
   display: grid;
   justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: calc(100% - 12px);
   min-height: 44px;
   margin-top: -7px;
   padding: 0.3125rem 0.625rem;
@@ -191,12 +237,23 @@
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
+.pmap-tag-name,
+.pmap-tag-meta {
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
 .pmap-tag-name {
   font: 800 0.8125rem/1.2 var(--font-sans);
 }
 
 .pmap-tag-more {
-  color: var(--color-kesar-700);
+  margin-left: 0.25rem;
+  padding-inline: 0.3125rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-kesar-100);
+  color: var(--color-kesar-800);
 }
 
 .pmap-tag-meta {
@@ -212,7 +269,7 @@
   color: #fff;
 }
 
-.pmap-tag:is(:hover, :focus-visible, [data-on]) :is(.pmap-tag-meta, .pmap-tag-more) {
+.pmap-tag:is(:hover, :focus-visible, [data-on]) .pmap-tag-meta {
   color: var(--color-mist-200);
 }
 
@@ -254,7 +311,47 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.5rem;
+}
+
+.pmap-picker {
+  display: flex;
+  position: relative;
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.pmap-picker svg {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  translate: 0 -50%;
+  color: var(--color-pine-800);
+  pointer-events: none;
+}
+
+.pmap-picker .select {
+  min-width: 0;
+  padding-left: 2.25rem;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  background-color: var(--color-mist-50);
+  color: var(--color-pine-900);
+}
+
+.pmap-tools .btn {
+  background: var(--color-mist-100);
+  color: var(--color-pine-800);
+}
+
+.pmap-tools .btn:hover {
+  background: var(--color-mist-200);
+}
+
+@media (max-width: 39.99rem) {
+  .results-body.is-map {
+    margin-top: 0.75rem;
+  }
 }
 
 /* ---------- Landing page with no homes ---------- */
@@ -301,4 +398,56 @@
 
 .results-empty-links a:hover .arrow {
   translate: 2px -2px;
+}
+
+/* Distinguish applied choices from the unselected quick filters above them. */
+.results-chips > li {
+  max-width: 100%;
+}
+
+.results-chips .results-chip {
+  max-width: 100%;
+  background: var(--color-mist-100);
+  border-color: var(--color-mist-300);
+  color: var(--color-pine-900);
+  text-transform: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.results-chip svg {
+  flex: none;
+}
+
+.results-chips .results-chip:hover {
+  background: var(--color-mist-200);
+  border-color: var(--color-pine-700);
+}
+
+.results-count {
+  overflow-wrap: anywhere;
+}
+
+/* Hint at off-screen options without starting a persistent animation or
+   covering the keyboard focus outline. This overlay adds no scroll width. */
+@supports (container-type: scroll-state) {
+  .results-quick {
+    container-type: scroll-state;
+  }
+
+  .results-quick:not(:focus-within)::after {
+    content: '';
+    flex: none;
+    position: sticky;
+    right: -1rem;
+    width: 2rem;
+    margin-left: -2.5rem;
+    pointer-events: none;
+  }
+
+  @container scroll-state(scrollable: right) {
+    .results-quick::after {
+      background: linear-gradient(to left, var(--color-paper), transparent);
+    }
+  }
 }

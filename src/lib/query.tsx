@@ -1,5 +1,5 @@
 /**
- * TanStack Query. In the browser there is one client for the whole page:
+ * TanStack Query. By default browser islands share one client for the page:
  * islands are separate React roots but import this module once, so they share
  * the cache (a favourite saved in one island shows in every other island).
  * On the server every render gets its own client, so nothing leaks between
@@ -27,7 +27,8 @@ const isServer = typeof window === 'undefined';
 /** Browser-wide client. Do not use it on the server. */
 const queryClient = isServer ? (null as unknown as QueryClient) : new QueryClient(config);
 
-export function QueryProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(() => (isServer ? new QueryClient(config) : queryClient));
+/** Key an isolated provider by account ID to discard private data on session changes. */
+export function QueryProvider({ children, isolated = false }: { children: ReactNode; isolated?: boolean }) {
+  const [client] = useState(() => (isolated || isServer ? new QueryClient(config) : queryClient));
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

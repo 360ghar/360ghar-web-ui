@@ -1,0 +1,26 @@
+---
+import { places } from 'virtual:locality-pilot';
+import { resolveIntent } from '@/features/localities/intentIndex';
+import LocalityIntentPage from '@/features/localities/LocalityIntentPage.astro';
+import amenities from '@/features/localities/pilotAmenities.json';
+import { listingMatch } from '@/features/localities/slugs';
+import { parseFilters } from '@/features/search/filters';
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  return Object.keys(places).flatMap((slug) => ['buy', 'rent'].map((intent) => ({ params: { slug, intent } })));
+}
+
+if (import.meta.env.DEV) return new Response(null, { status: 404 });
+const { slug, intent } = Astro.params;
+const found = resolveIntent(slug!);
+if (!found || found.redirect || (intent !== 'buy' && intent !== 'rent')) throw new Error('Invalid locality layout');
+const l = found.locality;
+Astro.locals.canonicalPath = `/locality/${slug}/${intent}`;
+const filters = { ...parseFilters(new URLSearchParams()), purpose: intent, ...listingMatch(l) } as const;
+// Match CursorPage serialization order too. Astro hashes serialized island props.
+const first = { page: { items: [], next_cursor: null, has_more: false, limit: 12, total: 0 }, error: null, amenities };
+---
+
+<LocalityIntentPage {l} {intent} {filters} {first} />

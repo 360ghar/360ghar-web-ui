@@ -65,6 +65,9 @@ jobs:
           PUBLIC_AI_OWNER_TOOLS: 'true'
           OG_FROM_API: 'true'
 
+      - name: Check Worker and asset limits
+        run: node scripts/check-worker-build.mjs
+
   e2e:
     name: Playwright (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     # Runs in parallel with the checks job: the e2e shards are the long pole,

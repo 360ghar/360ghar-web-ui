@@ -2,7 +2,7 @@
  * Tools for drawing hand-cut paper shapes in SVG. Every vertex gets a small
  * seeded jitter, so edges look cut by hand and stay the same on every render.
  */
-import { rng } from './cut';
+import { rng } from './cut.ts';
 
 export type Layer = {
   id: string;

@@ -17,6 +17,7 @@ type Props = {
   p: Property;
   locale: Locale;
   price: { amount: string; period: string; onRequest: boolean };
+  priceNote: string | null;
   heading: string;
   address: string;
   title: string;
@@ -25,22 +26,34 @@ type Props = {
   wa: string;
   phone: string;
 };
-const { p, locale, price, heading, address, title, big, facts, wa, phone } = Astro.props;
+const { p, locale, price, priceNote, heading, address, title, big, facts, wa, phone } = Astro.props;
 const hi = locale === 'hi';
+const purpose = {
+  buy: hi ? 'बिक्री के लिए' : 'For sale',
+  rent: hi ? 'किराये के लिए' : 'For rent',
+  short_stay: hi ? 'कम समय का ठहराव' : 'Short stay',
+}[p.purpose];
 const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
 ---
 
 <div class="hc sheet">
   <header class="hc-head">
     <div class="hc-top">
-      <p class:list={['prop-price tabular', price.onRequest && 'is-ask']}>
-        {price.amount}
-        {price.period && <span>{price.period}</span>}
-      </p>
+      <div class="hc-pricing">
+        <p class="hc-purpose">
+          <strong>{purpose}</strong>
+          {priceNote && <span class:list={[p.purpose === 'buy' && 'hc-rate']}>{priceNote}</span>}
+        </p>
+        <p class:list={['prop-price tabular', price.onRequest && 'is-ask']}>
+          {price.amount}
+          {price.period && <span>{price.period}</span>}
+        </p>
+      </div>
       <PropertyActions client:idle id={p.id} title={title} locale={locale} part="top" />
     </div>
     <h1 class="prop-title">{heading}{p.locality ? `${hi ? ',' : ' in'} ${p.locality}` : ''}</h1>
     <p class="prop-place"><Icon name="pin" size={16} /> {address}</p>
+    <slot />
     {
       p.is_available ? (
         <div class="hc-cta" data-hc-cta>
@@ -131,6 +144,25 @@ const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
     gap: 1rem;
   }
 
+  .hc-pricing {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .hc-purpose {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.75rem;
+    color: var(--color-ink-600);
+    font-size: 0.875rem;
+  }
+
+  .hc-purpose strong {
+    color: var(--color-kesar-700);
+  }
+
   .prop-price {
     font-family: var(--font-display);
     font-weight: 800;
@@ -161,7 +193,7 @@ const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
     display: flex;
     gap: 0.375rem;
     align-items: flex-start;
-    max-width: 60ch;
+    overflow-wrap: anywhere;
     color: var(--color-ink-800);
   }
 
@@ -184,7 +216,6 @@ const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
-    margin-top: 0.5rem;
   }
 
   .hc-cta .btn-primary {
@@ -192,6 +223,8 @@ const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
   }
 
   @media (min-width: 64rem) {
+    /* The sticky rail repeats the sale rate on desktop. */
+    .hc-rate,
     .hc-cta {
       display: none;
     }
@@ -202,7 +235,7 @@ const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
   .prop-keys {
     display: grid;
     gap: 1.25rem;
-    margin-top: 1.25rem;
+    margin-top: 1rem;
     padding: 1.25rem;
     border-radius: var(--radius-md);
     background: var(--color-mist-50);
@@ -210,7 +243,7 @@ const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
 
   @media (min-width: 48rem) {
     .prop-keys {
-      margin: 1.5rem -1.5rem 0;
+      margin: 0.5rem -1.5rem 0;
       padding: 1.5rem;
       border-radius: 0;
     }
@@ -225,7 +258,28 @@ const showBuilding = p.floor_number != null && (p.total_floors ?? 0) > 0;
   .prop-big div {
     display: flex;
     flex-direction: column-reverse;
+    justify-content: flex-end;
     gap: 0.25rem;
+  }
+
+  @container (width < 22rem) {
+    .prop-keys {
+      padding: 0.875rem;
+    }
+
+    .prop-big {
+      gap: 0.375rem;
+      grid-template-columns: 1fr 1fr 1.2fr;
+    }
+
+    .prop-big dt {
+      font-size: 0.8125rem;
+    }
+  }
+
+  .prop-big div + div {
+    border-left: 1px solid var(--color-ink-200);
+    padding-left: clamp(0.5rem, 2cqi, 1.25rem);
   }
 
   .prop-big dd {

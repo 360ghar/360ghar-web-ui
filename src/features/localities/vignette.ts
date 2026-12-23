@@ -11,8 +11,8 @@
  * Coordinate space: 1600 x 400. The street is at y = G. The subject sits in
  * the middle (x 440 to 1160), which is the part a phone shows.
  */
-import { rng } from '@/lib/paper/cut';
-import { groundPts, makeTools, type Layer, type Pt } from '@/lib/paper/shapes';
+import { rng } from '../../lib/paper/cut.ts';
+import { groundPts, makeTools, type Layer, type Pt } from '../../lib/paper/shapes.ts';
 
 export const VW = 1600;
 export const VH = 400;

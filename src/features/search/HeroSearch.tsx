@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useIsClient } from '@/ui/react/useClient';
 import type { Place } from '@/lib/maps';
 import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
@@ -6,7 +7,6 @@ import { Icon } from '@/ui/icons/Icon';
 import { PlacesInput } from './PlacesInput';
 import { exactArea, type AreaSuggestion } from './areaSearch';
 import { searchHref, type Purpose } from './href';
-import { PostLink } from './PostLink';
 import { isSentence, sentenceHref } from './nl';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
 import { ForgetLocation, LocationNotice } from '@/features/location/LocationNotice';
@@ -24,6 +24,9 @@ const T = {
     whereLabel: 'Where do you want to live?',
     search: 'Search',
     near: 'Near me',
+    map: 'Map',
+    localities: 'Localities',
+    searching: 'Searching…',
     locating: 'Finding you…',
   },
   hi: {
@@ -35,6 +38,9 @@ const T = {
     whereLabel: 'कहाँ रहना चाहते हैं?',
     search: 'खोजें',
     near: 'मेरे पास',
+    map: 'मैप',
+    localities: 'लोकैलिटी',
+    searching: 'खोज जारी है…',
     locating: 'आपकी लोकेशन ढूँढ रहे हैं…',
   },
 };
@@ -42,10 +48,9 @@ const T = {
 /**
  * The home search. Server-rendered as a GET form, so it works before the
  * island loads; with JavaScript it adds place suggestions and "Near me".
- * `postLink="none"` drops the owner link from the foot: the home page renders
- * it in its own line below the card, where the search is one line.
+ * The home page keeps owner actions separate from the discovery shortcuts.
  */
-function Search({ locale = 'en', postLink = 'foot' }: { locale?: Locale; postLink?: 'foot' | 'none' }) {
+function Search({ locale = 'en' }: { locale?: Locale }) {
   const t = T[locale];
   const [text, setText] = useState('');
   const [place, setPlace] = useState<Place | null>(null);
@@ -64,6 +69,7 @@ function Search({ locale = 'en', postLink = 'foot' }: { locale?: Locale; postLin
   const go = (p: Place | null, picked: AreaSuggestion | null = area) => window.location.assign(searchHref(locale, purpose(), text, p, picked));
 
   const [thinking, setThinking] = useState(false);
+  const ready = useIsClient();
   // Back from the results (the page comes from the back-forward cache): search again.
   useEffect(() => {
     const reset = () => setThinking(false);
@@ -72,6 +78,7 @@ function Search({ locale = 'en', postLink = 'foot' }: { locale?: Locale; postLin
   }, []);
   const onSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (thinking) return;
     const intent = purpose();
     // Typing "sec 56" and pressing Search should land on the sector, not on a keyword FTS cannot match.
     const picked = area ?? exactArea(text, locale);
@@ -118,17 +125,24 @@ function Search({ locale = 'en', postLink = 'foot' }: { locale?: Locale; postLin
           className="hero-search-field"
           inputClassName="hero-search-input"
         />
-        <button type="submit" className="btn btn-ink btn-lg hero-search-go" aria-label={t.search} disabled={thinking}>
+        <button type="submit" className="btn btn-ink btn-lg hero-search-go" aria-label={thinking ? t.searching : t.search} disabled={thinking} aria-busy={thinking}>
           <Icon name="search" size={20} />
-          <span>{t.search}</span>
+          <span>{thinking ? t.searching : t.search}</span>
         </button>
         <div className="hero-search-foot">
-          <button type="button" className="btn" onClick={() => void nearMe()} disabled={busy}>
+          <button type="button" className="btn btn-quiet" onClick={() => void nearMe()} disabled={!ready || busy || thinking}>
             <Icon name="locate" size={18} />
             {busy ? t.locating : t.near}
           </button>
           <ForgetLocation locale={locale} className="btn btn-quiet hero-forget" />
-          {postLink === 'foot' ? <PostLink locale={locale} /> : null}
+          <a className="btn btn-quiet" href={localizePath('/localities', locale)}>
+            <Icon name="building" size={18} />
+            {t.localities}
+          </a>
+          <a className="btn btn-quiet" href={localizePath('/map-location', locale)}>
+            <Icon name="map" size={18} />
+            {t.map}
+          </a>
         </div>
         <LocationNotice locale={locale} className="hero-search-notice" />
       </div>
@@ -137,7 +151,7 @@ function Search({ locale = 'en', postLink = 'foot' }: { locale?: Locale; postLin
 }
 
 /** A crash leaves a plain link to the search page. */
-export default function HeroSearch({ locale = 'en', postLink = 'foot' }: { locale?: Locale; postLink?: 'foot' | 'none' }) {
+export default function HeroSearch({ locale = 'en' }: { locale?: Locale }) {
   return (
     <IslandBoundary
       locale={locale}
@@ -147,7 +161,7 @@ export default function HeroSearch({ locale = 'en', postLink = 'foot' }: { local
         </a>
       }
     >
-      <Search locale={locale} postLink={postLink} />
+      <Search locale={locale} />
     </IslandBoundary>
   );
 }

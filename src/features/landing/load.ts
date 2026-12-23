@@ -1,11 +1,11 @@
-import type { PropertyPage } from '@/lib/api/types';
+import type { ListingItem } from '@/features/search/listingItem';
 import type { AstroGlobal } from 'astro';
 import { api, attempt } from '@/lib/api/client';
-import type { Property, PropertyType } from '@/lib/api/types';
-import { respond } from '@/lib/cache';
+import type { LandingCount, PropertyType } from '@/lib/api/types';
+import { cachePage, respond } from '@/lib/cache';
 import { localeFromPath, type Locale } from '@/lib/i18n/locale';
-import { BUDGETS, emptyFilters, parseFilters, toApiQuery, type Filters } from '@/features/search/filters';
-import { loadFirstPage, loadAmenities, type FirstPage } from '@/features/search/load';
+import { BUDGETS, emptyFilters, parseFilters, type Filters } from '@/features/search/filters';
+import { loadFirstPage, loadAmenities, searchCards, type FirstPage } from '@/features/search/load';
 import { landingCopy } from './copy';
 import { amenitySlug, budgetsFor, isIndexable, landingFilters, parseBhk, parseLanding, type Facet, type Landing } from './model';
 
@@ -21,7 +21,7 @@ export type LandingResult =
       first: FirstPage;
       indexable: boolean;
       /** Up to 100 homes of this page, for the live numbers and the price chart. Null if the call failed. */
-      homes: Property[] | null;
+      homes: ListingItem[] | null;
       related: Related[];
     }
   | { ok: false };
@@ -53,23 +53,31 @@ export async function loadLanding(astro: AstroGlobal, facetParam: FacetParam): P
   const fromUrl = parseFilters(astro.url.searchParams);
   const base = landingFilters(landing, facet);
   const filters: Filters = { ...fromUrl, ...stripEmpty(base), property_type: base.property_type, amenities: [...new Set([...base.amenities, ...fromUrl.amenities])] };
-  // Page 1 for the list, and up to 100 homes for the numbers, in parallel.
-  const [first, all] = await Promise.all([loadFirstPage(filters), homesOf(filters, 100)]);
+  const first = await loadFirstPage(filters);
+  // Cards contain all fields used by the chart, prices and facet counts.
+  // Only a partial result needs a larger sample, capped as before at 100.
+  const page = first.page;
+  const homes = !page ? null : !page.has_more && page.total === page.items.length
+    ? page.items : (await searchCards(filters, { limit: 100, total: false })).data?.items ?? null;
   // The backend total only (the call asks for it). A page length is not a total, so a missing one is unknown, not a count.
   const count = first.page?.total ?? null;
   const related = count === 0 ? await relatedPages(landing, facet, localeFromPath(astro.url.pathname)) : [];
   // The list is the page: a failed load must not be stored by crawlers as an empty page.
-  respond(astro, 'hour', { error: Boolean(first.error) });
-  return { ok: true, landing, facet, filters, first, indexable: isIndexable(landing, facet, count) && !astro.url.search, homes: all?.items ?? null, related };
+  if (related === null || (!first.error && homes === null)) cachePage(astro, 'hour', { error: true });
+  else respond(astro, 'hour', { error: Boolean(first.error) });
+  return { ok: true, landing, facet, filters, first, indexable: isIndexable(landing, facet, count) && !astro.url.search, homes, related: related ?? [] };
 }
 
-/** One page of homes with the total, or null if the call failed. */
-async function homesOf(filters: Filters, limit: number): Promise<PropertyPage | null> {
-  const res = await attempt(api.GET('/api/v1/properties', { params: { query: toApiQuery(filters, { limit, total: true }) } }));
-  return res.data;
-}
+const total = async (filters: Filters) => (await searchCards(filters, { limit: 1, total: true })).data?.total ?? 0;
 
-const total = async (filters: Filters) => (await homesOf(filters, 1))?.total ?? 0;
+// Local landing links are scoped to the requested city. The two broad
+// /properties links intentionally use the same global counts as their URLs.
+function groupedTotal(rows: LandingCount[], filters: Filters) {
+  return rows.reduce((sum, row) => {
+    if (row.purpose !== filters.purpose || (filters.property_type.length && !filters.property_type.includes(row.property_type))) return sum;
+    return sum + (filters.city ? row.city_total : row.total);
+  }, 0);
+}
 
 const LANDING_TYPES = ['flats', 'builder-floor', 'independent-house', 'villa', 'plots', 'office-space'];
 
@@ -78,7 +86,7 @@ const LANDING_TYPES = ['flats', 'builder-floor', 'independent-house', 'villa', '
  * another purpose, the same purpose for another type, short stays of the same
  * type, and every home for this purpose. At most four, biggest first.
  */
-async function relatedPages(l: Landing, facet: Facet | undefined, locale: Locale): Promise<Related[]> {
+async function relatedPages(l: Landing, facet: Facet | undefined, locale: Locale): Promise<Related[] | null> {
   const hi = locale === 'hi';
   const purpose = l.intent === 'pg' ? 'rent' : l.intent;
   const page = (x: Landing | null) => (x ? { href: x.path, label: landingCopy(x, undefined, locale).h1, filters: landingFilters(x) } : null);
@@ -101,7 +109,12 @@ async function relatedPages(l: Landing, facet: Facet | undefined, locale: Locale
       filters: { ...emptyFilters(), purpose },
     },
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
-  const counts = await Promise.all(candidates.map((c) => total(c.filters)));
+  const { data, error } = await attempt(api.GET('/api/v1/properties/landing-counts', { params: { query: { city: l.cityName } } }));
+  // Only a missing route on an older deployment warrants individual reads.
+  if (error && error.status !== 404 && error.status !== 422) return null;
+  const counts = error
+    ? await Promise.all(candidates.map((c) => total(c.filters)))
+    : candidates.map((c) => groupedTotal(data, c.filters));
   return candidates
     .map((c, i) => ({ href: c.href, label: c.label, count: counts[i]! }))
     .filter((c) => c.count > 0)

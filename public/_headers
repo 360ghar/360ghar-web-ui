@@ -90,3 +90,18 @@
   Content-Type: application/json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
+
+/sitemap-localities.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/sitemap-static.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/art/localities/*
+  X-Robots-Tag: noindex
+
+/layout-data/*
+  Content-Type: application/octet-stream
+  X-Robots-Tag: noindex

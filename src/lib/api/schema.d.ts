@@ -741,6 +741,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/properties/locality-inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Locality Inventory
+         * @description Newest public listings for locality matches, price summaries and photo selection.
+         */
+        get: operations["get_locality_inventory_api_v1_properties_locality_inventory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/properties/landing-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Landing Counts
+         * @description Public counts by purpose and type, including city aliases. Absent groups have zero homes.
+         */
+        get: operations["get_landing_counts_api_v1_properties_landing_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/properties/semantic-search": {
         parameters: {
             query?: never;
@@ -12462,6 +12502,25 @@ export interface components {
              */
             total: number | null;
         };
+        /** CursorPage[LocalityHome] */
+        CursorPage_LocalityHome_: {
+            /** Items */
+            items: components["schemas"]["LocalityHome"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Has More
+             * @default false
+             */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /**
+             * Total
+             * @description Set only when the request sets include_total=true; otherwise null.
+             */
+            total: number | null;
+        };
         /** CursorPage[MaintenanceRequest] */
         CursorPage_MaintenanceRequest_: {
             /** Items */
@@ -15454,6 +15513,18 @@ export interface components {
             /** Percentage */
             percentage?: number | null;
         };
+        /**
+         * LandingCount
+         * @description One public inventory bucket, before and after filtering to the requested city.
+         */
+        LandingCount: {
+            purpose: components["schemas"]["PropertyPurpose"];
+            property_type: components["schemas"]["PropertyType"];
+            /** Total */
+            total: number;
+            /** City Total */
+            city_total: number;
+        };
         /** LastMethodRequest */
         LastMethodRequest: {
             method: components["schemas"]["AuthMethod"];
@@ -15978,6 +16049,58 @@ export interface components {
          * @enum {string}
          */
         ListingSharingType: "private_room" | "shared_room" | "master_bedroom" | "entire_flat";
+        /**
+         * LocalityHome
+         * @description Anonymous cards with the public matching and sort fields used by place pages.
+         */
+        LocalityHome: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            property_type: components["schemas"]["PropertyType"];
+            purpose: components["schemas"]["PropertyPurpose"];
+            /** Base Price */
+            base_price: number;
+            /** Monthly Rent */
+            monthly_rent?: number | null;
+            /** Daily Rate */
+            daily_rate?: number | null;
+            /** Price Per Sqft */
+            price_per_sqft?: number | null;
+            /** Bedrooms */
+            bedrooms?: number | null;
+            /** Bathrooms */
+            bathrooms?: number | null;
+            /** Area Sqft */
+            area_sqft?: number | null;
+            furnishing_level?: components["schemas"]["FurnishingLevel"] | null;
+            /** Locality */
+            locality?: string | null;
+            /** Sub Locality */
+            sub_locality?: string | null;
+            /** City */
+            city?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Distance Km */
+            distance_km?: number | null;
+            /** Main Image Url */
+            main_image_url?: string | null;
+            /** Virtual Tour Url */
+            virtual_tour_url?: string | null;
+            /** Images */
+            images?: components["schemas"]["PropertyImage"][] | null;
+            /** Full Address */
+            full_address?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** LocationUpdate */
         LocationUpdate: {
             /** Latitude */
@@ -25409,6 +25532,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_PropertyCard_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_locality_inventory_api_v1_properties_locality_inventory_get: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a prior response's next_cursor. */
+                cursor?: string | null;
+                /** @description Max items to return (1-100). */
+                limit?: number;
+                /** @description If true, include a total count (extra COUNT query). */
+                include_total?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_LocalityHome_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_landing_counts_api_v1_properties_landing_counts_get: {
+        parameters: {
+            query: {
+                city: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandingCount"][];
                 };
             };
             /** @description Validation Error */

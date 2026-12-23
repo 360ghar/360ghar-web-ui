@@ -52,3 +52,29 @@ describe('paper map', () => {
     expect(niceScale(0, 100)).toBeNull();
   });
 });
+
+describe('map edge cases', () => {
+  it('rejects invalid or placeholder coordinates without losing a valid zero axis', () => {
+    const rows = [
+      home(1, 'No location', 0, 0),
+      home(2, 'Invalid latitude', 91, 77),
+      home(3, 'Invalid longitude', 28, -181),
+      home(4, 'Unavailable', Number.NaN, 77),
+      home(5, 'On the equator', 0, 77),
+    ];
+    expect(groupHomes(rows, price).map((g) => g.name)).toEqual(['On the equator']);
+  });
+
+  it('retains both area choices when coordinates coincide and labels exceed phone width', () => {
+    const rows = [home(1, 'A'.repeat(90), 28.5, 77), home(2, 'B'.repeat(90), 28.5, 77)];
+    const { tags } = layoutMap(groupHomes(rows, price), 288, 360, { top: 70, right: 28, bottom: 68, left: 28 });
+    expect(tags).toHaveLength(1);
+    expect(tags[0]!.groups).toHaveLength(2);
+    expect(tags[0]!.w).toBeLessThanOrEqual(276);
+  });
+
+  it('keeps the scale legible at very close zoom and at regional distances', () => {
+    expect(niceScale(250, 60)).toEqual({ km: 0.2, px: 50 });
+    expect(niceScale(0.01, 75)).toEqual({ km: 5000, px: 50 });
+  });
+});

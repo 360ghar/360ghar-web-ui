@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dobProblem, parseIdentifier, passwordProblems, pathForStage, safeNext } from './flows';
+import { dobProblem, entryHref, parseIdentifier, passwordProblems, pathForStage, safeNext } from './flows';
 
 describe('auth flows', () => {
   it('parses phone numbers and emails', () => {
@@ -24,6 +24,16 @@ describe('auth flows', () => {
     expect(safeNext('/property/12?x=1', 'en')).toBe('/property/12?x=1');
     expect(safeNext('/login', 'hi')).toBe('/hi/account');
     expect(safeNext(null, 'hi')).toBe('/hi');
+  });
+
+  it('rejects unsafe return paths before carrying them to the other form', () => {
+    for (const path of ['/\t/other.example', '/\n/other.example', '/\r\\other.example', '/\\other.example', '/x/..//other.example']) {
+      expect(safeNext(path, 'hi')).toBe('/hi');
+      expect(entryHref('/register', 'hi', path)).toBe('/hi/register?next=%2Fhi');
+    }
+    const valid = '/hi/account?tab=favorites&name=घर#saved';
+    expect(safeNext(valid, 'hi')).toBe(valid);
+    expect(safeNext('/hi/account/../login?tab=saved', 'hi')).toBe('/hi/account');
   });
 
   it('routes by stage', () => {

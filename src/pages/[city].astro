@@ -1,7 +1,7 @@
 ---
 import { getT } from '@/i18n';
 import Page from '@/layouts/Page.astro';
-import type { Property } from '@/lib/api/types';
+import type { LocalityHome } from '@/lib/api/types';
 import { cachePage, respond } from '@/lib/cache';
 import { localizePath } from '@/lib/i18n/locale';
 import { breadcrumbs, faqPage } from '@/lib/seo/site';
@@ -19,7 +19,7 @@ const locale = Astro.locals.locale;
 const hi = locale === 'hi';
 const city = (Astro.params.city ?? '').toLowerCase();
 const meta = CITY_META[city];
-let homes: Property[] = [];
+let homes: LocalityHome[] = [];
 let failed = false;
 if (meta && CITIES[city]) {
   const all = await liveHomes();
