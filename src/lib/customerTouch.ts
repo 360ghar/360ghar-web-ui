@@ -92,7 +92,9 @@ export function captureLanding() {
     const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
     const explicit = tags.campaign || tags.medium || tags.content || tags.referral ||
       url.searchParams.has('gclid') || url.searchParams.get('utm_source')?.trim() === tags.source;
-    if (!(previous?.expires > Date.now()) || explicit || (navigation?.type !== 'reload' && hasAttribution(tags))) {
+    // Reloads can retain an earlier site's referrer after internal navigation.
+    if (navigation?.type === 'reload' && !explicit) return;
+    if (!(previous?.expires > Date.now()) || explicit || hasAttribution(tags)) {
       sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + 1800000 }));
     }
   } catch {

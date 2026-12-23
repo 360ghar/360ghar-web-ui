@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { useAuthStore } from '@/features/auth/store';
-import { api } from '@/lib/api/client';
+import { reportCustomerTouch, useAuthStore } from '@/features/auth/store';
 import { measurementAllowed } from '@/lib/customerTouch';
 import type { CSSProperties } from 'react';
 import FavouriteButton from '@/features/favourites/FavouriteButton';
@@ -38,9 +37,7 @@ function Actions({ id, title, locale = 'en', part = 'top' }: Props) {
   const uid = useAuthStore(s => s.session?.user.id);
   useEffect(() => {
     if (!uid || !top || !measurementAllowed()) return;
-    const session = useAuthStore.getState().session;
-    if (!session?.access_token || session.user.id !== uid) return;
-    void api.POST('/api/v1/customers/events', {headers: {Authorization: 'Bearer ' + session.access_token},body:{kind:'View',platform:'web',product:'Ghar',property_id:id}}).catch(()=>undefined);
+    void reportCustomerTouch(uid, {kind:'View',platform:'web',product:'Ghar',property_id:id}).catch(()=>undefined);
   }, [uid,top,id]);
   return (
     // Phones show short labels; the save button takes its short label from these CSS variables (property.css).

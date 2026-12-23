@@ -6,6 +6,7 @@ import { clearSessionTouch, recordSession } from '@/lib/customerTouch';
  * registers the token provider with the API client, then loads the backend
  * profile and the auth stage.
  */
+import type { components } from '@/lib/api/schema';
 import type { Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { api, call, setAuthProvider } from '@/lib/api/client';
@@ -48,6 +49,24 @@ function rememberName(uid: string | undefined, name: string | null | undefined) 
   }
 }
 
+// Use the latest token for this account. Measurement must not trigger sign-out or
+// retry against a different user if a foreground refresh finishes during the POST.
+export async function reportCustomerTouch(account: string, body: components['schemas']['Touch']) {
+  const token = () => {
+    const session = useAuthStore.getState().session;
+    return session?.user.id === account ? session.access_token : undefined;
+  };
+  const post = (access: string) => api.POST('/api/v1/customers/events', {
+    headers: { Authorization: 'Bearer ' + access }, keepalive: true, body,
+  });
+  const initial = token();
+  if (!initial) throw new Error('Session changed');
+  const result = await post(initial);
+  const fresh = token();
+  if (result.response.status === 401 && fresh && fresh !== initial) return call(post(fresh));
+  return call(Promise.resolve(result));
+}
+
 async function loadProfile(report = false) {
   const sessionId = useAuthStore.getState().session?.user.id;
   try {
@@ -60,14 +79,9 @@ async function loadProfile(report = false) {
     useAuthStore.setState({ profile, stage, profileError: null });
     rememberName(useAuthStore.getState().session?.user.id, profile.full_name);
     if (report && current?.access_token && sessionId) {
-      void recordSession(sessionId, tags => {
-        if (useAuthStore.getState().session?.user.id !== sessionId) throw new Error('Session changed');
-        return call(api.POST('/api/v1/customers/events', {
-          headers: { Authorization: 'Bearer ' + current.access_token },
-          keepalive: true,
-          body: { ...tags, kind: 'Session', platform: 'web', product: 'Ghar' },
-        }));
-      });
+      void recordSession(sessionId, tags => reportCustomerTouch(sessionId, {
+        ...tags, kind: 'Session', platform: 'web', product: 'Ghar',
+      }));
     }
     identify(String(profile.id), { email: profile.email ?? undefined, name: profile.full_name ?? undefined });
   } catch (error) {
