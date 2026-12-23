@@ -7,8 +7,8 @@ Verify anonymous GET /api/v1/properties/cards with a known locality against the 
 ## Before releasing the Worker
 
 - Use the production origins and deployment procedure in AGENTS.md. Run node scripts/check-worker-build.mjs after the build. It checks static files, uncompressed upload size, the generated art and the bilingual sitemaps without publishing.
-- In a separate local build, point API_ORIGIN and PUBLIC_API_BASE at a fixture service, then run Wrangler locally. Run node scripts/check-locality-replay.mjs against that instance only. Include empty and populated pages. Rebuild with production origins before release.
-- Keep the locale, purpose, filters and tracking parameters intact. Do not cache authenticated responses. Page freshness still follows the existing HTML cache tiers. Manifest absence can be memoized for 30 seconds on top of up to 30 seconds of Worker API cache. Invalid, incomplete and private manifests fall back to individual reads.
+- In a separate local build, point API_ORIGIN and PUBLIC_API_BASE at a fixture service, then run Wrangler locally. Run `node scripts/check-locality-replay.mjs http://127.0.0.1:8787 empty` with no homes, then restart with a separate Wrangler cache directory (use a fresh `--persist-to` path for each run) and a populated fixture and replace `empty` with the property ID served on every intent page. Rebuild with production origins before release.
+- Keep the locale, purpose, filters and tracking parameters intact. Do not cache authenticated responses. Page freshness still follows the existing HTML cache tiers. Manifest absence can be memoized for 30 seconds on top of up to 30 seconds of Worker API cache. Invalid, incomplete and private manifests fall back to individual reads. Each isolate backs off failed probes for ten seconds. Aged snapshots expire within their remaining freshness window.
 - The owned sitemap checker runs at most two concurrent page checks, 500 ms apart. It retains all sampled URLs. It identifies itself as 360ghar-sitemap-check. The December 22 Chrome-like traffic was not attributed to this job. Do not deny shared networks or verified crawlers based on user agent alone.
 
 ## Monitoring

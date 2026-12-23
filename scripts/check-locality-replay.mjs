@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:8787');
 assert(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
+const fixture = process.argv[3] ?? '';
+assert(/^(empty|[1-9]\d*)$/.test(fixture), 'Pass the local origin followed by empty or the expected property ID');
 const get = (path) => fetch(new URL(path, origin), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
 const xml = await (await get('/sitemap-localities.xml')).text();
 const urls = [...xml.matchAll(/<loc>https:\/\/360ghar\.com([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -16,6 +18,11 @@ for (const intent of [true, false]) {
     const response = await get(path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
+    if (intent) {
+      const hrefs = [...html.matchAll(/<a\b[^>]*\bhref="((?:\/hi)?\/property\/\d+)"/g)].map((m) => m[1]);
+      if (fixture === 'empty') assert.equal(hrefs.length, 0, path);
+      else assert(hrefs.includes((path.startsWith('/hi/') ? '/hi' : '') + '/property/' + fixture), path + ' missing property ' + fixture);
+    }
     const head = html.split('</head>')[0];
     assert.match(response.headers.get('cloudflare-cdn-cache-control') ?? '', /max-age=(3600|86400),/, path);
     assert(head.includes('rel="canonical" href="https://360ghar.com' + path + '"'), path);
