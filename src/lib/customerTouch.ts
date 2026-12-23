@@ -58,11 +58,13 @@ export function isAuthReturn(url: URL) {
 }
 
 const sentKey = key + '-sent';
+const lastKey = key + '-campaign';
 
 export function clearSessionTouch() {
   try {
     sessionStorage.removeItem(key);
     sessionStorage.removeItem(sentKey);
+    sessionStorage.removeItem(lastKey);
   } catch { /* Storage is optional. */ }
 }
 
@@ -86,11 +88,26 @@ export function recordSession(send: (tags: Attribution) => Promise<unknown>) {
   try {
     const value = sessionStorage.getItem(key);
     const saved = value ? JSON.parse(value) : null;
-    sessionStorage.removeItem(key);
     const tags = saved?.expires > Date.now() ? saved.tags : { source: 'Unknown' };
-    if (Number(sessionStorage.getItem(sentKey)) > Date.now() && tags.source === 'Unknown') return;
-    sessionStorage.setItem(sentKey, String(Date.now() + 1800000));
-    void send(tags).catch(() => sessionStorage.removeItem(sentKey)).catch(() => undefined);
+    const signature = JSON.stringify(tags);
+    if (Number(sessionStorage.getItem(sentKey)) > Date.now() &&
+        (tags.source === 'Unknown' || signature === sessionStorage.getItem(lastKey))) {
+      sessionStorage.removeItem(key);
+      return;
+    }
+    const marker = String(Date.now() + 1800000);
+    sessionStorage.setItem(sentKey, marker);
+    sessionStorage.setItem(lastKey, signature);
+    sessionStorage.removeItem(key);
+    void send(tags).then(result => {
+      if (result && typeof result === 'object' && 'response' in result &&
+          result.response instanceof Response && !result.response.ok) throw new Error('Event rejected');
+    }).catch(() => {
+      if (sessionStorage.getItem(sentKey) !== marker) return;
+      sessionStorage.removeItem(sentKey);
+    sessionStorage.removeItem(lastKey);
+      if (value && saved?.expires > Date.now() && !sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
+    }).catch(() => undefined);
   } catch {
     /* Measurement must not block authentication. */
   }

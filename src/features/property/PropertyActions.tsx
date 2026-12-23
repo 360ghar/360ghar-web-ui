@@ -35,7 +35,7 @@ function Actions({ id, title, locale = 'en', part = 'top' }: Props) {
   };
 
   const top = part === 'top';
-  const uid = useAuthStore(s => s.profile?.id);
+  const uid = useAuthStore(s => s.session?.user.id);
   useEffect(() => {
     if (!uid || !top || !measurementAllowed()) return;
     void api.POST('/api/v1/customers/events', {body:{kind:'View',platform:'web',product:'Ghar',property_id:id}}).catch(()=>undefined);
