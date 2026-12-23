@@ -68,6 +68,7 @@ async function send(request: Request, timeoutMs: number): Promise<Response> {
   const policy = response.headers.get('cache-control') ?? '';
   const advertised = policy.match(/(?:^|,)\s*s-maxage=(\d+)/i) ?? policy.match(/(?:^|,)\s*max-age=(\d+)/i);
   const age = Number(response.headers.get('age') ?? 0);
+  if (!Number.isFinite(age) || age < 0) return response;
   const remaining = advertised ? Number(advertised[1]) - age : Infinity;
   const ttl = Math.min(ceiling ?? 0, remaining);
   const varies = response.headers.get('vary')?.toLowerCase().split(',').some((v) => !['authorization', 'accept-encoding'].includes(v.trim()));
@@ -76,6 +77,12 @@ async function send(request: Request, timeoutMs: number): Promise<Response> {
   if (ttl > 0 && !varies && (!manifest || (explicit && advertised)) && !response.headers.has('set-cookie') && !/no-store|private|no-cache/i.test(policy)) {
     const stored = new Response(response.clone().body, response);
     stored.headers.set('Cache-Control', `public, max-age=${ttl}`);
+    // The local max-age already subtracts origin Age. Let the edge count
+    // only time since insertion so readers don't subtract origin age twice.
+    if (manifest) {
+      stored.headers.delete('Age');
+      stored.headers.set('Date', new Date().toUTCString());
+    }
     stored.headers.delete('Vary');
     stored.headers.delete('Set-Cookie');
     await cache.put(request.url, stored).catch(() => undefined);

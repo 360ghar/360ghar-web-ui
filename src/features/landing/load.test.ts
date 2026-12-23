@@ -52,6 +52,7 @@ it.each([1, 12, 13, 101])('uses a larger sample only when there are more homes (
   expect(result.ok && result.homes).toHaveLength(Math.min(n, 100));
   expect(urls.map((u) => u.searchParams.get('limit'))).toEqual(n > 12 ? ['12', '100'] : ['12']);
   expect(urls.every((u) => u.pathname.endsWith('/cards'))).toBe(true);
+  expect(urls.map((u) => u.searchParams.has('include_total'))).toEqual(n > 12 ? [true, false] : [true]);
 });
 
 it.each([404, 422, 500])('only fans out for an older API (%i)', async (status) => {
@@ -60,6 +61,7 @@ it.each([404, 422, 500])('only fans out for an older API (%i)', async (status) =
   const result = await loadLanding(astro, undefined);
   expect(urls.filter((u) => u.searchParams.get('limit') === '1').length > 0).toBe(status !== 500);
   expect(result.ok && result.related.length).toBe(status === 500 ? 0 : 4);
+  expect(urls.filter((u) => u.searchParams.get('limit') === '1').every((u) => u.searchParams.has('include_total'))).toBe(true);
   expect(astro.response.status).toBe(200);
   if (status === 500) expect(astro.response.headers.get('Cloudflare-CDN-Cache-Control')).toContain('max-age=60,');
 });

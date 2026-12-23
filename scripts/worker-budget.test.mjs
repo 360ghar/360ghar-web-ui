@@ -23,5 +23,5 @@ it('keeps visitor failures and cache hits separate', () => {
     { count: 50, dimensions: { cacheStatus: 'hit', edgeResponseStatus: 200 } },
     { count: 49, dimensions: { cacheStatus: 'miss', edgeResponseStatus: 200 } },
     { count: 1, dimensions: { cacheStatus: 'miss', edgeResponseStatus: 503 } },
-  ])).toEqual({ visitors: 100, status503: 1, cacheHitPercent: 50, error503Percent: 1 });
+  ])).toEqual({ requests: 100, status503: 1, cacheHitPercent: 50, error503Percent: 1 });
 });

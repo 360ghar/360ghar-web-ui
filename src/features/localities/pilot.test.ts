@@ -73,6 +73,15 @@ it('skips private, filtered, noncanonical, non-GET and disabled requests before 
   expect(stubs.loadFirstPage).not.toHaveBeenCalled();
 });
 
+it('blocks direct layout requests before Astro or the assets binding', async () => {
+  const response = await render('/layout-data/en/' + slug + '/buy.bin');
+  expect(response.status).toBe(404);
+  expect(response.headers.get('x-robots-tag')).toBe('noindex');
+  expect(response.body).toBeNull();
+  expect(stubs.handle).not.toHaveBeenCalled();
+  expect(env.ASSETS.fetch).not.toHaveBeenCalled();
+});
+
 it('streams only the expected asset with the HTML policy and falls back on asset failures', async () => {
   env.ASSETS.fetch.mockRejectedValueOnce(new Error()).mockResolvedValueOnce(new Response(null, { status: 404 }))
     .mockResolvedValueOnce(new Response('wrong type')).mockResolvedValueOnce(new Response('layout', {

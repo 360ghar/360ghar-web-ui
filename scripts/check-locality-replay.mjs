@@ -5,6 +5,9 @@ const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:8787');
 assert(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname));
 const fixture = process.argv[3] ?? '';
 assert(/^(empty|[1-9]\d*)$/.test(fixture), 'Pass the local origin followed by empty or the expected property ID');
+const mode = process.argv[4] ?? '--enabled';
+assert(['--enabled', '--disabled'].includes(mode), 'Pass --enabled (default) or --disabled');
+const expectPilot = fixture === 'empty' && mode === '--enabled';
 const get = (path) => fetch(new URL(path, origin), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
 const xml = await (await get('/sitemap-localities.xml')).text();
 const urls = [...xml.matchAll(/<loc>https:\/\/360ghar\.com([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -50,7 +53,7 @@ for (const prefix of ['', '/hi']) {
     const path = prefix + '/locality/sector-56-gurgaon/' + intent;
     const res = await get(path);
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get('x-locality-render'), fixture === 'empty' ? 'pilot' : null);
+    assert.equal(res.headers.get('x-locality-render'), expectPilot ? 'pilot' : null);
     assert.equal(res.headers.get('x-robots-tag'), null);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     const html = await res.text();
@@ -67,9 +70,9 @@ for (const prefix of ['', '/hi']) {
       await filtered.body?.cancel();
     }
     const asset = await get('/layout-data/' + (prefix ? 'hi' : 'en') + '/sector-56-gurgaon/' + intent + '.bin');
+    assert.equal(asset.status, 404);
     assert.equal(asset.headers.get('x-robots-tag'), 'noindex');
-    assert.match(asset.headers.get('content-type'), /^application\/octet-stream/);
-    await asset.body?.cancel();
+    assert.equal(await asset.text(), '');
   }
 }
 const legacy = await get('/hi/locality/sector-56/buy?bhk=2');

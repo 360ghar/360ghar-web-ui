@@ -14,7 +14,11 @@ test('locality buy and rent keep their locked filters after hydration', async ({
     const bedroom = info.project.name === 'desktop'
       ? page.locator('.results-side').getByRole('radio', { name: '2 BHK' })
       : page.getByRole('group', { name: 'Quick filters' }).getByRole('button', { name: '2 BHK' });
-    const lookup = page.waitForRequest((r) => new URL(r.url()).searchParams.get('bedrooms_min') === '2' && r.url().includes('/api/v1/properties'));
+    const lookup = page.waitForRequest((r) => {
+      const { pathname, searchParams } = new URL(r.url());
+      return /^\/api\/v1\/properties(?:\/cards)?$/.test(pathname)
+        && searchParams.get('bedrooms_min') === '2' && searchParams.get('bedrooms_max') === '2';
+    });
     await bedroom.click();
     const query = new URL((await lookup).url()).searchParams;
     expect(query.get('purpose')).toBe(purpose);

@@ -19,13 +19,13 @@ export function assess(today, recent) {
 const ratio = (n, d) => d ? Number((100 * n / d).toFixed(3)) : null;
 
 export function traffic(rows) {
-  let visitors = 0, status503 = 0, hits = 0;
+  let requests = 0, status503 = 0, hits = 0;
   for (const { count, dimensions } of rows) {
-    visitors += count;
+    requests += count;
     if (dimensions.edgeResponseStatus === 503) status503 += count;
     if (dimensions.cacheStatus === 'hit') hits += count;
   }
-  return { visitors, status503, error503Percent: ratio(status503, visitors), cacheHitPercent: ratio(hits, visitors) };
+  return { requests, status503, error503Percent: ratio(status503, requests), cacheHitPercent: ratio(hits, requests) };
 }
 
 export function workerHour(recent, cpu) {

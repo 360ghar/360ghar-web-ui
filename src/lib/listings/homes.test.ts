@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.resetModules();
 });
@@ -33,4 +34,26 @@ it.each([404, 422, 500])('falls back to full listings only when the compact rout
   if (status === 500) await expect(localityHomes()).rejects.toMatchObject({ status });
   else expect(await localityHomes()).toEqual([{ id: 11 }]);
   expect(mock).toHaveBeenCalledTimes(status === 500 ? 1 : 2);
+});
+
+it('does not extend an almost-expired feed during rollback and retries the compact route', async () => {
+  const { localityHomes, allProperties } = await import('./homes');
+  vi.useFakeTimers();
+  const start = Date.now();
+  let reads = 0;
+  let probes = 0;
+  const page = (id: number) => Response.json({ items: [{ id }], has_more: false });
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (request.url.includes('locality-inventory')) return ++probes === 1 ? Response.json({}, { status: 422 }) : page(33);
+    return page(++reads);
+  });
+  await allProperties();
+  vi.setSystemTime(start + 30 * 60_000 - 1);
+  expect(await localityHomes()).toEqual([{ id: 1 }]);
+  vi.setSystemTime(start + 30 * 60_000);
+  expect(await localityHomes()).toEqual([{ id: 2 }]);
+  expect(probes).toBe(1);
+  vi.setSystemTime(start + 30 * 60_000 + 30_000);
+  expect(await localityHomes()).toEqual([{ id: 33 }]);
+  expect(probes).toBe(2);
 });

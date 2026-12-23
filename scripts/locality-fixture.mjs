@@ -18,9 +18,12 @@ createServer((req, res) => {
   if (pathname === '/api/v1/content/manifest') body = { items: [], truncated: false };
   else if (pathname === '/api/v1/amenities') body = list(mode === 'drift' ? amenities.slice(1) : amenities);
   else if (pathname === '/api/v1/properties/landing-counts') body = [];
-  else if (pathname.startsWith('/api/v1/properties')) {
+  else if (['/api/v1/properties', '/api/v1/properties/cards', '/api/v1/properties/locality-inventory'].includes(pathname)) {
     if (mode === 'error') status = 500;
     if (mode === '11') body = list([{ ...home, purpose: searchParams.get('purpose') ?? 'buy' }]);
+  } else if (pathname !== '/api/v1/faqs/public') {
+    status = 404;
+    body = { detail: 'Unknown fixture route' };
   }
   res.writeHead(status, {
     'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json',

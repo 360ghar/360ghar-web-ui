@@ -22,7 +22,14 @@ const layouts = [...pilotLayouts(rows)];
 if (layouts.length !== 512 || files.some((f) => f.includes('locality-layout/'))) throw new Error('Unexpected pilot coverage or public HTML route');
 for (const { path, asset } of layouts) {
   const html = readFileSync(join(root, asset), 'utf8');
-  const other = path.startsWith('/hi/') ? path.slice(3) : '/hi' + path;
+  const en = path.replace(/^\/hi\//, '/');
+  const other = path.startsWith('/hi/') ? en : '/hi' + path;
+  const links = html.split('</head>')[0].match(/<link\b[^>]*>/g) ?? [];
+  for (const lang of ['en', 'hi', 'x-default']) {
+    const url = 'https://360ghar.com' + (lang === 'hi' ? '/hi' : '') + en;
+    const tags = links.filter((tag) => tag.includes('rel="alternate"') && tag.includes('hreflang="' + lang + '"'));
+    if (tags.length !== 1 || !tags[0].includes('href="' + url + '"')) throw new Error('Invalid ' + lang + ' alternate in ' + asset);
+  }
   if (!html.includes('rel="canonical" href="https://360ghar.com' + path + '"')
       || !html.includes('href="' + other + '"') || html.includes('locality-layout/')
       || html.split('</head>')[0].includes('noindex') || !html.includes('SearchResults')) {

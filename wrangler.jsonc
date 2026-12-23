@@ -14,6 +14,7 @@
   "vars": { "LOCALITY_HTML_PILOT": "1" },
   "assets": {
     "binding": "ASSETS",
+    "run_worker_first": ["/layout-data/*"],
     "directory": "./dist"
   },
   // Edge cache in front of the Worker: honors s-maxage + stale-while-revalidate

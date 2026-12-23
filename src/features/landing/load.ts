@@ -58,7 +58,7 @@ export async function loadLanding(astro: AstroGlobal, facetParam: FacetParam): P
   // Only a partial result needs a larger sample, capped as before at 100.
   const page = first.page;
   const homes = !page ? null : !page.has_more && page.total === page.items.length
-    ? page.items : (await searchCards(filters, 100)).data?.items ?? null;
+    ? page.items : (await searchCards(filters, { limit: 100, total: false })).data?.items ?? null;
   // The backend total only (the call asks for it). A page length is not a total, so a missing one is unknown, not a count.
   const count = first.page?.total ?? null;
   const related = count === 0 ? await relatedPages(landing, facet, localeFromPath(astro.url.pathname)) : [];
@@ -68,7 +68,7 @@ export async function loadLanding(astro: AstroGlobal, facetParam: FacetParam): P
   return { ok: true, landing, facet, filters, first, indexable: isIndexable(landing, facet, count) && !astro.url.search, homes, related: related ?? [] };
 }
 
-const total = async (filters: Filters) => (await searchCards(filters, 1)).data?.total ?? 0;
+const total = async (filters: Filters) => (await searchCards(filters, { limit: 1, total: true })).data?.total ?? 0;
 
 // Local landing links are scoped to the requested city. The two broad
 // /properties links intentionally use the same global counts as their URLs.

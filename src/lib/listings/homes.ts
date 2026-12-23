@@ -13,16 +13,24 @@ export const allProperties = () =>
   });
 
 // Overview and city pages only need cards plus the address and publication date.
-export const localityHomes = (): Promise<LocalityHome[]> =>
-  memo('locality-inventory', 30 * 60_000, async () => {
-    try {
+let retryInventoryAt = 0;
+
+export async function localityHomes(): Promise<LocalityHome[]> {
+  if (Date.now() < retryInventoryAt) return allProperties();
+  try {
+    return await memo('locality-inventory', 30 * 60_000, async () => {
       const homes = await collectPages((cursor) => call(api.GET('/api/v1/properties/locality-inventory', {
         params: { query: { limit: 100, ...(cursor ? { cursor } : {}) } },
       })));
       return [...new Map(homes.map((p) => [p.id, p])).values()];
-    } catch (error) {
-      // A rolled-back API may match the integer detail route. Restart from page one.
-      if (error instanceof ApiError && (error.status === 404 || error.status === 422)) return allProperties();
-      throw error;
+    });
+  } catch (error) {
+    // A rolled-back API may match the integer detail route. Back off the
+    // probe, but keep the fallback feed's own expiration and start at page one.
+    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) {
+      retryInventoryAt = Date.now() + 30_000;
+      return allProperties();
     }
-  });
+    throw error;
+  }
+}
