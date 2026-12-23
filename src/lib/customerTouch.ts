@@ -64,7 +64,11 @@ export function hasAttribution(tags: Attribution): boolean {
 const sentKey = key + '-sent';
 const lastKey = key + '-campaign';
 
+// Reloading a tab should retry an interrupted send. Persist only acknowledged events.
+let pending: {signature: string} | undefined;
+
 export function clearSessionTouch() {
+  pending = undefined;
   try {
     sessionStorage.removeItem(key);
     sessionStorage.removeItem(sentKey);
@@ -87,7 +91,7 @@ export function captureLanding() {
   }
 }
 
-export function recordSession(send: (tags: Attribution) => Promise<unknown>) {
+export async function recordSession(send: (tags: Attribution) => Promise<unknown>) {
   if (!measurementAllowed()) return;
   try {
     const value = sessionStorage.getItem(key);
@@ -99,20 +103,21 @@ export function recordSession(send: (tags: Attribution) => Promise<unknown>) {
       sessionStorage.removeItem(key);
       return;
     }
-    const marker = String(Date.now() + 1800000);
-    sessionStorage.setItem(sentKey, marker);
-    sessionStorage.setItem(lastKey, signature);
-    sessionStorage.removeItem(key);
-    void send(tags).then(result => {
+    if (pending?.signature === signature) return;
+    const attempt = { signature };
+    pending = attempt;
+    try {
+      const result = await send(tags);
+      if (pending !== attempt) return;
       if (result && typeof result === 'object' && 'response' in result &&
-          result.response instanceof Response && !result.response.ok) throw new Error('Event rejected');
-    }).catch(() => {
-      if (sessionStorage.getItem(sentKey) !== marker || sessionStorage.getItem(lastKey) !== signature) return;
-      sessionStorage.removeItem(sentKey);
-      sessionStorage.removeItem(lastKey);
-      if (value && saved?.expires > Date.now() && !sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
-    }).catch(() => undefined);
+          result.response instanceof Response && !result.response.ok) return;
+      sessionStorage.setItem(lastKey, signature);
+      sessionStorage.setItem(sentKey, String(Date.now() + 1800000));
+      if (sessionStorage.getItem(key) === value) sessionStorage.removeItem(key);
+    } finally {
+      if (pending === attempt) pending = undefined;
+    }
   } catch {
-    /* Measurement must not block authentication. */
+    /* Retain unexpired attribution for the next authenticated attempt. */
   }
 }
