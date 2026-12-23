@@ -1,5 +1,5 @@
 // Preserve only campaign labels during the unauthenticated part of this tab.
-// Never retain a URL, identity, free-text search, cookie or access token.
+// No raw account IDs, URLs, free-text searches, cookies or access tokens.
 const key = 'customer-attribution-v1';
 type Attribution = Record<string, string>;
 
@@ -71,7 +71,37 @@ let epoch = 0;
 const ownerKey = key + '-scope';
 let pending: {signature: string} | undefined;
 
+const windowMs = 30 * 60 * 1000;
+let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
+
+function expireStoredData() {
+  clearTimeout(cleanupTimer);
+  const now = Date.now();
+  let next = Infinity;
+  const sent = Number(sessionStorage.getItem(sentKey));
+  if (sent > now && sent <= now + windowMs) {
+    next = sent;
+  } else {
+    sessionStorage.removeItem(sentKey);
+    sessionStorage.removeItem(lastKey);
+    sessionStorage.removeItem(ownerKey);
+  }
+  const value = sessionStorage.getItem(key);
+  if (value) {
+    let expires = 0;
+    try { expires = Number(JSON.parse(value)?.expires); } catch { /* Discard invalid data. */ }
+    if (expires > now && expires <= now + windowMs) next = Math.min(next, expires);
+    else sessionStorage.removeItem(key);
+  }
+  if (Number.isFinite(next)) {
+    cleanupTimer = setTimeout(() => {
+      try { expireStoredData(); } catch { /* Storage unavailable. */ }
+    }, next - now);
+  }
+}
+
 export function clearSessionTouch() {
+  clearTimeout(cleanupTimer);
   epoch++;
   pending = undefined;
   try {
@@ -83,19 +113,22 @@ export function clearSessionTouch() {
 }
 
 export function captureLanding() {
-  if (!measurementAllowed()) return;
+  if (!measurementAllowed()) { clearSessionTouch(); return; }
   try {
+    expireStoredData();
     const url = new URL(location.href);
     if (isAuthReturn(url)) return;
-    const tags = landing(url, document.referrer);
     const previous = JSON.parse(sessionStorage.getItem(key) || 'null');
     const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const reload = navigation?.type === 'reload';
+    const tags = landing(url, reload ? '' : document.referrer);
     const explicit = tags.campaign || tags.medium || tags.content || tags.referral ||
       url.searchParams.has('gclid') || url.searchParams.get('utm_source')?.trim() === tags.source;
     // Reloads can retain an earlier site's referrer after internal navigation.
-    if (navigation?.type === 'reload' && !explicit) return;
+    if (reload && !explicit && previous) return;
     if (!(previous?.expires > Date.now()) || explicit || hasAttribution(tags)) {
-      sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + 1800000 }));
+      sessionStorage.setItem(key, JSON.stringify({ tags, expires: Date.now() + windowMs }));
+      expireStoredData();
     }
   } catch {
     /* Storage is optional. */
@@ -103,33 +136,46 @@ export function captureLanding() {
 }
 
 export async function recordSession(account: string, send: (tags: Attribution) => Promise<unknown>) {
-  if (!measurementAllowed()) return;
+  if (!measurementAllowed()) { clearSessionTouch(); return; }
   try {
+    expireStoredData();
     const start = epoch;
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(account));
+    const scope = async (expires: number) => {
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(expires + ':' + account));
+      return Array.from(new Uint8Array(hash)).join('.');
+    };
+    const previousExpiry = Number(sessionStorage.getItem(sentKey));
+    const owner = previousExpiry ? await scope(previousExpiry) : null;
     if (start !== epoch) return;
-    const owner = Array.from(new Uint8Array(hash)).join('.');
     const value = sessionStorage.getItem(key);
     const saved = value ? JSON.parse(value) : null;
     const tags = saved?.expires > Date.now() ? saved.tags : { source: 'Unknown' };
-    const signature = JSON.stringify([owner, tags]);
-    if (sessionStorage.getItem(ownerKey) === owner && Number(sessionStorage.getItem(sentKey)) > Date.now() &&
+    const encoded = new TextEncoder().encode(JSON.stringify(tags));
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+    if (start !== epoch) return;
+    const signature = Array.from(new Uint8Array(digest)).join('.');
+    if (owner && sessionStorage.getItem(ownerKey) === owner && previousExpiry > Date.now() &&
         (!hasAttribution(tags) || signature === sessionStorage.getItem(lastKey))) {
       sessionStorage.removeItem(key);
       return;
     }
-    if (pending?.signature === signature) return;
-    const attempt = { signature };
+    const attemptKey = account + ':' + signature;
+    if (pending?.signature === attemptKey) return;
+    const attempt = { signature: attemptKey };
     pending = attempt;
     try {
       const result = await send(tags);
       if (pending !== attempt) return;
       if (result && typeof result === 'object' && 'response' in result &&
           result.response instanceof Response && !result.response.ok) return;
-      sessionStorage.setItem(ownerKey, owner);
+      const expires = Date.now() + windowMs;
+      const deliveredScope = await scope(expires);
+      if (pending !== attempt) return;
+      sessionStorage.setItem(ownerKey, deliveredScope);
       sessionStorage.setItem(lastKey, signature);
-      sessionStorage.setItem(sentKey, String(Date.now() + 1800000));
+      sessionStorage.setItem(sentKey, String(expires));
       if (sessionStorage.getItem(key) === value) sessionStorage.removeItem(key);
+      expireStoredData();
     } finally {
       if (pending === attempt) pending = undefined;
     }
