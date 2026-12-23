@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { hydrated, watch } from './helpers';
 
+// Local development and CI prefix the API with /dev-api.
+const isListing = (url: URL) => /\/api\/v1\/properties(?:\/cards)?$/.test(url.pathname);
+
 test('locality buy and rent keep their locked filters after hydration', async ({ page }, info) => {
   const w = watch(page);
-  await page.route(/\/api\/v1\/properties(?:\/cards)?\?/, (route) =>
+  await page.route(isListing, (route) =>
     route.fulfill({ json: { items: [], total: 0, next_cursor: null, has_more: false, limit: 12 } }));
   for (const purpose of ['buy', 'rent']) {
     const path = '/locality/sector-56-gurgaon/' + purpose;
@@ -15,9 +18,8 @@ test('locality buy and rent keep their locked filters after hydration', async ({
       ? page.locator('.results-side').getByRole('radio', { name: '2 BHK' })
       : page.getByRole('group', { name: 'Quick filters' }).getByRole('button', { name: '2 BHK' });
     const lookup = page.waitForRequest((r) => {
-      const { pathname, searchParams } = new URL(r.url());
-      return /^\/api\/v1\/properties(?:\/cards)?$/.test(pathname)
-        && searchParams.get('bedrooms_min') === '2' && searchParams.get('bedrooms_max') === '2';
+      const url = new URL(r.url());
+      return isListing(url) && url.searchParams.get('bedrooms_min') === '2' && url.searchParams.get('bedrooms_max') === '2';
     });
     await bedroom.click();
     const query = new URL((await lookup).url()).searchParams;
