@@ -66400,6 +66400,85 @@
         "title": "PhotoIn",
         "description": "One photo: a Cloudinary URL of this account, or base64 with its MIME type."
       },
+      "PlanFurniture": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "room_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Room Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bed",
+              "sofa",
+              "table",
+              "chair",
+              "cabinet",
+              "counter"
+            ],
+            "title": "Kind"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "X"
+          },
+          "z": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -1000.0,
+            "title": "Z"
+          },
+          "yaw_deg": {
+            "type": "number",
+            "exclusiveMaximum": 360.0,
+            "minimum": 0.0,
+            "title": "Yaw Deg",
+            "default": 0
+          },
+          "width_m": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.05,
+            "title": "Width M"
+          },
+          "depth_m": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.05,
+            "title": "Depth M"
+          },
+          "height_m": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.05,
+            "title": "Height M"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "room_id",
+          "kind",
+          "x",
+          "z",
+          "width_m",
+          "depth_m",
+          "height_m"
+        ],
+        "title": "PlanFurniture",
+        "description": "An owner-placed item. Its floor centre is (x,z), positive yaw turns +Z toward +X."
+      },
       "PlanModelData": {
         "properties": {
           "schema": {
@@ -66468,6 +66547,21 @@
             "type": "array",
             "maxItems": 60,
             "title": "Rooms"
+          },
+          "furniture": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlanFurniture"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Furniture"
           }
         },
         "additionalProperties": false,
@@ -66506,6 +66600,19 @@
           },
           "plan": {
             "$ref": "#/components/schemas/PlanModelData"
+          },
+          "expected_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Updated At",
+            "description": "Omit for a legacy write. Null requires a new floor. A timestamp updates only the matching revision."
           }
         },
         "additionalProperties": false,
@@ -72285,6 +72392,32 @@
             },
             "type": "array",
             "title": "Walls"
+          },
+          "ceiling_height_m": {
+            "type": "number",
+            "title": "Ceiling Height M",
+            "default": 3.0
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/PlanOpening"
+            },
+            "type": "array",
+            "title": "Openings"
+          },
+          "furniture": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlanFurniture"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Furniture"
           }
         },
         "type": "object",
@@ -72302,6 +72435,29 @@
           "id": {
             "type": "string",
             "title": "Id"
+          },
+          "room_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bedroom",
+                  "living",
+                  "kitchen",
+                  "bathroom",
+                  "hall",
+                  "corridor",
+                  "dining",
+                  "balcony",
+                  "office",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Type"
           },
           "polygon": {
             "items": {
@@ -72330,6 +72486,22 @@
       },
       "PublicPlanWall": {
         "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "thickness_m": {
+            "type": "number",
+            "title": "Thickness M",
+            "default": 0.1
+          },
           "a": {
             "prefixItems": [
               {

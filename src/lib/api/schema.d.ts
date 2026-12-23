@@ -17932,6 +17932,36 @@ export interface components {
             mime_type?: ("image/jpeg" | "image/png" | "image/webp") | null;
         };
         /**
+         * PlanFurniture
+         * @description An owner-placed item. Its floor centre is (x,z), positive yaw turns +Z toward +X.
+         */
+        PlanFurniture: {
+            /** Id */
+            id: string;
+            /** Room Id */
+            room_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bed" | "sofa" | "table" | "chair" | "cabinet" | "counter";
+            /** X */
+            x: number;
+            /** Z */
+            z: number;
+            /**
+             * Yaw Deg
+             * @default 0
+             */
+            yaw_deg?: number;
+            /** Width M */
+            width_m: number;
+            /** Depth M */
+            depth_m: number;
+            /** Height M */
+            height_m: number;
+        };
+        /**
          * PlanModelData
          * @description The metric plan of one floor: walls, openings and rooms in metres.
          *
@@ -17964,6 +17994,8 @@ export interface components {
             openings?: components["schemas"]["PlanOpening"][];
             /** Rooms */
             rooms?: components["schemas"]["PlanRoom"][];
+            /** Furniture */
+            furniture?: components["schemas"]["PlanFurniture"][] | null;
         };
         /**
          * PlanModelPut
@@ -17982,6 +18014,11 @@ export interface components {
              */
             floor_plan_id?: string | null;
             plan: components["schemas"]["PlanModelData"];
+            /**
+             * Expected Updated At
+             * @description Omit for a legacy write. Null requires a new floor. A timestamp updates only the matching revision.
+             */
+            expected_updated_at?: string | null;
         };
         /**
          * PlanModelResponse
@@ -19520,11 +19557,22 @@ export interface components {
             rooms: components["schemas"]["PublicPlanRoom"][];
             /** Walls */
             walls: components["schemas"]["PublicPlanWall"][];
+            /**
+             * Ceiling Height M
+             * @default 3
+             */
+            ceiling_height_m?: number;
+            /** Openings */
+            openings?: components["schemas"]["PlanOpening"][];
+            /** Furniture */
+            furniture?: components["schemas"]["PlanFurniture"][] | null;
         };
         /** PublicPlanRoom */
         PublicPlanRoom: {
             /** Id */
             id: string;
+            /** Room Type */
+            room_type?: ("bedroom" | "living" | "kitchen" | "bathroom" | "hall" | "corridor" | "dining" | "balcony" | "office" | "other") | null;
             /** Polygon */
             polygon: [
                 number,
@@ -19533,6 +19581,13 @@ export interface components {
         };
         /** PublicPlanWall */
         PublicPlanWall: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Thickness M
+             * @default 0.1
+             */
+            thickness_m?: number;
             /** A */
             a: [
                 number,
