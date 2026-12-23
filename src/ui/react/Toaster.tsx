@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { Icon } from '@/ui/icons/Icon';
 
 type Tone = 'info' | 'success' | 'error';
-type Toast = { id: number; tone: Tone; text: string; action?: { label: string; run: () => void } };
+type Toast = { id: number; tone: Tone; text: string; action?: { label: string; signal?: AbortSignal; run: () => void } };
 
 type ToastStore = {
   toasts: Toast[];
@@ -26,8 +26,15 @@ export const toast = (text: string, tone: Tone = 'info', action?: Toast['action'
 function Item({ t }: { t: Toast }) {
   const dismiss = useToasts((s) => s.dismiss);
   useEffect(() => {
-    const id = window.setTimeout(() => dismiss(t.id), t.action ? 8000 : 5000);
-    return () => window.clearTimeout(id);
+    const signal = t.action?.signal;
+    const close = () => dismiss(t.id);
+    if (signal?.aborted) return close();
+    signal?.addEventListener('abort', close, { once: true });
+    const id = window.setTimeout(close, t.action ? 8000 : 5000);
+    return () => {
+      window.clearTimeout(id);
+      signal?.removeEventListener('abort', close);
+    };
   }, [t, dismiss]);
   const icon = t.tone === 'error' ? 'alert' : t.tone === 'success' ? 'check' : 'info';
   return (
@@ -39,7 +46,7 @@ function Item({ t }: { t: Toast }) {
           type="button"
           className="toast-action"
           onClick={() => {
-            t.action?.run();
+            if (!t.action?.signal?.aborted) t.action?.run();
             dismiss(t.id);
           }}
         >

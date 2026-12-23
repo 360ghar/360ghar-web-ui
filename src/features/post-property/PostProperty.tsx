@@ -6,7 +6,7 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { AccountVignette, HouseProgress, noPhotoUrl } from '@/ui/paper/AccountArt';
 import { Segmented } from '@/ui/react/Segmented';
@@ -34,9 +34,11 @@ import { AI_OWNER_TOOLS } from '@/lib/flags';
 import { track } from '@/lib/analytics';
 import { listingDetails, type ListingDraft } from './ai';
 import { ListingWriter, StageControl, stageNote } from './OwnerAi';
-import { NO_ROOMS, RENT_ONLY, STEPS, TYPES, crossIssues, formSchema, makeFormSchema, formNum, suggestTitle, toCard, toPayload, toUpdatePayload, type FormIn, type FormOut } from './schema';
+import { MAX_PHOTOS, NO_ROOMS, RENT_ONLY, STEPS, crossIssues, makeFormSchema, formNum, suggestTitle, toCard, toPayload, toUpdatePayload, type FormIn, type FormOut } from './schema';
 
-const DRAFT = '360ghar:post-draft';
+import { DRAFT, readDraft, saveDraft } from './draft';
+import { PropertyTypes } from './PropertyTypes';
+
 const STAGED = '360ghar:post-staged';
 
 const T = {
@@ -131,9 +133,11 @@ const T = {
     loadError: 'We could not load this listing to edit.',
     retry: 'Try again',
     notOwner: 'You can only edit your own listings.',
-    draftRestored: 'We restored your draft.',
+    draftRestored: 'We restored your draft from this tab.',
     clearDraft: 'Start over',
-    draftSaved: 'Draft saved on this device',
+    draftSaved: 'Draft saved in this tab',
+    saveFailed: 'Draft not saved. Allow browser storage before leaving this page.',
+    rentOnly: 'PG and flatmate listings are for rent only.',
     stepsLabel: 'Steps',
     goTo: (name: string) => `Go back to ${name}`,
     stepLead: [
@@ -264,9 +268,11 @@ const T = {
     loadError: 'यह लिस्टिंग बदलने के लिए लोड नहीं हो सकी।',
     retry: 'फिर कोशिश करें',
     notOwner: 'आप सिर्फ़ अपनी लिस्टिंग बदल सकते हैं।',
-    draftRestored: 'आपका ड्राफ़्ट वापस आ गया।',
+    draftRestored: 'इस टैब में सेव किया गया ड्राफ़्ट वापस आ गया।',
     clearDraft: 'फिर से शुरू करें',
-    draftSaved: 'ड्राफ़्ट इसी डिवाइस पर सेव है',
+    draftSaved: 'ड्राफ़्ट इसी टैब में सेव है',
+    saveFailed: 'ड्राफ़्ट सेव नहीं हुआ। पेज छोड़ने से पहले ब्राउज़र स्टोरेज की अनुमति दें।',
+    rentOnly: 'पीजी और फ़्लैटमेट की लिस्टिंग सिर्फ़ किराये के लिए है।',
     stepsLabel: 'चरण',
     goTo: (name: string) => `${name} पर वापस जाएँ`,
     stepLead: [
@@ -362,7 +368,6 @@ function fromProperty(p: Property): Partial<FormIn> {
 /** Photo types and size the upload endpoint takes (backend MAX_UPLOAD_SIZE_MB = 50). */
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 50 * 1024 * 1024;
-const MAX_PHOTOS = 20;
 /** Backend limit for one batch (BATCH_TOO_LARGE above it). */
 const MAX_BATCH_BYTES = 200 * 1024 * 1024;
 
@@ -499,19 +504,16 @@ function Wizard({ locale }: { locale: Locale }) {
     const edit = Number(q.get('edit')) || null;
     // "Add photos" in My listings opens the photo step of the edit form.
     if (edit) return { edit, draft: null, start: q.get('step') === 'photos' ? 4 : 0 };
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null') as { values: Partial<FormIn>; step: number } | null;
-      return { edit, draft, start: draft?.step ?? 0 };
-    } catch {
-      return { edit, draft: null, start: 0 };
-    }
+    const draft = readDraft();
+    return { edit, draft, start: draft?.step ?? 0 };
   });
   const editId = init.edit;
   const last = STEPS.length - 1;
-  const [step, setStep] = useState(() => Math.min(init.start, last));
+  const [step, setStep] = useState(init.start);
   // The furthest step reached: earlier steps can be opened from the step bar.
-  const [reach, setReach] = useState(() => (editId ? last : Math.min(init.start, last)));
+  const [reach, setReach] = useState(editId ? last : (init.draft?.reach ?? init.start));
   const [done, setDone] = useState<Property | null>(null);
+  const [saved, setSaved] = useState<boolean | null>(null);
   const [restored, setRestored] = useState(Boolean(init.draft));
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -542,7 +544,8 @@ function Wizard({ locale }: { locale: Locale }) {
   const top = useRef<HTMLDivElement>(null);
   const shell = useRef<HTMLDivElement>(null);
 
-  const form = useForm<FormIn, unknown, FormOut>({ resolver: zodResolver((editId ? makeFormSchema(true) : formSchema) as typeof formSchema), defaultValues: { ...EMPTY, ...init.draft?.values }, mode: 'onTouched' });
+  const schema = useMemo(() => makeFormSchema(Boolean(editId), locale), [editId, locale]);
+  const form = useForm<FormIn, unknown, FormOut>({ resolver: zodResolver(schema), defaultValues: { ...EMPTY, ...init.draft?.values }, mode: 'onTouched' });
   const v = useWatch({ control: form.control }) as Partial<FormIn>;
   const { errors, isDirty } = form.formState;
 
@@ -559,16 +562,11 @@ function Wizard({ locale }: { locale: Locale }) {
 
   // Keep the draft (not in edit mode). Written on every change, so leaving
   // for the sign-in page right after the last keystroke loses nothing.
-  // An untouched form is not a draft. The same rule shows "Draft saved".
-  const drafting = !editId && !done && (isDirty || step > 0);
+  const drafting = !editId && !done && (restored || isDirty || reach > 0);
   useEffect(() => {
-    if (!drafting) return;
-    try {
-      sessionStorage.setItem(DRAFT, JSON.stringify({ values: { ...v, terms: undefined }, step }));
-    } catch {
-      // Storage full: the draft is not kept.
-    }
-  }, [v, step, drafting]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- report the actual browser storage result
+    setSaved(drafting ? saveDraft({ values: v, step, reach }) : null);
+  }, [v, step, reach, drafting]);
 
   // PG and flatmate are rent only.
   useEffect(() => {
@@ -578,7 +576,10 @@ function Wizard({ locale }: { locale: Locale }) {
   const move = (to: number) => {
     setStep(to);
     setReach((r) => Math.max(r, to));
-    top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    requestAnimationFrame(() => {
+      top.current?.querySelector('h2')?.focus({ preventScroll: true });
+      top.current?.scrollIntoView({ block: 'start' });
+    });
   };
 
   /** Cross-field problems in one step, set on their fields. */
@@ -593,7 +594,7 @@ function Wizard({ locale }: { locale: Locale }) {
       daily_rate: n(g.daily_rate),
       floor_number: n(g.floor_number),
       total_floors: n(g.total_floors),
-    }).filter((x) => STEPS[i]!.includes(x.path));
+    }, locale).filter((x) => STEPS[i]!.includes(x.path));
     for (const x of issues) form.setError(x.path, { message: x.message });
     return issues.length > 0;
   };
@@ -607,7 +608,9 @@ function Wizard({ locale }: { locale: Locale }) {
         // typing, not on blur (a blur shift would move the button mid-click).
         for (const f of fields) form.setValue(f, form.getValues(f) as never, { shouldTouch: true });
         const bad = fields.find((f) => form.getFieldState(f).error);
-        if (bad) form.setFocus(bad);
+        if (bad === 'property_type') {
+          shell.current?.querySelector<HTMLInputElement>('[name="property_type"]')?.focus();
+        } else if (bad) form.setFocus(bad);
         return;
       }
     }
@@ -703,7 +706,7 @@ function Wizard({ locale }: { locale: Locale }) {
         ? await call(api.PUT('/api/v1/properties/{property_id}', { params: { path: { property_id: editId } }, body: toUpdatePayload(values) }))
         : await call(api.POST('/api/v1/properties', { body: toPayload(values) }));
       try {
-        sessionStorage.removeItem(DRAFT);
+        if (!editId) sessionStorage.removeItem(DRAFT);
       } catch {
         // Nothing to clean.
       }
@@ -805,6 +808,7 @@ function Wizard({ locale }: { locale: Locale }) {
                   setWriterDraft(null);
                   setStep(0);
                   setReach(0);
+                  setRestored(false);
                   setDone(null);
                 }}
               >
@@ -834,14 +838,22 @@ function Wizard({ locale }: { locale: Locale }) {
     <div className="post-layout">
       <PreviewPeek v={v} t={t} locale={locale} id={editId ?? 0} reach={reach} step={step} hasAmenities={amenities.length > 0} onJump={jump} />
       {sheet(
-        <form className="post" onSubmit={(e) => void form.handleSubmit(submit, onInvalid)(e)} noValidate>
+        <form
+          className="post"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (step < last) void go(step + 1);
+            else void form.handleSubmit(submit, onInvalid)(event);
+          }}
+          noValidate
+        >
           <div ref={top} className="post-progress">
             <HouseProgress placed={step} className="post-house" />
             <div className="grid min-w-0 content-center gap-1">
-              <p className="font-semibold" aria-live="polite">
+              <h2 tabIndex={-1} className="post-stage-heading">
                 {t.stepOf(step + 1, n, t.steps[step]!)}
-              </p>
-              <p className="text-sm text-ink-600">{t.stepLead[step]}</p>
+              </h2>
+              <p className="post-stage-lead">{t.stepLead[step]}</p>
             </div>
             <ol className="post-bar" aria-label={t.stepsLabel}>
               {t.steps.map((name, i) => {
@@ -909,20 +921,16 @@ function Wizard({ locale }: { locale: Locale }) {
                     ]}
                   />
                 </div>
+                {pgLike && <p className="field-hint">{t.rentOnly}</p>}
                 {errors.purpose ? <p className="field-error">{errors.purpose.message}</p> : null}
               </div>
-              <div className="field">
-                <span className="field-label">{t.type}</span>
-                <Segmented
-                  radio
-                  className="filter-row"
-                  label={t.type}
-                  value={v.property_type}
-                  options={TYPES.map((pt) => [pt, typeLabel(pt, locale)] as const)}
-                  onChange={(pt) => form.setValue('property_type', pt, { shouldValidate: true, shouldDirty: true })}
-                />
-                {errors.property_type ? <p className="field-error">{errors.property_type.message}</p> : null}
-              </div>
+              <PropertyTypes
+                label={t.type}
+                locale={locale}
+                value={v.property_type}
+                error={errors.property_type?.message}
+                onChange={(pt) => form.setValue('property_type', pt, { shouldValidate: true, shouldDirty: true })}
+              />
             </fieldset>
           ) : null}
 
@@ -983,7 +991,7 @@ function Wizard({ locale }: { locale: Locale }) {
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <TextField label={t.floor} type="number" min={0} inputMode="numeric" error={errors.floor_number?.message} {...form.register('floor_number')} />
-                <TextField label={t.floors} type="number" min={0} inputMode="numeric" {...form.register('total_floors')} />
+                <TextField label={t.floors} error={errors.total_floors?.message} type="number" min={0} inputMode="numeric" {...form.register('total_floors')} />
                 <TextField label={t.age} type="number" min={0} inputMode="numeric" error={errors.age_of_property?.message} {...form.register('age_of_property')} />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -1059,7 +1067,7 @@ function Wizard({ locale }: { locale: Locale }) {
                 {v.purpose === 'buy' ? <TextField label={t.salePrice} inputMode="numeric" error={errors.sale_price?.message} {...form.register('sale_price')} /> : null}
                 {v.purpose === 'rent' ? <TextField label={t.rent} inputMode="numeric" error={errors.monthly_rent?.message} {...form.register('monthly_rent')} /> : null}
                 {v.purpose === 'short_stay' ? <TextField label={t.daily} inputMode="numeric" error={errors.daily_rate?.message} {...form.register('daily_rate')} /> : null}
-                {v.purpose !== 'buy' ? <TextField label={t.deposit} optional={t.optional} inputMode="numeric" {...form.register('security_deposit')} /> : null}
+                {v.purpose !== 'buy' ? <TextField label={t.deposit} error={errors.security_deposit?.message} optional={t.optional} inputMode="numeric" {...form.register('security_deposit')} /> : null}
                 <TextField label={t.maintenance} optional={t.optional} inputMode="numeric" error={errors.maintenance_charges?.message} {...form.register('maintenance_charges')} />
                 {v.purpose !== 'buy' ? <TextField label={t.setupCost} optional={t.optional} inputMode="numeric" error={errors.setup_cost?.message} {...form.register('setup_cost')} /> : null}
                 {v.purpose !== 'buy' ? <TextField label={t.otherCharges} optional={t.optional} inputMode="numeric" error={errors.other_charges?.message} {...form.register('other_charges')} /> : null}
@@ -1208,7 +1216,7 @@ function Wizard({ locale }: { locale: Locale }) {
                   {t.suggest}
                 </button>
               </div>
-              <TextAreaField label={t.description} optional={t.optional} hint={t.descHint} rows={4} maxLength={5000} {...form.register('description')} />
+              <TextAreaField label={t.description} error={errors.description?.message} optional={t.optional} hint={t.descHint} rows={4} maxLength={5000} {...form.register('description')} />
               {editId ? (
                 <p className="field-hint">{t.ownerFixed}</p>
               ) : (
@@ -1233,9 +1241,11 @@ function Wizard({ locale }: { locale: Locale }) {
                       </>
                     }
                     className="post-terms"
+                    aria-invalid={errors.terms ? true : undefined}
+                    aria-describedby={errors.terms ? 'terms-error' : undefined}
                     {...form.register('terms')}
                   />
-                  {errors.terms ? <p className="field-error">{errors.terms.message}</p> : null}
+                  {errors.terms ? <p id="terms-error" className="field-error">{errors.terms.message}</p> : null}
                 </div>
                 </>
               )}
@@ -1258,10 +1268,9 @@ function Wizard({ locale }: { locale: Locale }) {
             ) : (
               <span />
             )}
-            {/* Separate keys: if React reused this node, it would turn into type="submit"
-                during the click on the last "Continue" and submit the form at once. */}
+            {/* Enter uses the same step validation as the primary button. */}
             {step < n - 1 ? (
-              <button key="next" type="button" className="btn btn-primary" onClick={() => void go(step + 1)}>
+              <button key="next" type="submit" className="btn btn-primary" disabled={uploading}>
                 {t.next}
                 <Icon name="arrow-right" size={18} />
               </button>
@@ -1274,7 +1283,7 @@ function Wizard({ locale }: { locale: Locale }) {
           {/* The line's height is kept from the start, so it appears without moving anything. */}
           {!editId ? (
             <p className="post-draft" role="status">
-              {drafting ? (
+              {saved === false ? <span className="field-error">{t.saveFailed}</span> : saved ? (
                 <>
                   <Icon name="check" size={14} />
                   {t.draftSaved}

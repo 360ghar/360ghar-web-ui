@@ -18,7 +18,7 @@ const ENABLED = typeof window !== 'undefined' && !!KEY && import.meta.env.PROD;
 /** Anonymous id for the beacon, handed to the SDK as its bootstrap id so both agree. */
 const ANON_KEY = 'gh_ph_anon';
 /** Autocomplete tokens of secrets (anywhere in the list, any case: "section-pay CC-Number"). */
-const SECRET_AUTOCOMPLETE = /(^|\s)(one-time-code|cc-)/i;
+const SECRET_AUTOCOMPLETE = /(^|\s)(current-password|new-password|one-time-code|cc-)/i;
 /** The beacon's session, kept for the tab so the next page's SDK continues it (PostHog's 30 min idle rule). */
 const SESSION_KEY = 'gh_ph_sid';
 const SESSION_IDLE_MS = 30 * 60 * 1000;
@@ -218,8 +218,12 @@ export function startAnalytics() {
 }
 
 /** Passwords, one-time codes and card fields: never sent, masked in replays. */
+export function isSecretField(type: string, autocomplete: string | null): boolean {
+  return type === 'password' || SECRET_AUTOCOMPLETE.test(autocomplete ?? '');
+}
+
 function isSecret(el: HTMLElement): boolean {
-  return (el instanceof HTMLInputElement && el.type === 'password') || SECRET_AUTOCOMPLETE.test(el.getAttribute('autocomplete') ?? '');
+  return isSecretField(el instanceof HTMLInputElement ? el.type : '', el.getAttribute('autocomplete'));
 }
 
 function sensitive(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): boolean {

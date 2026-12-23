@@ -13,6 +13,7 @@ import Icon from '@/ui/icons/Icon.astro';
 import { headlinePrice, perSqft as factsPerSqft } from '@/features/property/facts';
 import { cardPlace } from '@/features/property/PropertyCardView';
 import { COMPARE_STORE_VERSION, compareHref } from '@/features/search/compare';
+import { bestIndices } from './compareFacts';
 import { isPlaceholderPrice } from '@/lib/listings/prices';
 import StateBlock from '@/ui/states/StateBlock.astro';
 
@@ -21,7 +22,7 @@ const { ids, homes, failed, locale } = Astro.props;
 const hi = locale === 'hi';
 const L = localizer(locale);
 const without = (id: number) => {
-  const rest = ids.filter((x) => x !== id);
+  const rest = homes.map((p) => p.id).filter((x) => x !== id);
   return compareHref(rest, locale);
 };
 const dash = '–';
@@ -32,7 +33,7 @@ const furnish = (v: string | null | undefined) =>
 // `available_from` is a calendar date (YYYY-MM-DD): shown as that day, with no time zone shift.
 const date = (v: string | null | undefined) => (v ? formatDateOnly(v, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : dash);
 
-type Row = { label: string; value: (p: Property) => string; num?: (p: Property) => number | null | undefined; best?: 'min' | 'max'; bestText?: [string, string] };
+type Row = { label: string; value: (p: Property) => string; num?: (p: Property) => number | null | undefined; monetary?: boolean; best?: 'min' | 'max'; bestText?: [string, string] };
 const samePurpose = new Set(homes.map((p) => p.purpose)).size === 1;
 const rate = (p: Property) => factsPerSqft(p);
 const perSqft = (p: Property) => {
@@ -43,13 +44,18 @@ const LOW: [string, string] = ['Lowest', 'सबसे कम'];
 const MOST: [string, string] = ['Most', 'सबसे ज़्यादा'];
 
 const heads = homes.map((p) => headlinePrice(p, locale));
+const purpose = {
+  buy: hi ? 'बिक्री के लिए' : 'For sale',
+  rent: hi ? 'किराये के लिए' : 'For rent',
+  short_stay: hi ? 'कम समय का ठहराव' : 'Short stay',
+};
 
 const rows: Row[] = [
-  { label: hi ? 'कीमत' : 'Price', value: (p) => { const x = headlinePrice(p, locale); return `${x.amount}${x.period ?? ''}`; }, num: (p) => (samePurpose && !isPlaceholderPrice(p) ? purposePrice(p) : null), best: 'min', bestText: LOW },
+  { label: hi ? 'कीमत' : 'Price', value: (p) => { const x = headlinePrice(p, locale); return `${x.amount}${x.period ?? ''}`; }, num: (p) => (!isPlaceholderPrice(p) ? purposePrice(p) : null), monetary: true, best: 'min', bestText: LOW },
   { label: hi ? 'प्रकार' : 'Type', value: (p) => homeKind(p, locale) },
   { label: hi ? 'जगह' : 'Location', value: (p) => cardPlace(p) || dash },
-  { label: hi ? 'एरिया' : 'Area', value: (p) => areaSqft(p.area_sqft, locale) ?? dash, num: (p) => p.area_sqft, best: 'max', bestText: ['Largest', 'सबसे बड़ा'] },
-  { label: hi ? 'प्रति वर्ग फ़ुट' : 'Price per sq ft', value: perSqft, num: rate, best: 'min', bestText: LOW },
+  { label: hi ? 'एरिया' : 'Area', value: (p) => areaSqft(p.area_sqft, locale) ?? dash, num: (p) => p.area_sqft || null, best: 'max', bestText: ['Largest', 'सबसे बड़ा'] },
+  { label: hi ? 'प्रति वर्ग फ़ुट' : 'Price per sq ft', value: perSqft, num: rate, monetary: true, best: 'min', bestText: LOW },
   { label: hi ? 'बेडरूम' : 'Bedrooms', value: (p) => num(p.bedrooms), num: (p) => p.bedrooms, best: 'max', bestText: MOST },
   { label: hi ? 'बाथरूम' : 'Bathrooms', value: (p) => num(p.bathrooms), num: (p) => p.bathrooms, best: 'max', bestText: MOST },
   { label: hi ? 'बालकनी' : 'Balconies', value: (p) => num(p.balconies), num: (p) => p.balconies, best: 'max', bestText: MOST },
@@ -57,25 +63,19 @@ const rows: Row[] = [
   { label: hi ? 'फ़्लोर' : 'Floor', value: (p) => (p.floor_number !== null && p.floor_number !== undefined ? `${p.floor_number}${p.total_floors ? ` / ${p.total_floors}` : ''}` : dash) },
   { label: hi ? 'फ़र्निशिंग' : 'Furnishing', value: (p) => furnish(p.furnishing_level) },
   { label: hi ? 'उम्र' : 'Age', value: (p) => (p.age_of_property !== null && p.age_of_property !== undefined ? (hi ? `${p.age_of_property} साल` : `${p.age_of_property} years`) : dash), num: (p) => p.age_of_property, best: 'min', bestText: ['Newest', 'सबसे नया'] },
-  { label: hi ? 'डिपॉज़िट' : 'Deposit', value: (p) => money(p.security_deposit), num: (p) => p.security_deposit, best: 'min', bestText: LOW },
-  { label: hi ? 'मेंटेनेंस' : 'Maintenance', value: (p) => money(p.maintenance_charges), num: (p) => p.maintenance_charges, best: 'min', bestText: LOW },
+  { label: hi ? 'डिपॉज़िट' : 'Deposit', value: (p) => money(p.security_deposit), num: (p) => p.security_deposit, monetary: true, best: 'min', bestText: LOW },
+  { label: hi ? 'मेंटेनेंस' : 'Maintenance', value: (p) => money(p.maintenance_charges), num: (p) => p.maintenance_charges, monetary: true, best: 'min', bestText: LOW },
   { label: hi ? 'कब से' : 'Available from', value: (p) => date(p.available_from) },
 ];
 
 // A row whose values are all the same tells the homes nothing apart; it can be hidden.
 const same = (values: string[]) => values.every((v) => v === values[0]);
-// The best value in a row: only when at least two homes have a number and the numbers differ.
-function bestOf(r: Row): Set<number> {
-  if (!r.num || !r.best) return new Set();
-  const vals = homes.map((p) => r.num!(p)).map((v) => (typeof v === 'number' && v > 0 ? v : null));
-  const known = vals.filter((v): v is number => v !== null);
-  if (known.length < 2 || same(known.map(String))) return new Set();
-  const target = r.best === 'min' ? Math.min(...known) : Math.max(...known);
-  return new Set(vals.flatMap((v, i) => (v === target ? [i] : [])));
-}
 const table = rows.map((r) => {
   const values = homes.map((p) => r.value(p));
-  return { label: r.label, values, same: same(values), best: bestOf(r), bestText: r.bestText?.[hi ? 1 : 0] ?? '' };
+  const best = r.num && r.best && (!r.monetary || samePurpose)
+    ? bestIndices(homes.map(r.num), r.best, r.monetary)
+    : new Set<number>();
+  return { label: r.label, values, same: same(values), best, bestText: r.bestText?.[hi ? 1 : 0] ?? '' };
 });
 
 // Amenities that at least one home has, as yes/no rows.
@@ -117,12 +117,12 @@ const rowCount = table.length + amenityRows.length;
             </>
           )}
         </p>
-        <label class="cmp-diff">
-          <input id="cmp-diff" type="checkbox" class="check" />
+        <label class="cmp-diff check">
+          <input id="cmp-diff" type="checkbox" />
           {hi ? 'सिर्फ़ अलग बातें दिखाएँ' : 'Show only differences'}
         </label>
       </div>
-      <div class="cmp-scroll" role="region" aria-labelledby="cmp-caption" tabindex="0">
+      <div id="cmp-scroll" class="cmp-scroll" role="region" aria-labelledby="cmp-caption" tabindex="0">
         <table class="cmp-table" style={`--cols: ${homes.length}`}>
           <caption id="cmp-caption" class="visually-hidden">
             {hi ? `${homes.length} घरों की तुलना` : `${homes.length} homes side by side`}
@@ -133,11 +133,23 @@ const rowCount = table.length + amenityRows.length;
           </colgroup>
           <thead>
             <tr>
-              <td />
+              <td class="cmp-corner">
+                <strong>{hi ? `${homes.length} घर` : `${homes.length} homes`}</strong>
+                <div class="cmp-nav" hidden>
+                  <span aria-live="polite" class="cmp-range tabular" />
+                  <button type="button" class="btn btn-icon" aria-controls="cmp-scroll" aria-label={hi ? 'पिछला घर' : 'Previous home'}>
+                    <Icon name="arrow-left" size={18} />
+                  </button>
+                  <button type="button" class="btn btn-icon" aria-controls="cmp-scroll" aria-label={hi ? 'अगला घर' : 'Next home'}>
+                    <Icon name="arrow-right" size={18} />
+                  </button>
+                </div>
+              </td>
               {homes.map((p, i) => (
                 <th scope="col">
                   <a class="cmp-home" href={L(`/property/${p.id}`)}>
                     {p.main_image_url ? <img src={imageUrl(p.main_image_url, 480)} alt="" width="480" height="360" loading="lazy" decoding="async" /> : <span class="cmp-ph" />}
+                    <span class="cmp-purpose">{purpose[p.purpose]}</span>
                     <span class="cmp-price tabular">
                       {heads[i]!.amount}
                       {!heads[i]!.onRequest && <span>{heads[i]!.period}</span>}
@@ -180,7 +192,7 @@ const rowCount = table.length + amenityRows.length;
               <td />
               {homes.map((p) => (
                 <td>
-                  <a class="btn btn-block" href={L(`/property/${p.id}`)}>
+                  <a class="btn btn-block" aria-label={`${hi ? 'घर देखें' : 'View home'}: ${p.title}`} href={L(`/property/${p.id}`)}>
                     {hi ? 'घर देखें' : 'View home'}
                     <Icon name="arrow-up-right" size={18} class="arrow" />
                   </a>
@@ -215,6 +227,47 @@ const rowCount = table.length + amenityRows.length;
   }
 </script>
 
+<script>
+  // Native scrolling still works without script. The buttons advance one
+  // column at a time, leaving the second home in view for the next comparison.
+  const scroller = document.querySelector<HTMLElement>('#cmp-scroll');
+  if (scroller) {
+    const table = scroller.querySelector('table')!;
+    const nav = table.querySelector<HTMLElement>('.cmp-nav')!;
+    const buttons = nav.querySelectorAll('button');
+    const range = nav.querySelector('.cmp-range')!;
+    const columns = table.querySelectorAll('thead th');
+    const width = () => columns[0]!.getBoundingClientRect().width;
+
+    const update = () => {
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      nav.hidden = max < 2;
+      if (nav.hidden) return;
+      const first = Math.round(scroller.scrollLeft / width());
+      const visible = columns.length - Math.round(max / width());
+      const text = `${first + 1}–${Math.min(first + visible, columns.length)}`;
+      if (range.textContent !== text) range.textContent = text;
+      buttons[0]!.disabled = scroller.scrollLeft < 1;
+      buttons[1]!.disabled = scroller.scrollLeft >= max - 1;
+    };
+
+    function move(step: number) {
+      const index = Math.round(scroller!.scrollLeft / width()) + step;
+      scroller!.scrollTo({ left: index * width(), behavior: 'instant' });
+    }
+    buttons[0]!.addEventListener('click', () => move(-1));
+    buttons[1]!.addEventListener('click', () => move(1));
+    scroller.addEventListener('keydown', (event) => {
+      if (event.target !== scroller || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      move(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+    scroller.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(scroller);
+    update();
+  }
+</script>
+
 <style>
   .cmp {
     padding-block: 1.5rem 4rem;
@@ -233,9 +286,17 @@ const rowCount = table.length + amenityRows.length;
   .cmp-scroll {
     position: relative;
     overflow-x: auto;
-    margin-inline: -1rem;
-    padding-inline: 1rem;
+    container-type: inline-size;
+    border: 1px solid var(--color-ink-100);
+    border-radius: var(--radius-md);
+    --cmp-label: 8.5rem;
     overscroll-behavior-x: contain;
+  }
+
+  /* Reveal focused links past the pinned labels. Applying scroll padding
+     to the entire table also shifts the pinned buttons on pointer focus. */
+  .cmp-scroll a {
+    scroll-margin-inline-start: var(--cmp-label);
   }
 
   .cmp-scroll:focus-visible {
@@ -245,8 +306,9 @@ const rowCount = table.length + amenityRows.length;
 
   .cmp-table {
     width: 100%;
-    min-width: calc(8.5rem + var(--cols) * 11rem);
-    border-collapse: collapse;
+    min-width: calc(var(--cmp-label) + var(--cols) * 11rem);
+    border-spacing: 0;
+    border-collapse: separate;
     table-layout: fixed;
   }
 
@@ -258,12 +320,12 @@ const rowCount = table.length + amenityRows.length;
   }
 
   .cmp-label-col {
-    width: 8.5rem;
+    width: var(--cmp-label);
   }
 
   @media (min-width: 64rem) {
-    .cmp-label-col {
-      width: 11rem;
+    .cmp-scroll {
+      --cmp-label: 10rem;
     }
   }
 
@@ -277,7 +339,42 @@ const rowCount = table.length + amenityRows.length;
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--color-paper);
+    background: var(--color-mist-50);
+    border-right: 1px solid var(--color-ink-100);
+    overflow-wrap: anywhere;
+  }
+
+  .cmp-table .cmp-corner {
+    text-align: center;
+    vertical-align: middle;
+    color: var(--color-pine-800);
+    padding-inline: 0;
+  }
+
+  .cmp-nav:not([hidden]) {
+    display: grid;
+    grid-template-columns: 44px 44px;
+    justify-content: center;
+  }
+
+  .cmp-range {
+    grid-column: 1 / -1;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .cmp-nav .btn {
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-pine-800);
+  }
+
+  .cmp-nav .btn:disabled {
+    opacity: 0.4;
+  }
+
+  .cmp-nav .btn:hover {
+    background: var(--color-mist-200);
   }
 
   .cmp-table thead th {
@@ -294,7 +391,7 @@ const rowCount = table.length + amenityRows.length;
   .cmp-home img,
   .cmp-ph {
     width: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 10;
     height: auto;
     object-fit: cover;
     border-radius: var(--radius-md);
@@ -307,7 +404,10 @@ const rowCount = table.length + amenityRows.length;
     align-items: center;
     justify-content: space-between;
     gap: 0.25rem 1.5rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.875rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--color-mist-100);
   }
 
   .cmp-sum {
@@ -346,7 +446,17 @@ const rowCount = table.length + amenityRows.length;
     display: block;
     margin-top: 0.125rem;
     color: var(--color-leaf-700);
+    background: var(--color-leaf-100);
+    border-radius: var(--radius-xs);
+    width: fit-content;
+    padding-inline: 0.375rem;
     font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .cmp-purpose {
+    color: var(--color-kesar-700);
+    font-size: 0.875rem;
     font-weight: 700;
   }
 
@@ -400,11 +510,67 @@ const rowCount = table.length + amenityRows.length;
   }
 
   .cmp-no {
-    color: var(--color-ink-400);
+    color: var(--color-ink-600);
   }
 
   .cmp-note {
     margin-top: 1rem;
     color: var(--color-ink-600);
+  }
+  @media (max-width: 47.99rem) {
+    .cmp {
+      padding-top: 1rem;
+    }
+
+    .cmp-h1 {
+      margin-bottom: 0.875rem;
+    }
+
+    .cmp-bar {
+      padding: 0.375rem 0.75rem;
+      font-size: 0.875rem;
+      gap: 0 0.5rem;
+    }
+
+    .cmp-scroll {
+      --cmp-label: 5.75rem;
+      margin-inline: -0.5rem;
+    }
+
+    /* Keep two whole homes next to the fixed labels, even at 320 px. */
+    .cmp-table {
+      min-width: calc(var(--cmp-label) + var(--cols) * (100cqw - var(--cmp-label)) / 2);
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+
+    .cmp-table :is(th, td):not(.cmp-corner) {
+      padding: 0.625rem 0.375rem;
+      overflow-wrap: anywhere;
+    }
+
+    .cmp-home {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.375rem;
+    }
+
+    .cmp-home img,
+    .cmp-ph {
+      aspect-ratio: 4 / 3;
+      border-radius: var(--radius-sm);
+    }
+
+    .cmp-price {
+      font-size: 1.0625rem;
+    }
+
+    .cmp-price span {
+      font-size: 0.8125rem;
+    }
+
+    .cmp-table .btn-block {
+      padding-inline: 0.25rem;
+      font-size: 0.8125rem;
+    }
   }
 </style>

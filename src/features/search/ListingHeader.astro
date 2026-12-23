@@ -14,10 +14,12 @@ const { heading, total, locale, theme } = Astro.props;
 const hi = locale === 'hi';
 ---
 
-<div class="container-page lh">
+<div class:list={['container-page', 'lh', { 'lh-map': theme === 'map' }]}>
   <h1 class="lh-h1">{heading}</h1>
   {
-    total ? (
+    theme === 'map' ? (
+      <p class="lh-lead">{hi ? 'इलाका चुनकर वहाँ के घर देखें।' : 'Choose an area to see its homes.'}</p>
+    ) : total ? (
       <p class="lh-lead">
         {hi ? (
           <>
@@ -54,6 +56,24 @@ const hi = locale === 'hi';
       grid-template-areas: 'h1 art' 'lead art';
       justify-content: start;
       column-gap: 2.5rem;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .lh-map {
+      grid-template-columns: minmax(0, 1fr) min(16vw, 5rem);
+      grid-template-areas: 'h1 art' 'lead art';
+      column-gap: 0.5rem;
+      padding-block: 0.75rem;
+    }
+
+    .lh-map .lh-h1 {
+      font-size: clamp(1.4rem, 6.7vw, 1.875rem);
+    }
+
+    .lh-map .lh-lead {
+      font-size: 0.875rem;
+      margin-top: 0.125rem;
     }
   }
 

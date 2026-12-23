@@ -7,14 +7,15 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { dobProblem, loginHref, passwordProblems } from '@/features/auth/flows';
+import { dobProblem, entryHref, loginHref, passwordProblems } from '@/features/auth/flows';
 import { refreshProfile, signOut, useAuthStore } from '@/features/auth/store';
 import { useAuth } from '@/features/auth/useAuth';
 import { supabase } from '@/features/auth/supabase';
 import FavouriteButton from '@/features/favourites/FavouriteButton';
+import '@/features/favourites/shortlist.css';
 import { useFavourites } from '@/features/favourites/store';
 import { PropertyCardSkeleton, PropertyCardView } from '@/features/property/PropertyCardView';
 import { listingTourUrl } from '@/features/property/tourFrame';
@@ -45,38 +46,14 @@ import { AcctState } from './AcctState';
 import { AccountVignette, NoPhoto } from '@/ui/paper/AccountArt';
 import { Notifications, Preferences, SavedAlerts } from './Settings';
 import { visitIcs } from './ics';
+import { accountTab, accountUrl, type TabId } from './navigation';
 
 type Visit = components['schemas']['Visit'];
-type TabId = 'overview' | 'favorites' | 'visits' | 'listings' | 'profile' | 'preferences' | 'notifications' | 'alerts' | 'security';
-
-const ALIASES: Record<string, TabId> = {
-  home: 'overview',
-  overview: 'overview',
-  favorites: 'favorites',
-  favourites: 'favorites',
-  fav: 'favorites',
-  visits: 'visits',
-  'my-properties': 'listings',
-  properties: 'listings',
-  listings: 'listings',
-  profile: 'profile',
-  details: 'profile',
-  'account-details': 'profile',
-  address: 'profile',
-  preferences: 'preferences',
-  'search-preferences': 'preferences',
-  notifications: 'notifications',
-  'notification-settings': 'notifications',
-  alerts: 'alerts',
-  'auction-alerts': 'alerts',
-  'change-password': 'security',
-  password: 'security',
-  security: 'security',
-};
 
 const T = {
   en: {
     title: 'Your account',
+    sections: 'All sections',
     hello: (n: string) => `Hello, ${n}`,
     tabs: {
       overview: 'Overview',
@@ -192,7 +169,7 @@ const T = {
     directions: 'Get directions',
     addCal: 'Add to calendar',
     pickLabel: 'Compare',
-    pickHint: `Tick 2 to ${COMPARE_MAX} homes to compare them side by side.`,
+    pickHint: `Choose 2–${COMPARE_MAX} homes.`,
     picked: (n: number) => `${n} of ${COMPARE_MAX} picked.`,
     pickFull: `That is the most you can compare at once.`,
     compareN: (n: number) => (n === 0 ? 'Compare homes' : n === 1 ? 'Compare 1 home' : `Compare ${n} homes`),
@@ -215,6 +192,7 @@ const T = {
   },
   hi: {
     title: 'आपका अकाउंट',
+    sections: 'सभी सेक्शन',
     hello: (n: string) => `नमस्ते, ${n}`,
     tabs: {
       overview: 'सारांश',
@@ -330,7 +308,7 @@ const T = {
     directions: 'रास्ता देखें',
     addCal: 'कैलेंडर में जोड़ें',
     pickLabel: 'तुलना',
-    pickHint: `साथ-साथ तुलना के लिए 2 से ${COMPARE_MAX} घर चुनें।`,
+    pickHint: `2 से ${COMPARE_MAX} घर चुनें।`,
     picked: (n: number) => `${COMPARE_MAX} में से ${n} चुने।`,
     pickFull: 'एक बार में इतने ही घरों की तुलना हो सकती है।',
     compareN: (n: number) => (n === 0 ? 'घरों की तुलना करें' : `${n} घरों की तुलना करें`),
@@ -569,45 +547,79 @@ function Favourites({ locale, t }: { locale: Locale; t: Strings }) {
       ),
   );
   const liked = useFavourites((s) => s.liked);
-  // Homes ticked for comparison, in the order they were ticked. Shared with search and the property page.
+  const loaded = useFavourites((s) => s.loaded);
   const compare = useCompareStore();
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorView error={q.error} locale={locale} retry={() => void q.refetch()} />;
-  // Hide homes the user just unsaved (optimistic), without refetching.
-  const items = q.data.pages.flatMap((p) => p.items).filter((p) => liked.has(p.id) || !useFavourites.getState().loaded);
-  if (!items.length) return <AcctState name="saved" title={t.noSaved} body={t.noSavedBody} action={{ label: t.browse, href: localizePath('/properties', locale) }} />;
+
+  const homes = q.data.pages.flatMap((p) => p.items);
+  const items = loaded ? homes.filter((p) => liked.has(p.id)) : homes;
+  const count = loaded ? liked.size : q.hasNextPage ? null : items.length;
   const ids = compare.ids;
   const full = ids.length >= COMPARE_MAX;
+  const hi = locale === 'hi';
+  const empty = !items.length && !q.hasNextPage;
   return (
     <>
-      <div className="acct-compare-bar">
-        <p className="text-sm text-ink-800" role="status">
-          {ids.length ? t.picked(ids.length) : t.pickHint}
-          {full ? ` ${t.pickFull}` : ''}
-        </p>
-        {ids.length >= 2 ? (
-          <a className="btn btn-ink" href={compareHref(ids, locale)}>
-            <Icon name="compare" size={18} />
-            {t.compareN(ids.length)}
-          </a>
-        ) : (
-          <button type="button" className="btn btn-ink" disabled>
-            <Icon name="compare" size={18} />
-            {t.compareN(ids.length)}
-          </button>
-        )}
-      </div>
-      <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      {(!empty || ids.length > 0) && (
+        <div className="shortlist-bar">
+          <div role="status">
+            <strong className="shortlist-title">
+              {ids.length ? t.picked(ids.length) : <>{t.saved}{count !== null ? ` (${count})` : ''}</>}
+            </strong>
+            {!ids.length || full ? <p>{full ? t.pickFull : t.pickHint}</p> : null}
+          </div>
+          {ids.length > 0 && (
+            <div className="shortlist-picks">
+              {ids.map((id, i) => {
+                // Other selections can come from a search, or a page we haven't loaded yet.
+                const home = homes.find((p) => p.id === id);
+                const label = home?.title ?? `${hi ? 'घर' : 'Home'} #${id}`;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="shortlist-pick"
+                    aria-label={`${hi ? 'तुलना से हटाएँ' : 'Remove from comparison'}: ${label}`}
+                    title={label}
+                    onClick={() => compare.toggle(id)}
+                  >
+                    {home?.main_image_url ? <img src={imageUrl(home.main_image_url, 96)} alt="" width={44} height={44} /> : i + 1}
+                    <Icon name="close" size={16} />
+                  </button>
+                );
+              })}
+              <button type="button" className="btn btn-quiet" onClick={compare.clear}>
+                {hi ? 'चयन हटाएँ' : 'Clear picks'}
+              </button>
+            </div>
+          )}
+          {ids.length >= 2 ? (
+            <a className="btn btn-ink" href={compareHref(ids, locale)}>
+              <Icon name="compare" size={18} />
+              {t.compareN(ids.length)}
+            </a>
+          ) : (
+            <button type="button" className="btn btn-ink" disabled>
+              <Icon name="compare" size={18} />
+              {t.compareN(ids.length)}
+            </button>
+          )}
+        </div>
+      )}
+      {empty && <AcctState name="saved" title={t.noSaved} body={t.noSavedBody} action={{ label: t.browse, href: localizePath('/properties', locale) }} />}
+      <ul className="shortlist-grid grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((p) => {
           const on = ids.includes(p.id);
           return (
-            <li key={p.id}>
+            <li key={p.id} data-picked={on || undefined}>
               <PropertyCardView
                 property={p}
                 locale={locale}
                 favourite={<FavouriteButton propertyId={p.id} locale={locale} initial />}
                 compare={
                   <Check
+                    className="shortlist-toggle"
                     label={
                       <>
                         {t.pickLabel}
@@ -724,6 +736,7 @@ function Visits({ locale, t }: { locale: Locale; t: Strings }) {
       toast(t.cancelled, 'success');
       setCancelling(null);
       void qc.invalidateQueries({ queryKey: ['my-visits'] });
+      void qc.invalidateQueries({ queryKey: ['acct-ov', 'visit'] });
     },
     onError: (e) => toast(describeError(e, locale).body, 'error'),
   });
@@ -739,6 +752,7 @@ function Visits({ locale, t }: { locale: Locale; t: Strings }) {
       toast(t.rescheduled, 'success');
       setMoving(null);
       void qc.invalidateQueries({ queryKey: ['my-visits'] });
+      void qc.invalidateQueries({ queryKey: ['acct-ov', 'visit'] });
     },
     onError: (e) => toast(describeError(e, locale).body, 'error'),
   });
@@ -892,7 +906,10 @@ function Listings({ locale, t }: { locale: Locale; t: Strings }) {
       if (ctx?.prev) qc.setQueryData(['my-listings'], ctx.prev);
       toast(describeError(e, locale).body, 'error');
     },
-    onSuccess: () => toast(t.removed, 'success'),
+    onSuccess: () => {
+      toast(t.removed, 'success');
+      void qc.invalidateQueries({ queryKey: ['acct-ov', 'mine'] });
+    },
   });
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorView error={q.error} locale={locale} retry={() => void q.refetch()} />;
@@ -1276,6 +1293,8 @@ function Overview({ locale, t, go }: { locale: Locale; t: Strings; go: (tab: Tab
   const stage = useAuthStore((s) => s.stage);
   const saved = useQuery({
     queryKey: ['acct-ov', 'saved'],
+    // Saves can change in the favourites store outside this query cache.
+    staleTime: 0,
     queryFn: async () =>
       rowsAndTotal(
         await call(
@@ -1312,8 +1331,9 @@ function Overview({ locale, t, go }: { locale: Locale; t: Strings; go: (tab: Tab
   const missing = stage?.missing_fields ?? [];
   const retry = (q: { refetch: () => unknown }) => () => void q.refetch();
   const seeAll = (tab: TabId) => (
-    <button type="button" className="link acct-see" onClick={() => go(tab)}>
+    <button type="button" className="link acct-see" aria-label={`${t.seeAll} · ${t.tabs[tab]}`} onClick={() => go(tab)}>
       {t.seeAll}
+      <Icon name="arrow-right" size={16} className="arrow" />
     </button>
   );
   const next = visit.data?.items[0];
@@ -1341,10 +1361,12 @@ function Overview({ locale, t, go }: { locale: Locale; t: Strings; go: (tab: Tab
             <ErrorView error={visit.error} locale={locale} retry={retry(visit)} />
           ) : next ? (
             <div className="acct-next">
-              {np ? <Thumb p={np} w={320} h={240} className="acct-next-photo" /> : null}
-              <DateLeaf iso={next.scheduled_date} locale={locale} />
+              <div className="acct-next-media">
+                <Thumb p={np} w={320} h={240} className="acct-next-photo" />
+                <DateLeaf iso={next.scheduled_date} locale={locale} />
+              </div>
               <div className="acct-next-text grid min-w-0 content-start gap-1">
-                <p className="font-bold">
+                <p className="acct-next-time">
                   <span className="sr-only">{when(next.scheduled_date, locale)}. </span>
                   <span aria-hidden="true">
                     <span className="tabular">
@@ -1356,13 +1378,13 @@ function Overview({ locale, t, go }: { locale: Locale; t: Strings; go: (tab: Tab
                     <span className="font-normal text-ink-600"> · {relDay(next.scheduled_date, locale)}</span>
                   </span>
                 </p>
+                <VisitStatus v={next} t={t} />
                 {np ? (
                   <a className="acct-title-link" href={localizePath(`/property/${np.id}`, locale)}>
                     {np.title}
                   </a>
                 ) : null}
                 {np ? <p className="truncate text-sm text-ink-600">{placeLine(np)}</p> : null}
-                <VisitStatus v={next} t={t} />
                 {np ? <p className="text-sm text-ink-800">{facts(np, locale)}</p> : null}
                 <Manager v={next} t={t} />
               </div>
@@ -1398,7 +1420,7 @@ function Overview({ locale, t, go }: { locale: Locale; t: Strings; go: (tab: Tab
                   </li>
                 ))}
               </ul>
-              <a className="link mt-2" href={localizePath('/post-property', locale)}>
+              <a className="btn acct-post" href={localizePath('/post-property', locale)}>
                 <Icon name="plus" size={16} />
                 {t.post}
               </a>
@@ -1446,14 +1468,51 @@ function AccountInner({ locale }: { locale: Locale }) {
   const t = T[locale];
   const status = useAuth((s) => s.status);
   const profile = useAuthStore((s) => s.profile);
-  const [tab, setTab] = useState<TabId>(() => ALIASES[new URLSearchParams(window.location.search).get('tab') ?? ''] ?? 'overview');
+  const [tab, setTab] = useState<TabId>(() => accountTab(new URL(window.location.href)));
+  const shell = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (tab === 'overview') url.searchParams.delete('tab');
-    else url.searchParams.set('tab', tab);
-    history.replaceState(history.state, '', url);
-  }, [tab]);
+    const url = accountUrl(window.location.href, tab);
+    if (url.href !== window.location.href) history.replaceState(history.state, '', url);
+    // The header lives outside this React island. Keep both language links on
+    // the current section after client-side navigation and browser Back.
+    const destination = localizePath(url.pathname + url.search + url.hash, locale === 'hi' ? 'en' : 'hi');
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-header] a[hreflang]')) {
+      link.href = destination;
+    }
+  }, [tab, locale]);
+
+  useEffect(() => {
+    // A deep link may select a tab beyond the edge. Scroll only the strip.
+    const selected = shell.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const strip = selected?.parentElement;
+    if (!strip || !selected) return;
+    const left = selected.offsetLeft;
+    const right = left + selected.offsetWidth;
+    if (left < strip.scrollLeft) strip.scrollLeft = left;
+    else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
+  }, [tab, status]);
+
+  useEffect(() => {
+    const restore = () => {
+      const id = accountTab(new URL(window.location.href));
+      setTab(id);
+      shell.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus({ preventScroll: true });
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
+  const navigate = (id: TabId) => {
+    if (id === tab) return;
+    history.pushState(history.state, '', accountUrl(window.location.href, id));
+    setTab(id);
+  };
+  const openSection = (id: TabId) => {
+    navigate(id);
+    // The panel that contained the shortcut is about to unmount.
+    shell.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus();
+  };
 
   if (status === 'unknown')
     return (
@@ -1473,13 +1532,13 @@ function AccountInner({ locale }: { locale: Locale }) {
           label: t.signIn,
           href: loginHref(locale),
         }}
-        secondary={{ label: t.create, href: localizePath('/register', locale) }}
+        secondary={{ label: t.create, href: entryHref('/register', locale, window.location.pathname + window.location.search) }}
       />
     );
 
-  const name = profile?.full_name?.split(' ')[0] ?? '';
+  const name = profile?.full_name?.trim().split(/\s+/)[0] ?? '';
   const panels: Record<TabId, ReactNode> = {
-    overview: <Overview locale={locale} t={t} go={setTab} />,
+    overview: <Overview locale={locale} t={t} go={openSection} />,
     favorites: <Favourites locale={locale} t={t} />,
     visits: <Visits locale={locale} t={t} />,
     listings: <Listings locale={locale} t={t} />,
@@ -1489,14 +1548,25 @@ function AccountInner({ locale }: { locale: Locale }) {
     alerts: <SavedAlerts locale={locale} />,
     security: <Security locale={locale} t={t} />,
   };
+  const sections = Object.keys(panels) as TabId[];
   return (
-    <div className="grid gap-6">
-      <h1 className="text-3xl md:text-4xl">{name ? t.hello(name) : t.title}</h1>
+    <div className="acct-shell" ref={shell}>
+      <div className="acct-heading">
+        <h1 className="text-3xl md:text-4xl">{name ? t.hello(name) : t.title}</h1>
+        <label className="acct-picker">
+          <Icon name="grid" size={16} />
+          {t.sections}
+          <Icon name="chevron-down" size={16} />
+          <select aria-label={t.sections} value={tab} onChange={(e) => navigate(e.target.value as TabId)}>
+            {sections.map((id) => <option key={id} value={id}>{t.tabs[id]}</option>)}
+          </select>
+        </label>
+      </div>
       <Tabs
         label={t.title}
         value={tab}
-        onChange={(id) => setTab(id as TabId)}
-        tabs={(Object.keys(panels) as TabId[]).map((id) => ({
+        onChange={(id) => navigate(id as TabId)}
+        tabs={sections.map((id) => ({
           id,
           label: t.tabs[id],
           panel: tab === id ? panels[id] : null,
@@ -1508,8 +1578,9 @@ function AccountInner({ locale }: { locale: Locale }) {
 }
 
 export default function Account({ locale = 'en' }: { locale?: Locale }) {
+  const accountId = useAuthStore((s) => s.session?.user.id);
   return (
-    <QueryProvider>
+    <QueryProvider isolated key={accountId}>
       <IslandBoundary locale={locale}>
         <AccountInner locale={locale} />
       </IslandBoundary>

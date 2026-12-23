@@ -5,6 +5,7 @@
  */
 import { formatNum } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
+import { normalizeArea } from './normalizeArea';
 import { displayName, TYPE_LABEL } from './slugs';
 
 type Item = { name: string; href: string; type: string; city: string; live: number };
@@ -25,7 +26,7 @@ const idOf = (ch: string) => (ch === '#' ? 'num' : ch);
         </h3>
         <ul class="dir-list">
           {groups.get(ch)!.map((it) => (
-            <li data-n={it.name.toLowerCase()} data-t={it.type}>
+            <li data-n={normalizeArea(it.name)} data-t={it.type}>
               <a href={it.href}>{it.name}</a>
               <span class="dir-t">{TYPE_LABEL[it.type]?.[hi ? 1 : 0]}</span>
               {it.city.toLowerCase() !== 'gurgaon' && <span>{displayName(it.city)}</span>}

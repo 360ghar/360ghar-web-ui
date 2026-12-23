@@ -21,11 +21,16 @@ const KM_PER_DEG_LAT = 110.57;
 const MIN_SPAN_KM = 1.6;
 export const TAG_H = 46;
 
+export function hasMapLocation(p: ListingItem): p is ListingItem & { latitude: number; longitude: number } {
+  const { latitude: lat, longitude: lng } = p;
+  return typeof lat === 'number' && Math.abs(lat) <= 90 && typeof lng === 'number' && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
+}
+
 /** Homes with a location, grouped by locality (then sub-locality, then city). */
 export function groupHomes(items: ListingItem[], priceOf: (p: ListingItem) => number): MapGroup[] {
   const by = new Map<string, ListingItem[]>();
   for (const p of items) {
-    if (typeof p.latitude !== 'number' || typeof p.longitude !== 'number' || (!p.latitude && !p.longitude)) continue;
+    if (!hasMapLocation(p)) continue;
     const name = (p.locality || p.sub_locality || p.city || '').trim() || '–';
     by.set(name, [...(by.get(name) ?? []), p]);
   }
@@ -83,15 +88,16 @@ export function layoutMap(groups: MapGroup[], w: number, h: number, pad: Box, ta
 
   // Biggest localities claim their spot first; a neighbour that would overlap joins it.
   const tags: MapTag[] = [];
+  const width = (gs: MapGroup[]) => Math.min(tagWidth(gs), Math.max(0, w - 12));
   for (const b of [...blocks].sort((a, c) => c.group.homes.length - a.group.homes.length)) {
-    const tw = tagWidth([b.group]);
+    const tw = width([b.group]);
     const ax = b.rect.x + b.rect.w / 2;
     const x = clamp(ax, tw / 2 + 6, w - tw / 2 - 6);
     const y = clamp(b.rect.y - 4, TAG_H + 8, h - 8);
     const hit = tags.find((c) => Math.abs(c.x - x) < (c.w + tw) / 2 + 6 && Math.abs(c.y - y) < TAG_H + 4);
     if (hit) {
       hit.groups.push(b.group);
-      hit.w = tagWidth(hit.groups);
+      hit.w = width(hit.groups);
       hit.x = clamp(hit.x, hit.w / 2 + 6, w - hit.w / 2 - 6);
     } else tags.push({ x, y, w: tw, ax, groups: [b.group] });
   }
@@ -100,10 +106,10 @@ export function layoutMap(groups: MapGroup[], w: number, h: number, pad: Box, ta
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-/** A round scale-bar length (0.5, 1, 2, 5, 10 or 20 km) no wider than `maxPx`. */
+/** A round scale-bar length in km no wider than `maxPx`. */
 export function niceScale(pxPerKm: number, maxPx: number): { km: number; px: number } | null {
   if (!pxPerKm) return null;
-  const fits = [0.5, 1, 2, 5, 10, 20].filter((km) => km * pxPerKm <= maxPx);
-  const km = fits.at(-1) ?? 0.5;
-  return { km, px: Math.round(km * pxPerKm) };
+  const fits = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter((km) => km * pxPerKm <= maxPx);
+  const km = fits.at(-1);
+  return km ? { km, px: Math.round(km * pxPerKm) } : null;
 }

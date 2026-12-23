@@ -133,8 +133,12 @@ export function initAuth(): Promise<void> {
       }
       // Another account signed in on this page: nothing the last one saved stays.
       const previous = useAuthStore.getState().session?.user.id;
-      if (previous && previous !== session.user.id) clearStoredAccountData();
-      useAuthStore.setState({ status: 'authed', session });
+      const changed = previous !== session.user.id;
+      if (previous && changed) clearStoredAccountData();
+      useAuthStore.setState({
+        status: 'authed', session,
+        ...(changed ? { profile: null, stage: null, profileError: null } : {}),
+      });
       if (event === 'SIGNED_IN' || event === 'USER_UPDATED') void loadProfile(event === 'SIGNED_IN' && previous !== session.user.id);
     });
   })();

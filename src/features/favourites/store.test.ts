@@ -13,7 +13,11 @@ async function load(status: 'authed' | 'anon' = 'authed') {
 }
 
 beforeEach(() => vi.unstubAllGlobals());
-afterEach(() => vi.doUnmock('@/features/auth/store'));
+afterEach(() => {
+  vi.doUnmock('@/features/auth/store');
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe('loadFavourites', () => {
   it('reads every page of liked homes, following next_cursor', async () => {
@@ -69,5 +73,83 @@ describe('account change', () => {
     // Another account replaces the first one: its hearts go.
     listener!({ status: 'authed', session: { user: { id: 'b' } } }, { session: a });
     expect(useFavourites.getState().liked.size).toBe(0);
+  });
+});
+
+describe('delayed favourite responses', () => {
+  const first = { user: { id: 'first' } };
+  const second = { user: { id: 'second' } };
+
+  it('expires queued actions on sign-out and gives the next sign-in a live signal', async () => {
+    const { favouriteSession } = await load();
+    const previous = favouriteSession();
+    listener!({ status: 'anon', session: null }, { session: first });
+    expect(previous.aborted).toBe(true);
+    listener!({ status: 'authed', session: second }, { session: null });
+    expect(favouriteSession().aborted).toBe(false);
+  });
+
+  it.each(['response', 'refresh'])('cancels a previous session’s POST during %s', async (phase) => {
+    vi.stubGlobal('window', {});
+    vi.stubEnv('PUBLIC_API_BASE', 'https://api.test');
+    const { toggleFavourite } = await load();
+    const { setAuthProvider } = await import('@/lib/api/client');
+    const switchAccount = () => listener!({ status: 'anon', session: null }, { session: first });
+    const refresh = vi.fn(async () => {
+      if (phase === 'refresh') switchAccount();
+      return 'another-token';
+    });
+    setAuthProvider({ token: async () => 'initial-token', refresh });
+    const send = vi.fn(async () => {
+      if (phase === 'response') switchAccount();
+      return new Response(null, { status: 401 });
+    });
+    vi.stubGlobal('fetch', send);
+    await expect(toggleFavourite(11, true)).rejects.toBeTruthy();
+    expect(refresh).toHaveBeenCalledTimes(phase === 'response' ? 0 : 1);
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('ignores an older failed save after a newer remove and save', async () => {
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pending).mockImplementation(async () => json({})));
+    const { toggleFavourite, useFavourites } = await load();
+    const old = toggleFavourite(11, true);
+    await toggleFavourite(11, false);
+    await toggleFavourite(11, true);
+    release(new Response(null, { status: 500 }));
+    await expect(old).rejects.toBeTruthy();
+    expect(useFavourites.getState().liked.has(11)).toBe(true);
+  });
+
+  it('does not merge an old page or request its cursor after switching accounts', async () => {
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { release = resolve; });
+    const fetchMock = vi.fn().mockReturnValueOnce(pending).mockImplementation(async () => json(page([22], null)));
+    vi.stubGlobal('fetch', fetchMock);
+    const { loadFavourites, useFavourites } = await load();
+    const old = loadFavourites();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    listener!({ status: 'authed', session: second }, { session: first });
+    await loadFavourites();
+    release(json(page([11], 'old-cursor')));
+    await old;
+    expect([...useFavourites.getState().liked]).toEqual([22]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not undo a previous account’s failed removal in the new account', async () => {
+    let release!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pending).mockImplementation(async () => json(page([22], null))));
+    const { loadFavourites, toggleFavourite, useFavourites } = await load();
+    useFavourites.getState().set(11, true);
+    const old = toggleFavourite(11, false);
+    listener!({ status: 'authed', session: second }, { session: first });
+    await loadFavourites();
+    release(new Response(null, { status: 500 }));
+    await expect(old).rejects.toBeTruthy();
+    expect([...useFavourites.getState().liked]).toEqual([22]);
   });
 });

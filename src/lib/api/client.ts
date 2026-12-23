@@ -127,7 +127,10 @@ async function authedSend(input: Request, timeoutMs: number): Promise<Response> 
   }
   const response = await send(request, timeoutMs);
   if (response.status === 401 && token && auth) {
+    // A session-bound request may have been cancelled during either await.
+    input.signal.throwIfAborted();
     const fresh = await auth.refresh();
+    input.signal.throwIfAborted();
     if (fresh) {
       const retry = new Request(input, { headers: new Headers(input.headers) });
       retry.headers.set('authorization', `Bearer ${fresh}`);

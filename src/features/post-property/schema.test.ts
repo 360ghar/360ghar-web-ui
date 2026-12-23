@@ -16,6 +16,14 @@ const base = {
 } as const;
 
 describe('post property schema', () => {
+  it.each([
+    ['hi', 'सही संख्या लिखें।', 'पूर्ण संख्या लिखें।'],
+    ['en', 'Enter a valid number.', 'Enter a whole number.'],
+  ] as const)('localizes numeric and whole-number errors in %s', (locale, invalid, whole) => {
+    const result = makeFormSchema(false, locale).safeParse({ ...base, monthly_rent: PRICE_MAX + 1, area_sqft: 'oops', bedrooms: '1.5' });
+    expect(result.error?.flatten().fieldErrors).toMatchObject({ monthly_rent: [invalid], area_sqft: [invalid], bedrooms: [whole] });
+  });
+
   it('builds a backend payload for a rental', () => {
     const r = formSchema.safeParse(base);
     expect(r.success).toBe(true);

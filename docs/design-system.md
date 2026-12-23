@@ -55,8 +55,8 @@ Marketing screens (home hero, states, footer) use cut paper with hand-cut edges 
 
 - The strip has a hand-cut bottom edge (`cutBandPath`). Once the page scrolls, the edge casts a short shadow.
 - Data hub and Tools open as a paper sheet with a hand-cut edge: two columns of links, each with a knife-cut icon and one line of help, and a paper vignette with one sentence beside them. Hover and the current page show a hand-cut kesar-50 slip under the item. The current page and its group are marked by weight (800), never by a dot or an underline.
-- Motion: the sheet unfolds from under the strip (clip reveal, 200 ms) and folds away (140 ms). With one menu open, pointing at the other trigger opens it. Escape, an outside click, or tabbing out closes it. With reduced motion nothing moves. Every menu works without the script.
-- Phones and tablets: a search link and the menu button in the bar. The menu is a `<dialog>` that slides in from the right (a side panel from 640 px). Primary links in two columns with icons; Data hub and Tools fold into disclosures (the group of the current page starts open); a strip of paper skyline closes the menu.
+- Motion: the sheet unfolds from under the strip (clip reveal, 200 ms) and folds away (140 ms). With one menu open, pointing at the other trigger opens it. Escape, an outside click, or tabbing out closes it. With reduced motion nothing moves. The desktop disclosures share a native group name so only one opens at a time. Short screens scroll inside the sheet. Crossing the desktop breakpoint closes an open menu and moves focus to visible navigation.
+- Phones and tablets: a search link and the menu button in the bar. The menu is a `<dialog>` that slides in from the right (a side panel from 640 px). Six primary links in two columns include Map search. Post property, account and language controls precede the Data hub and Tools disclosures. The current group starts open. A paper skyline closes the menu.
 - Between 1024 and 1280 px the account link shows its icon only (the name stays for screen readers), so the bar never wraps.
 - Menu data: each `NavLink` may have `icon` and `desc` ({ en, hi }); each `NavGroup` may have `theme` (vignette), `note` ({ en, hi }) and `more` (a see-all link).
 
@@ -132,23 +132,19 @@ Changes:
 - Contact: WhatsApp and Call are plain links to the listing's agent, else the company number (`contact.ts`). The owner's number is never shown. A callback goes to `POST /leads` (no sign-in). Below 64rem the visit form opens in a bottom sheet; from 64rem it sits in the rail, which scrolls inside itself on short screens.
 - Motion: the floor marker and the move-in strip are scroll-linked CSS (`animation-timeline: view()`), gated by `prefers-reduced-motion`; without support they sit in their final place.
 
-## Home hero search (2026-10-23)
+## Home hero search
 
-- The hero search (`src/features/search/HeroSearch.tsx`, `.hero-search*` in `global.css`) has three states, keyed to the width it is given, not the screen (`container-type: inline-size` on `.hero-search`):
+The layout of `HeroSearch.tsx` follows the width of `.hero-search` in `global.css`.
 
-  | Search width | Rows | Layout |
-  | --- | --- | --- |
-  | under 36rem | 3 | tabs / field + Search / foot |
-  | 36rem to 53rem | 2 | tabs + field + Search / foot |
-  | 53rem and up | 1 | tabs + field + Search + foot |
+| Search width | Rows | Layout |
+| --- | --- | --- |
+| Under 36rem | 3 | Purpose tabs / location and Search / shortcuts |
+| 36rem and up | 2 | Purpose tabs, location and Search / shortcuts |
 
-- The home card (`.home-search-lift`, `hero/HomeHero.astro`) is 56rem, so it reaches the one-line state from a 960 px viewport.
-- At 360 px the tabs (196 px) plus the Search button (68 px) would leave about 50 px for the field, so phones keep the stack.
-- Rows are placed with `grid-template-areas`, so DOM order equals visual order and the tab order stays tabs, field, Search, Near me, Forget. The purpose options are 44 px tall (was 40) with 1rem side padding (was 1.25rem), which is what lets all three share the row at 640 px.
-- On one line the foot group caps at 12rem and wraps inside it, and the Forget button shows its icon only. Its accessible name is an explicit `aria-label`, because the visible label is hidden. The cap keeps the "Saved location removed." status from pushing the field narrower.
-- Near me is a `.btn` (white paper with the standard control shadow), not a `.btn-quiet` link, so it reads as the second action of the search rather than as a text link.
-- The owner link (`PostLink.tsx`) is not used on the home page. Its owner CTA is the button in the owners band further down.
-- Checked with a real pointer at 360, 640, 768, 960 and 1440 px: purpose, keyword search, PG's `property_type`, Near me, Forget, tab order, 44 px targets and axe. The suggestion list is unverified here because the local `PUBLIC_GOOGLE_MAPS_API_KEY` is expired; a stand-in list confirms it clears the foot group, paints on top and aligns to the field.
+- The search field takes the remaining width. The purpose options have a minimum height of 44 px. The form submits a GET request even before hydration.
+- A thin rule separates the shortcuts from the search. Near me and the saved location control come first, followed by Localities and Map. The controls can wrap for longer messages.
+- `PlacesInput.tsx` places the suggestion list on the side with more space, accounting for the sticky header and the visual viewport. Focus stays on the field as the active suggestion scrolls into view.
+- On results pages, each removable choice has a tinted chip. The filter badge and chips share the same list in `filterChips.ts`. Fixed landing page constraints stay out of that list.
 
 ## Home hero art: Golden Hour
 
@@ -169,5 +165,10 @@ The hero (`src/features/home/hero/HomeHero.astro`) is the Golden Hour diorama, t
 - **The art label matches the art.** `Diorama`'s default label names only what Golden Hour draws. `AuthPage` passes `label=""` and wraps the scene in `aria-hidden="true"`, because auth art is decorative. The visible home hero uses the Golden label.
 - **The shared scenes.** Home renders it with the headline and search sheet; auth renders the same diorama beside the form on wide screens and as a short band on phones. The header's over-hero strip is `#f7e8d9`, the top of the Golden sky gradient.
 - Checked at 1440, 1024, 768 and 360 px on `/` and `/hi`: one visible `h1` at the top left, the hero exactly fills the first screen (the viewport height minus the 64px header), every image sized, axe clean. The headline clears the kite and towers, measures 12.27:1 against the sky, and the eyebrow measures 6.03:1; the lowest hero text stays 5.47:1. All three purpose tabs are 44px tall and the field has the accessible name "Where do you want to live?". With JavaScript off the `h1`, the eyebrow, the field, Search, Near me and every layer of the scene are visible, and the plain GET form still submits to `/properties?purpose=rent&q=…`.
-- The search is one line from a 960px viewport, which is where its 53rem container query starts to match (the 56rem card minus its 3rem of padding). Below that it falls to two rows, then three on a phone.
-- Known, not ours: the home page still scrolls sideways at desktop widths because the Refer figure "Up to ₹10,000" is 442px at 64px `nowrap` in a 299px column. Hiding the hero does not remove it; shortening the string does. It is a copy change in `src/features/home/more.ts`, not the hero.
+
+## Browsing and posting homes
+
+- **Property details.** The summary pairs the transaction type with the price. The sale rate stays in the desktop rail and moves into the summary on phones. Only link to sections present on the page. Keep Costs, Amenities and Location in the same order as the sections. Check the gallery with a keyboard, including returning from Floor plan to the previous photo and closing the viewer.
+- **Map search.** The schematic map uses a separate request for up to 100 homes. Its count describes plotted listings. The search count describes all matches. Keep the native area picker available even when several labels have merged. If the larger request fails, use the available list data and offer a retry.
+- **Post property.** Show the six common residential types first. All choices belong to one radio group. Expose the additional choices on restore when the saved type requires them. A successful draft save applies to the current tab. Keep consent out of storage and make failed saves visible.
+- **Localities.** The type counts reflect the text query. Keep the selected category visible even when it has no matches. With one matching section, omit the alphabet bar and repeated letter heading. The directory and the search suggestion index share sector normalization.
