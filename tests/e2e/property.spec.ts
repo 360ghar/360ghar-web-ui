@@ -427,6 +427,14 @@ test('property: a signed-in user reaches their own relationship manager (detail 
   await expect(page.locator('a[data-contact="wa"]')).toHaveCount(2);
   for (const a of await page.locator('a[data-contact="tel"]').all()) await expect(a).toHaveAttribute('href', 'tel:+919812345678');
   for (const a of await page.locator('a[data-contact="wa"]').all()) await expect(a).toHaveAttribute('href', /^https:\/\/wa\.me\/919812345678\?text=/);
+  // A late replacement must also pick up the signed-in contact without a session change.
+  const dock = page.locator('[data-dock] a[data-contact="wa"]');
+  await dock.evaluate((link) => {
+    const replacement = link.cloneNode(true) as HTMLAnchorElement;
+    replacement.href = 'https://wa.me/919999900876';
+    link.replaceWith(replacement);
+  });
+  await expect(dock).toHaveAttribute('href', /^https:\/\/wa\.me\/919812345678\?text=/);
   await w.check();
 });
 
