@@ -57,6 +57,35 @@ export type Filters = {
 
 export const emptyFilters = (): Filters => ({ property_type: [], furnishing: [], amenities: [], features: [] });
 
+/**
+ * Landing pages encode fixed filters in the path. loadLanding prepends the
+ * single path amenity to any additional amenities from the query string.
+ */
+export function splitLandingFilters(current: Filters, initial: Filters, locked: Partial<Record<keyof Filters, true>>) {
+  const editable = { ...current };
+  const fixed: Partial<Filters> = {};
+  const fixedAmenity = locked.amenities ? initial.amenities[0] : undefined;
+  let lockedChanged = false;
+  for (const key of Object.keys(locked) as (keyof Filters)[]) {
+    if (key === 'amenities') {
+      if (fixedAmenity && !current.amenities.includes(fixedAmenity)) lockedChanged = true;
+      editable.amenities = current.amenities.filter((name) => name !== fixedAmenity);
+      continue;
+    }
+    Object.assign(fixed, { [key]: initial[key] });
+    if (JSON.stringify(current[key]) !== JSON.stringify(initial[key])) lockedChanged = true;
+    if (Array.isArray(current[key])) Object.assign(editable, { [key]: [] });
+    else delete editable[key];
+  }
+
+  const apply = (changes: Filters): Filters => ({
+    ...changes,
+    ...fixed,
+    amenities: fixedAmenity ? [fixedAmenity, ...changes.amenities] : changes.amenities,
+  });
+  return { editable, fixedAmenity, lockedChanged, apply };
+}
+
 const TYPE_ALIASES: Record<string, PropertyType[]> = {
   apartment: ['apartment'],
   apartments: ['apartment'],

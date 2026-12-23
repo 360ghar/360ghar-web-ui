@@ -62,6 +62,13 @@ const T = {
   },
 };
 
+export function mapStatus(locale: Locale, state: 'pending' | 'error' | 'success', total: number, mapped: number) {
+  const t = T[locale];
+  if (state === 'pending') return t.loading;
+  if (!mapped) return total ? t.none : t.empty;
+  return state === 'error' ? t.limited : t.hint;
+}
+
 type Props = {
   filters: Filters;
   /** Homes already in the list: the map starts with them while it loads the rest. */
@@ -154,7 +161,7 @@ export default function PaperMap({ filters, items, locale, onLocality, tools }: 
     [shown, size, locale],
   );
   const scale = layout && size ? niceScale(layout.pxPerKm, size.w * 0.18) : null;
-  const status = q.isPending ? t.loading : q.isError ? t.limited : homes.length ? t.none : t.empty;
+  const status = mapStatus(locale, q.status, homes.length, mapped);
 
   return (
     <div className="pmap" role="region" aria-label={t.region} aria-busy={q.isFetching || undefined}>
@@ -263,7 +270,7 @@ export default function PaperMap({ filters, items, locale, onLocality, tools }: 
       </div>
       <div className="pmap-foot">
         <p className="pmap-caption" role="status">
-          {mapped ? <strong>{q.isError || q.isPending ? status : t.hint} </strong> : null}
+          {mapped ? <strong>{status} </strong> : null}
           {t.note}
         </p>
         {q.isError ? <button type="button" className="btn btn-quiet" onClick={() => void q.refetch()}>{t.retry}</button> : null}

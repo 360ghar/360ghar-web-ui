@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { watch } from './helpers';
+import { hydrated, watch } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   // No sign-in, registration, verification or outbound messages.
@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('login announces errors, lets users check a password and clears it when the identifier changes', async ({ page }) => {
   const monitor = watch(page);
   await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await hydrated(page);
   const main = page.getByRole('main');
   const identifier = main.getByLabel('Mobile number or email');
   const submit = main.getByRole('button', { name: 'Continue', exact: true });
@@ -28,6 +29,8 @@ test('login announces errors, lets users check a password and clears it when the
   await password.fill('sample only');
   await main.getByRole('button', { name: 'Show password' }).click();
   await expect(password).toHaveAttribute('type', 'text');
+  await expect(password).toHaveClass(/\bph-no-capture\b/);
+  await expect(password).toHaveAttribute('autocomplete', 'current-password');
   await main.getByRole('button', { name: 'Change', exact: true }).click();
   await expect(identifier).toHaveValue('tester@example.com');
   await identifier.fill('different@example.com');
@@ -40,6 +43,7 @@ test('login announces errors, lets users check a password and clears it when the
 test('registration explains the terms and provides a return path for existing users', async ({ page }) => {
   const monitor = watch(page);
   await page.goto('/register?next=%2Fproperty%2F182', { waitUntil: 'domcontentloaded' });
+  await hydrated(page);
   const main = page.getByRole('main');
   const submit = main.getByRole('button', { name: 'Continue', exact: true });
   await submit.click();
@@ -62,6 +66,7 @@ test('narrow Hindi registration keeps its fields and form switch accessible', as
   const monitor = watch(page);
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto('/hi/register?next=%2Fhi%2Faccount', { waitUntil: 'domcontentloaded' });
+  await hydrated(page);
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { name: 'अपना अकाउंट बनाएँ' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'साइन इन करें' })).toHaveAttribute('href', '/hi/login?next=%2Fhi%2Faccount');

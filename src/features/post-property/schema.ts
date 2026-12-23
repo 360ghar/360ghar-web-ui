@@ -17,17 +17,18 @@ export const TYPES = PROPERTY_TYPES;
 export const RENT_ONLY: PropertyType[] = ['pg', 'flatmate'];
 /** The largest money value the backend takes, on create and on update (9999999999.99). One limit for every price field. */
 export const PRICE_MAX = 9_999_999_999.99;
+export const MAX_PHOTOS = 20;
 export const NO_ROOMS: PropertyType[] = ['plot', 'office', 'shop', 'warehouse'];
 
-const num = (max: number) =>
+const num = (max: number, locale: Locale) =>
   z
     .union([z.number(), z.string()])
     .transform((v) => (v === '' || v === null ? undefined : Number(v)))
-    .refine((v) => v === undefined || (Number.isFinite(v) && v >= 0 && v <= max), 'Enter a valid number.')
+    .refine((v) => v === undefined || (Number.isFinite(v) && v >= 0 && v <= max), locale === 'hi' ? 'सही संख्या लिखें।' : 'Enter a valid number.')
     .optional();
 
 /** A whole number. The backend takes an integer for rooms, floors, age, windows and occupancy, so a decimal is a 422. */
-const whole = (max: number) => num(max).refine((v) => v === undefined || Number.isInteger(v), 'Enter a whole number.');
+const whole = (max: number, locale: Locale) => num(max, locale).refine((v) => v === undefined || Number.isInteger(v), locale === 'hi' ? 'पूर्ण संख्या लिखें।' : 'Enter a whole number.');
 
 /** An enum select: a backend value, or '' for "not set". */
 const pick = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).optional().or(z.literal('').transform(() => undefined));
@@ -54,15 +55,15 @@ export const makeFormSchema = (edit = false, locale: Locale = 'en') =>
     landmark: z.string().trim().max(120).optional(),
     latitude: z.number().min(-90).max(90).optional(),
     longitude: z.number().min(-180).max(180).optional(),
-    bedrooms: whole(20),
-    bathrooms: whole(20),
-    balconies: whole(10),
-    parking_spaces: whole(20),
-    area_sqft: num(1_000_000),
+    bedrooms: whole(20, locale),
+    bathrooms: whole(20, locale),
+    balconies: whole(10, locale),
+    parking_spaces: whole(20, locale),
+    area_sqft: num(1_000_000, locale),
     area_type: z.string().max(40).optional(),
-    floor_number: whole(200),
-    total_floors: whole(200),
-    age_of_property: whole(200),
+    floor_number: whole(200, locale),
+    total_floors: whole(200, locale),
+    age_of_property: whole(200, locale),
     furnishing_level: pick(FURNISHING_LEVELS),
     // The backend takes YYYY-MM-DD only (a date input gives that).
     available_from: z.string().refine((x) => x === '' || DATE_ONLY.test(x), locale === 'hi' ? 'सही तारीख लिखें।' : 'Enter a valid date.').optional(),
@@ -71,22 +72,22 @@ export const makeFormSchema = (edit = false, locale: Locale = 'en') =>
     sharing_type: pick(SHARING_TYPES),
     kitchen_type: pick(KITCHEN_TYPES),
     ventilation_type: pick(VENTILATION_TYPES),
-    windows_count: whole(100),
-    max_occupancy: whole(1000),
+    windows_count: whole(100, locale),
+    max_occupancy: whole(1000, locale),
     amenity_ids: z.array(z.number()).default([]),
-    sale_price: num(PRICE_MAX),
-    monthly_rent: num(PRICE_MAX),
-    daily_rate: num(PRICE_MAX),
-    security_deposit: num(PRICE_MAX),
-    maintenance_charges: num(PRICE_MAX),
-    setup_cost: num(PRICE_MAX),
-    other_charges: num(PRICE_MAX),
+    sale_price: num(PRICE_MAX, locale),
+    monthly_rent: num(PRICE_MAX, locale),
+    daily_rate: num(PRICE_MAX, locale),
+    security_deposit: num(PRICE_MAX, locale),
+    maintenance_charges: num(PRICE_MAX, locale),
+    setup_cost: num(PRICE_MAX, locale),
+    other_charges: num(PRICE_MAX, locale),
     other_charges_description: z.string().trim().max(300).optional(),
     title: z.string().trim().min(5, locale === 'hi' ? 'कम से कम 5 अक्षरों में शीर्षक लिखें।' : 'Write a title (5 characters or more).').max(200),
     description: z.string().trim().max(5000).optional(),
     owner_name: edit ? z.string().optional() : z.string().trim().min(2, locale === 'hi' ? 'अपना नाम लिखें।' : 'Enter your name.').max(120),
     owner_phone: edit ? z.string().optional() : z.string().regex(MOBILE_RE, locale === 'hi' ? '6, 7, 8 या 9 से शुरू होने वाला 10 अंकों का मोबाइल नंबर लिखें।' : 'Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.'),
-    images: z.array(z.url()).max(20).default([]),
+    images: z.array(z.url()).max(MAX_PHOTOS).default([]),
     terms: edit ? z.boolean().optional() : z.literal(true, { message: locale === 'hi' ? 'आगे बढ़ने के लिए शर्तें स्वीकार करें।' : 'Accept the terms to continue.' }),
   })
   .superRefine((v, ctx) => {

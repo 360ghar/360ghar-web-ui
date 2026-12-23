@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { watch } from './helpers';
+import { liveHas, watch } from './helpers';
 
 test('property section links jump below the header and gallery modes retain the active photo', async ({ page }) => {
+  test.skip(!(await liveHas('/api/v1/properties/182')), 'Listing 182 is unavailable on the live API.');
   const check = watch(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/property/182', { waitUntil: 'domcontentloaded' });
@@ -37,6 +38,7 @@ test('property section links jump below the header and gallery modes retain the 
 });
 
 test('Hindi short stay shows a localized purpose and links only to rendered sections', async ({ page }) => {
+  test.skip(!(await liveHas('/api/v1/properties/181')), 'Listing 181 is unavailable on the live API.');
   const check = watch(page);
   await page.goto('/hi/property/181', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.hc-purpose')).toContainText('कम समय का ठहराव');

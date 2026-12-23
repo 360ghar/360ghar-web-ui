@@ -1,8 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { axe, hydrated, watch } from './helpers';
 
+// Two different localities at one point always merge, regardless of viewport
+// or live inventory. A distant third locality makes zooming observable.
+const homes = ['Sector 55', 'Sector 56', 'Palam Vihar'].map((locality, i) => ({
+  id: 1001 + i, title: `Apartment in ${locality}`, property_type: 'apartment', purpose: 'rent',
+  base_price: 32000, monthly_rent: 32000, locality, city: 'Gurugram',
+  latitude: i === 2 ? 28.51 : 28.42, longitude: i === 2 ? 77.04 : 77.10,
+}));
+
 test.beforeEach(async ({ page }) => {
   await page.route(/maps\.googleapis\.com/, (route) => route.abort('connectionfailed'));
+  await page.route(/\/api\/v1\/properties\?/, (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const locality = params.get('locality');
+    const items = locality ? homes.filter((home) => home.locality === locality) : homes;
+    return route.fulfill({ json: { items, limit: Number(params.get('limit')), total: items.length, has_more: false, next_cursor: null } });
+  });
 });
 
 test('keyboard users can pick a clustered locality and clear the filter without leaving the map', async ({ page }, info) => {
@@ -13,13 +27,12 @@ test('keyboard users can pick a clustered locality and clear the filter without 
   const picker = map.getByRole('combobox', { name: 'Filter by map area' });
   await expect(picker).toBeVisible();
   await expect(map).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
-  const cluster = map.getByRole('button', { name: /Zoom in$/ }).first();
+  const cluster = map.getByRole('button', { name: /Zoom in$/ });
   await cluster.press('Enter');
   await expect(picker).toBeFocused();
-  const names = await picker.evaluate((el: HTMLSelectElement) => Array.from(el.options, (o) => o.value).slice(1));
-  expect(names.length).toBeGreaterThan(1);
+  await expect(picker.getByRole('option')).toHaveCount(3); // Placeholder and the two clustered sectors.
   await picker.press('End');
-  const name = names.at(-1)!;
+  const name = 'Sector 56';
   await expect(page).toHaveURL((url) => url.searchParams.get('locality') === name);
   await expect(page.getByRole('button', { name: `Remove filter: ${name}` })).toBeVisible();
   await expect(picker).toHaveValue(name);
@@ -51,6 +64,7 @@ test('Hindi map fits the phone with the mapped count and native area picker', as
   const map = page.getByRole('region', { name: 'घरों का पेपर मैप' });
   await expect(map.getByRole('combobox', { name: 'मैप पर इलाका चुनें' })).toBeVisible();
   await expect(map).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
+  await expect(map.locator('.pmap-tag')).toHaveCount(2);
   await expect(map.locator('.pmap-count')).toBeInViewport({ ratio: 1 });
   const sheet = (await map.locator('.pmap-sheet').boundingBox())!;
   for (const tag of await map.locator('.pmap-tag').all()) {
@@ -64,14 +78,19 @@ test('Hindi map fits the phone with the mapped count and native area picker', as
 });
 
 test('a failed map request retains list markers and offers a retry', async ({ page }) => {
-  await page.route(/\/api\/v1\/properties\?.*limit=100/, (route) => route.fulfill({ status: 400, json: {} }));
   await page.goto('/map-location');
   await hydrated(page);
   const map = page.getByRole('region', { name: 'Paper map of the homes' });
+  const picker = map.getByRole('combobox', { name: 'Filter by map area' });
+  await expect(picker.getByRole('option')).toHaveCount(4);
+  await expect(map).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
+  // Change the area so the list is fetched on the client too. Only the first
+  // map request for the new area fails. Retry uses the shared fixture.
+  await page.route(/\/api\/v1\/properties\?.*limit=100/, (route) => route.fulfill({ status: 400, json: {} }), { times: 1 });
+  await picker.selectOption('Sector 56');
   const retry = map.getByRole('button', { name: 'Retry map' });
   await expect(retry).toBeVisible({ timeout: 15_000 });
-  await expect(map.locator('.pmap-tag').first()).toBeVisible();
-  await page.unroute(/\/api\/v1\/properties\?.*limit=100/);
+  await expect(map.locator('.pmap-tag')).toContainText('Sector 56');
   await retry.click();
   await expect(map).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
   await expect(retry).toHaveCount(0);

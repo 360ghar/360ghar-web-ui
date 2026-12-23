@@ -30,8 +30,9 @@ import { locationCopy } from '@/features/location/copy';
 import { COMPARE_MAX, compareHref, toggleCompare, useCompareStore } from './compare';
 import { buildChips } from './filterChips';
 import { FilterForm } from './FilterForm';
+import { PURPOSE_LABEL } from './filterCopy';
 import type { AmenityOption } from './listingItem';
-import { emptyFilters, withArea, withPurpose, parseFilters, toApiQuery, toSearchParams, withNearMe, type Filters } from './filters';
+import { emptyFilters, splitLandingFilters, withArea, withPurpose, parseFilters, toApiQuery, toSearchParams, withNearMe, type Filters } from './filters';
 import { PlacesInput } from './PlacesInput';
 import './search.css';
 
@@ -179,11 +180,9 @@ function Results(props: SearchResultsProps) {
   useBackRestore(['properties', key], query.data, { value: view, restore: (v) => setView(v as View) });
 
   function searchUrl(current: Filters) {
-    const lockedChanged = Object.keys(locked).some(
-      (k) => JSON.stringify(current[k as keyof Filters]) !== JSON.stringify(initialFilters[k as keyof Filters]),
-    );
+    const { editable, lockedChanged } = splitLandingFilters(current, initialFilters, locked);
     const path = lockedChanged ? localizePath('/properties', locale) : localizePath(basePath, locale);
-    const qs = toSearchParams(lockedChanged ? current : stripLocked(current, initialFilters, locked)).toString();
+    const qs = toSearchParams(lockedChanged ? current : editable).toString();
     const url = qs ? `${path}?${qs}` : path;
     return { url, lockedChanged };
   }
@@ -227,16 +226,12 @@ function Results(props: SearchResultsProps) {
   const compare = useCompareStore();
 
   // The badge and removable chips exclude facets fixed by a landing page.
-  const chips = useMemo(
-    () => buildChips(stripLocked(filters, initialFilters, locked), locale, amenities),
-    [filters, locale, amenities, locked, initialFilters],
-  );
-
+  const { editable, apply, fixedAmenity } = useMemo(() => splitLandingFilters(filters, initialFilters, locked), [filters, initialFilters, locked]);
+  const chips = useMemo(() => buildChips(editable, locale, amenities), [editable, locale, amenities]);
   const n = chips.length;
-  const fixed = pickLocked(initialFilters, locked);
   const clearFilters = () => {
     cancelText();
-    setFilters({ ...emptyFilters(), ...fixed });
+    setFilters(apply(emptyFilters()));
   };
 
   function flushText() {
@@ -273,7 +268,7 @@ function Results(props: SearchResultsProps) {
   return (
     <div className="results">
       <aside className="results-side" aria-label={t.filters}>
-        <FilterForm value={filters} onChange={setFilters} amenities={amenities} locale={locale} locked={locked} />
+        <FilterForm value={filters} onChange={setFilters} amenities={amenities} locale={locale} locked={locked} fixedAmenity={fixedAmenity} />
         {n ? (
           <button type="button" className="btn btn-quiet mt-4 -ml-3" onClick={clearFilters}>
             {t.clear}
@@ -338,7 +333,7 @@ function Results(props: SearchResultsProps) {
                     aria-pressed={filters.purpose === p}
                     onClick={() => setFilters(withPurpose(filters, filters.purpose === p ? undefined : p))}
                   >
-                    {{ buy: locale === 'hi' ? 'खरीदें' : 'Buy', rent: locale === 'hi' ? 'किराया' : 'Rent', short_stay: locale === 'hi' ? 'कम समय' : 'Short stay' }[p]}
+                    {PURPOSE_LABEL[locale][p]}
                   </button>
                 ))
               : null}
@@ -416,7 +411,7 @@ function Results(props: SearchResultsProps) {
           <ul className="results-chips" aria-label={locale === 'hi' ? 'चुने हुए फ़िल्टर' : 'Applied filters'}>
             {chips.map((c) => (
               <li key={c.id}>
-                <button type="button" className="toggle results-chip" aria-label={`${t.remove}: ${c.label}`} onClick={() => setFilters({ ...c.remove(filters), ...fixed })}>
+                <button type="button" className="toggle results-chip" aria-label={`${t.remove}: ${c.label}`} onClick={() => setFilters(apply(c.remove(editable)))}>
                   <span>{c.label}</span>
                   <Icon name="close" size={14} />
                 </button>
@@ -545,7 +540,7 @@ function Results(props: SearchResultsProps) {
         closeLabel={locale === 'hi' ? 'बंद करें' : 'Close'}
         footer={
           <>
-            <button type="button" className="btn btn-quiet" onClick={() => setDraft({ ...emptyFilters(), ...fixed })}>
+            <button type="button" className="btn btn-quiet" onClick={() => setDraft(apply(emptyFilters()))}>
               {t.reset}
             </button>
             <button
@@ -561,7 +556,7 @@ function Results(props: SearchResultsProps) {
           </>
         }
       >
-        <FilterForm value={draft} onChange={setDraft} amenities={amenities} locale={locale} locked={locked} />
+        <FilterForm value={draft} onChange={setDraft} amenities={amenities} locale={locale} locked={locked} fixedAmenity={fixedAmenity} />
       </Sheet>
 
       {compare.ids.length ? (
@@ -602,24 +597,6 @@ function LandingEmpty({ empty }: { empty: NonNullable<SearchResultsProps['empty'
       ) : null}
     </div>
   );
-}
-
-function pickLocked(f: Filters, locked: Partial<Record<keyof Filters, true>>): Partial<Filters> {
-  const out: Partial<Filters> = {};
-  for (const k of Object.keys(locked) as (keyof Filters)[]) (out as Record<string, unknown>)[k] = f[k];
-  return out;
-}
-
-/** Landing URLs carry their facets in the path, so the query string drops them. */
-function stripLocked(f: Filters, initial: Filters, locked: Partial<Record<keyof Filters, true>>): Filters {
-  const out = { ...f };
-  for (const k of Object.keys(locked) as (keyof Filters)[]) {
-    if (JSON.stringify(f[k]) === JSON.stringify(initial[k])) {
-      if (Array.isArray(out[k])) (out[k] as unknown) = [];
-      else delete out[k];
-    }
-  }
-  return out;
 }
 
 export default function SearchResults(props: SearchResultsProps) {

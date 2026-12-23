@@ -34,7 +34,7 @@ import { AI_OWNER_TOOLS } from '@/lib/flags';
 import { track } from '@/lib/analytics';
 import { listingDetails, type ListingDraft } from './ai';
 import { ListingWriter, StageControl, stageNote } from './OwnerAi';
-import { NO_ROOMS, RENT_ONLY, STEPS, crossIssues, makeFormSchema, formNum, suggestTitle, toCard, toPayload, toUpdatePayload, type FormIn, type FormOut } from './schema';
+import { MAX_PHOTOS, NO_ROOMS, RENT_ONLY, STEPS, crossIssues, makeFormSchema, formNum, suggestTitle, toCard, toPayload, toUpdatePayload, type FormIn, type FormOut } from './schema';
 
 import { DRAFT, readDraft, saveDraft } from './draft';
 import { PropertyTypes } from './PropertyTypes';
@@ -368,7 +368,6 @@ function fromProperty(p: Property): Partial<FormIn> {
 /** Photo types and size the upload endpoint takes (backend MAX_UPLOAD_SIZE_MB = 50). */
 const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 50 * 1024 * 1024;
-const MAX_PHOTOS = 20;
 /** Backend limit for one batch (BATCH_TOO_LARGE above it). */
 const MAX_BATCH_BYTES = 200 * 1024 * 1024;
 

@@ -1,4 +1,4 @@
-import { STEPS, type FormIn } from './schema';
+import { MAX_PHOTOS, STEPS, type FormIn } from './schema';
 
 export const DRAFT = '360ghar:post-draft';
 type Draft = { values: Partial<FormIn>; step: number; reach: number };
@@ -14,7 +14,11 @@ export function readDraft(): Draft | null {
     const step = stepIndex(draft.step);
     const values = draft.values;
     delete values.terms;
-    if (!Array.isArray(values.images)) delete values.images;
+    if (Array.isArray(values.images)) {
+      values.images = values.images.filter((image) => typeof image === 'string').slice(0, MAX_PHOTOS);
+    } else {
+      delete values.images;
+    }
     if (!Array.isArray(values.amenity_ids)) delete values.amenity_ids;
     return { values, step, reach: Math.max(step, stepIndex(draft.reach)) };
   } catch {

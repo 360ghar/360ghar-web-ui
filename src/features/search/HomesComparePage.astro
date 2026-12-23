@@ -54,7 +54,7 @@ const rows: Row[] = [
   { label: hi ? 'कीमत' : 'Price', value: (p) => { const x = headlinePrice(p, locale); return `${x.amount}${x.period ?? ''}`; }, num: (p) => (!isPlaceholderPrice(p) ? purposePrice(p) : null), monetary: true, best: 'min', bestText: LOW },
   { label: hi ? 'प्रकार' : 'Type', value: (p) => homeKind(p, locale) },
   { label: hi ? 'जगह' : 'Location', value: (p) => cardPlace(p) || dash },
-  { label: hi ? 'एरिया' : 'Area', value: (p) => areaSqft(p.area_sqft, locale) ?? dash, num: (p) => p.area_sqft, best: 'max', bestText: ['Largest', 'सबसे बड़ा'] },
+  { label: hi ? 'एरिया' : 'Area', value: (p) => areaSqft(p.area_sqft, locale) ?? dash, num: (p) => p.area_sqft || null, best: 'max', bestText: ['Largest', 'सबसे बड़ा'] },
   { label: hi ? 'प्रति वर्ग फ़ुट' : 'Price per sq ft', value: perSqft, num: rate, monetary: true, best: 'min', bestText: LOW },
   { label: hi ? 'बेडरूम' : 'Bedrooms', value: (p) => num(p.bedrooms), num: (p) => p.bedrooms, best: 'max', bestText: MOST },
   { label: hi ? 'बाथरूम' : 'Bathrooms', value: (p) => num(p.bathrooms), num: (p) => p.bathrooms, best: 'max', bestText: MOST },

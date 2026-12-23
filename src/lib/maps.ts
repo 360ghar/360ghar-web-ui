@@ -7,10 +7,9 @@ type Google = typeof globalThis & { google?: { maps: { importLibrary: (name: str
 let loading: Promise<void> | null = null;
 
 function loadMaps(): Promise<void> {
-  // A host can load the SDK itself. A key is needed only to inject our own script.
-  if (typeof (globalThis as Google).google?.maps?.importLibrary === 'function') return Promise.resolve();
   const key = import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY as string | undefined;
   if (!key) return Promise.reject(new Error('PUBLIC_GOOGLE_MAPS_API_KEY is not set'));
+  if (typeof (globalThis as Google).google?.maps?.importLibrary === 'function') return Promise.resolve();
   loading ??= new Promise<void>((resolve, reject) => {
     const cb = `__gmaps_${Date.now()}`;
     (window as unknown as Record<string, () => void>)[cb] = () => resolve();

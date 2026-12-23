@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { backendDown } from './helpers';
+import { backendDown, hydrated } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await backendDown(page);
@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 test('all property types are reachable with a keyboard and uncommon choices survive reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/post-property');
+  await hydrated(page);
   const next = page.getByRole('button', { name: 'Continue' });
   await expect(next).toBeInViewport({ ratio: 1 });
   await next.click();
@@ -20,6 +21,7 @@ test('all property types are reachable with a keyboard and uncommon choices surv
   await expect(types.nth(6)).toBeFocused();
   await page.getByRole('radio', { name: 'Warehouse' }).click();
   await page.reload();
+  await hydrated(page);
   await expect(page.getByRole('radio', { name: 'Warehouse' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Warehouse' })).toBeVisible();
 
@@ -32,6 +34,7 @@ test('all property types are reachable with a keyboard and uncommon choices surv
   await page.getByRole('button', { name: 'Go back to What' }).click();
   await page.getByRole('radio', { name: 'Builder floor' }).click();
   await page.reload();
+  await hydrated(page);
   await page.getByRole('button', { name: 'Details' }).click();
   await expect(page.getByLabel('Bathrooms')).toHaveValue('2');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
@@ -47,6 +50,7 @@ test('Hindi validation and blocked tab storage show actionable messages', async 
     };
   });
   await page.goto('/hi/post-property');
+  await hydrated(page);
   await page.getByRole('button', { name: 'आगे बढ़ें' }).click();
   await expect(page.getByText('प्रॉपर्टी का प्रकार चुनें।', { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: 'बिल्डर फ़्लोर' }).click();

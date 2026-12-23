@@ -103,5 +103,5 @@ export const FILTER_COPY = {
 /** Purpose names for the filter and its chips. */
 export const PURPOSE_LABEL: Record<Locale, Record<NonNullable<Filters['purpose']>, string>> = {
   en: { buy: 'Buy', rent: 'Rent', short_stay: 'Short stay' },
-  hi: { buy: 'खरीदना', rent: 'किराया', short_stay: 'कम समय' },
+  hi: { buy: 'खरीदना', rent: 'किराए पर', short_stay: 'छोटा प्रवास' },
 };

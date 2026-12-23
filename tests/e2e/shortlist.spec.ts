@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axe, hydrated, signedIn, watch } from './helpers';
+import { axe, hydrated, liveHas, signedIn, watch } from './helpers';
 
 test('saved homes keep comparison controls reachable and clear external picks', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -28,10 +28,16 @@ test('saved homes keep comparison controls reachable and clear external picks', 
   await w.check();
 });
 
+async function requireComparisonHomes(ids: number[]) {
+  const available = await Promise.all(ids.map((id) => liveHas(`/api/v1/properties/${id}`)));
+  test.skip(available.includes(false), 'One or more comparison listings are unavailable on the live API.');
+}
+
 test('compare keeps two mobile listings visible, labels fixed and mixed prices unranked', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'Specific to narrow comparison layouts');
   const w = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
+  await requireComparisonHomes([182, 181, 180, 179]);
   await page.goto('/compare?ids=182,181,180,179');
   const scroller = page.locator('.cmp-scroll');
   const cols = page.locator('thead th[scope="col"]');
@@ -62,6 +68,7 @@ test('compare keeps two mobile listings visible, labels fixed and mixed prices u
 test.describe('comparison without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('supports the difference toggle and removing a column', async ({ page }) => {
+    await requireComparisonHomes([182, 181, 180]);
     await page.goto('/compare?ids=182,181,180');
     await expect(page.locator('thead th[scope="col"]')).toHaveCount(3);
     await page.getByLabel('Show only differences').check();

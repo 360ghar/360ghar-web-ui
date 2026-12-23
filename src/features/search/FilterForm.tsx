@@ -25,6 +25,7 @@ type Props = {
   locale: Locale;
   /** Facets fixed by the page (landing pages); shown but not editable. */
   locked?: Partial<Record<keyof Filters, true>>;
+  fixedAmenity?: string;
 };
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
@@ -41,7 +42,7 @@ function numOrUndef(v: string) {
   return n === null ? undefined : Math.max(0, n);
 }
 
-export function FilterForm({ value: f, onChange, amenities, locale, locked = {} }: Props) {
+export function FilterForm({ value: f, onChange, amenities, locale, locked = {}, fixedAmenity }: Props) {
   const t = FILTER_COPY[locale];
   const [allAmenities, setAllAmenities] = useState(false);
   const [more, setMore] = useState(false);
@@ -201,7 +202,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {} 
           {/* Two columns only where each label fits on one line (the wide sheet), one in the sidebar. */}
           <div className="grid grid-cols-1 gap-x-4 @md:grid-cols-2">
             {shown.map((a) => (
-              <Check key={a.id} label={a.title} checked={f.amenities.includes(a.title)} onChange={() => set({ amenities: toggle(f.amenities, a.title) })} />
+              <Check key={a.id} label={a.title} disabled={a.title === fixedAmenity} checked={f.amenities.includes(a.title)} onChange={() => set({ amenities: toggle(f.amenities, a.title) })} />
             ))}
           </div>
           {amenities.length > FIRST ? (

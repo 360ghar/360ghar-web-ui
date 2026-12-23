@@ -29,8 +29,10 @@ export const useFavourites = create<FavState>((set) => ({
 let loading: Promise<void> | null = null;
 // A cursor, delayed response or optimistic rollback belongs to one sign-in only.
 let account = new AbortController();
+/** A queued Undo must expire with the session that created it. */
+export const favouriteSession = () => account.signal;
 /** Hearts toggled by the user on this page: a late server snapshot must not undo them. */
-const mutated = new Map<number, boolean>();
+const mutated = new Map<number, { on: boolean }>();
 
 // Another account signed in, or the session ended: the last account's hearts are not theirs.
 useAuthStore.subscribe((s, prev) => {
@@ -66,7 +68,7 @@ export function loadFavourites(): Promise<void> {
       const ids = homes.map((p) => p.id);
       useFavourites.setState((s) => {
         const liked = new Set([...s.liked, ...ids]);
-        for (const [id, on] of mutated) {
+        for (const [id, { on }] of mutated) {
           if (on) liked.add(id);
           else liked.delete(id);
         }
@@ -83,13 +85,14 @@ export function loadFavourites(): Promise<void> {
 export async function toggleFavourite(id: number, on: boolean): Promise<void> {
   const { signal } = account;
   const { set } = useFavourites.getState();
-  mutated.set(id, on);
+  const operation = { on };
+  mutated.set(id, operation);
   set(id, on);
   try {
-    await call(api.POST('/api/v1/swipes', { body: { property_id: id, is_liked: on } }));
+    await call(api.POST('/api/v1/swipes', { signal, body: { property_id: id, is_liked: on } }));
   } catch (error) {
-    if (!signal.aborted && mutated.get(id) === on) {
-      mutated.set(id, !on);
+    if (!signal.aborted && mutated.get(id) === operation) {
+      mutated.set(id, { on: !on });
       set(id, !on);
     }
     throw error;

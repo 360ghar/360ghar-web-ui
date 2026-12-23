@@ -4,6 +4,15 @@ import { resolvePlace, suggestPlaces, type Place, type PlaceHit } from '@/lib/ma
 import { Icon } from '@/ui/icons/Icon';
 import { mergeSuggestions, searchAreas, type AreaSuggestion, type Suggestion } from './areaSearch';
 
+// Position before paint in the browser, and keep the server render DOM-free.
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+export function suggestionPlacement(field: Pick<DOMRect, 'top' | 'bottom'>, top: number, height: number) {
+  const above = field.top - Math.max(top, 64); // sticky header
+  const below = top + height - field.bottom;
+  return { above: above > below, maxHeight: Math.max(0, Math.max(above, below) - 12) };
+}
+
 type Props = {
   name: string;
   label: string;
@@ -58,18 +67,17 @@ export function PlacesInput({
 
   // The hero sits at the fold, while the results field is near the top.
   // Mobile keyboards shrink the visual viewport without resizing the page.
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     const field = inputRef.current;
     const list = listRef.current;
     if (!expanded || !field || !list) return;
     const viewport = window.visualViewport;
     const position = () => {
-      const bounds = field.getBoundingClientRect();
-      const top = viewport?.offsetTop ?? 0;
-      const above = bounds.top - Math.max(top, 64); // sticky header
-      const below = top + (viewport?.height ?? window.innerHeight) - bounds.bottom;
-      list.classList.toggle('is-above', above > below);
-      list.style.maxHeight = `min(24rem, ${Math.max(64, Math.max(above, below) - 12)}px)`;
+      const { above, maxHeight } = suggestionPlacement(field.getBoundingClientRect(), viewport?.offsetTop ?? 0, viewport?.height ?? window.innerHeight);
+      list.classList.toggle('is-above', above);
+      list.style.maxHeight = `min(24rem, ${maxHeight}px)`;
+      // Padding alone must not create a box taller than the available space.
+      list.style.paddingBlock = maxHeight < 12 ? '0' : '';
     };
     position();
     window.addEventListener('scroll', position, { passive: true });
@@ -85,7 +93,7 @@ export function PlacesInput({
   }, [expanded]);
 
   // aria-activedescendant leaves focus on the input. Scroll the option ourselves.
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     if (expanded && active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
   }, [active, expanded]);
 

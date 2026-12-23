@@ -18,3 +18,10 @@ it('rejects unreadable drafts and clamps stale step indices', () => {
   raw = JSON.stringify({ values: {}, step: -2, reach: 10 });
   expect(readDraft()).toEqual({ values: {}, step: 0, reach: 5 });
 });
+
+it('restores only string images in cover order and respects the photo limit', () => {
+  const urls = Array.from({ length: 21 }, (_, i) => `https://example.org/${i}.jpg`);
+  const images = [123, null, {}, urls[0], false, ...urls.slice(1)];
+  vi.stubGlobal('sessionStorage', { getItem: () => JSON.stringify({ values: { images } }) });
+  expect(readDraft()?.values.images).toEqual(urls.slice(0, 20));
+});

@@ -22,7 +22,7 @@ import { dobProblem, entryHref, loginHref, maskIdentifier, parseIdentifier, pass
 import { initAuth, refreshProfile, useAuthStore } from './store';
 import { useAuth } from './useAuth';
 import { supabase } from './supabase';
-import { startGoogle } from './authEntry';
+import { startGoogle, takeGoogleNext } from './authEntry';
 
 export type Mode = 'login' | 'register' | 'forgot' | 'reset' | 'callback' | 'add-phone' | 'profile';
 
@@ -624,6 +624,7 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
           <div className="auth-password" aria-live="polite">
             <TextField
               id={passwordId}
+              className="ph-no-capture"
               label={t.password}
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
@@ -984,14 +985,7 @@ function Callback({ locale, t }: { locale: Locale; t: Strings }) {
       const res = await sb?.auth.exchangeCodeForSession(code);
       if (!res || res.error) return setFailed(supabaseMessage(res?.error ?? null, t));
       recordMethod('google');
-      let next = '/';
-      try {
-        next = sessionStorage.getItem('oauth:next') ?? '/';
-        sessionStorage.removeItem('oauth:next');
-      } catch {
-        // Default next.
-      }
-      next = safeNext(next, locale);
+      const next = takeGoogleNext(locale);
       await initAuth();
       if (!res.data.user?.phone) return window.location.replace(`${localizePath('/add-phone', locale)}?next=${encodeURIComponent(next)}`);
       await finish(locale, next);
