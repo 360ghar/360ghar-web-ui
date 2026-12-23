@@ -28,23 +28,28 @@ function placeText(p: Property): string {
   return norm(parts.join(' , '));
 }
 
-/**
- * Homes in a place. Sectors, localities and phases match the home's locality
- * or sub-locality exactly. Projects, societies, roads and the rest match
- * their name as a whole phrase in the title or address.
- * ponytail: phrase match; a place id on each listing would be exact.
- */
+// A new allProperties snapshot has a new array identity. Never hold an old
+// snapshot alive or redo normalization for every neighbor on every render.
+function indexHomes(homes: Property[]) {
+  return homes.map((p) => ({
+    home: p, city: citySlug(p.city ?? ''), locality: norm(p.locality),
+    sub: norm(p.sub_locality), text: placeText(p),
+  }));
+}
+const snapshots = new WeakMap<Property[], ReturnType<typeof indexHomes>>();
+
 export function homesIn(l: Locality, homes: Property[]): Property[] {
+  let rows = snapshots.get(homes);
+  if (!rows) {
+    rows = indexHomes(homes);
+    snapshots.set(homes, rows);
+  }
+  const city = citySlug(l.city);
   const names = [l.name, ...(l.aliases ?? [])].map(norm);
-  return homes
-    .filter((p) => {
-      if (!sameCity(p, l)) return false;
-      if (names.includes(norm(p.locality)) || names.includes(norm(p.sub_locality))) return true;
-      if (AREA_TYPES.has(l.entityType)) return false;
-      const text = placeText(p);
-      return names.some((n) => n.trim().length >= 6 && text.includes(n));
-    })
-    .sort(newestFirst);
+  const phrases = AREA_TYPES.has(l.entityType) ? [] : names.filter((n) => n.trim().length >= 6);
+  return rows.filter((row) => row.city === city &&
+    (names.includes(row.locality) || names.includes(row.sub) || phrases.some((n) => row.text.includes(n))))
+    .map((row) => row.home).sort(newestFirst);
 }
 
 export const newestFirst = (a: Property, b: Property) => (b.created_at ?? '').localeCompare(a.created_at ?? '');
@@ -110,18 +115,35 @@ export function bestPhoto(homes: Property[], used: Set<string>): string | null {
 
 export type ListedPlace = { locality: Locality; homes: Property[]; photo: string | null };
 
+const areasByCity = new Map<string, Map<string, Locality>>();
+function areaIndex(city: string) {
+  const cached = areasByCity.get(city);
+  if (cached) return cached;
+  const areas = new Map<string, Locality>();
+  for (const l of LISTED_LOCALITIES) {
+    if (!AREA_TYPES.has(l.entityType) || citySlug(l.city) !== city) continue;
+    const key = norm(l.name);
+    if (!areas.has(key)) areas.set(key, l);
+  }
+  if (areas.size) areasByCity.set(city, areas);
+  return areas;
+}
+
 /**
  * Places that have live homes now, most homes first. Each home counts once,
  * under the area entity (sector, locality, phase) that matches its locality.
  * `used` holds the photo URLs already on the page; each place gets its own photo.
  */
 export function listedPlaces(homes: Property[], city = 'gurgaon', used: Set<string> = new Set()): ListedPlace[] {
-  const areas = new Map<string, Locality>();
-  for (const l of LISTED_LOCALITIES) if (AREA_TYPES.has(l.entityType) && citySlug(l.city) === city && !areas.has(norm(l.name))) areas.set(norm(l.name), l);
+  const areas = areaIndex(city);
   const groups = new Map<Locality, Property[]>();
   for (const p of homes) {
     const l = areas.get(norm(p.locality));
-    if (l && sameCity(p, l)) groups.set(l, [...(groups.get(l) ?? []), p]);
+    if (l && sameCity(p, l)) {
+      const group = groups.get(l);
+      if (group) group.push(p);
+      else groups.set(l, [p]);
+    }
   }
   return [...groups]
     .map(([locality, hs]) => ({ locality, homes: [...hs].sort(newestFirst) }))

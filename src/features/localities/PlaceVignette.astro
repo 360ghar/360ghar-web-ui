@@ -11,11 +11,25 @@
  */
 import type { Locale } from '@/lib/i18n/locale';
 import PaperArt from '@/ui/paper/PaperArt.astro';
-import { placeScene, VH, VW, type PlaceKind } from './vignette';
+import { placeScene, VH, VW, type PlaceKind, type Scene } from './vignette';
 
 type Props = { kind: PlaceKind; seed: string; locale: Locale; sign?: string; size?: 'hero' | 'strip'; class?: string };
 const { kind, seed, locale, sign, size = 'hero', class: className } = Astro.props;
-const scene = placeScene(kind, seed, sign);
+// ASSETS is the deployed Worker's local static binding. Never make a public
+// HTTP request for art, or use a URL parameter as a file name.
+async function prebuilt(): Promise<Scene | null> {
+  if (!import.meta.env.PROD || !/^\/(hi\/)?locality\//.test(Astro.url.pathname) || !/^[a-z0-9-]+$/.test(seed)) return null;
+  try {
+    const { env } = await import('cloudflare:workers');
+    const response = await env.ASSETS.fetch('https://360ghar.com/art/localities/' + seed + '.json');
+    if (response.ok) return await response.json() as Scene;
+  } catch {
+    // Dev, rollback and builds without the binding keep the original renderer.
+  }
+  return null;
+}
+const asset = await prebuilt();
+const scene = asset ?? placeScene(kind, seed, sign);
 const LABEL: Record<PlaceKind, [string, string]> = {
   sector: ['Paper-cut sector street: apartment blocks, shops and a sector signboard', 'कागज़ से कटा सेक्टर: अपार्टमेंट ब्लॉक, दुकानें और सेक्टर का बोर्ड'],
   society: ['Paper-cut society: tall towers behind a boundary wall with a gate', 'कागज़ से कटी सोसाइटी: चारदीवारी और गेट के पीछे ऊँचे टावर'],
@@ -47,7 +61,7 @@ const vars = [
 
 <div class:list={['vig soft-lift is-clip', `vig-${size}`, className]} data-depth="2">
   <div class="vig-box grain" style={vars}>
-    <PaperArt layers={scene.layers} width={VW} height={VH} bg={null} shadow={[3, 4, 1.4]} label={label} class="vig-art" />
+    <PaperArt compacted={Boolean(asset)} layers={scene.layers} width={VW} height={VH} bg={null} shadow={[3, 4, 1.4]} label={label} class="vig-art" />
     {scene.sign?.text && <span class="vig-sign" aria-hidden="true">{scene.sign.text}</span>}
   </div>
 </div>

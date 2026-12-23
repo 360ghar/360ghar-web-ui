@@ -3,9 +3,9 @@
  * 3,215 entries). The backend has no locality model (docs/backend-gaps.md M8),
  * so this file is read on the server only and never shipped to the browser.
  */
-import raw from '@/data/localities.json';
+import overview from 'virtual:locality-overview';
 import landmarksRaw from '@/data/locality-landmarks.json';
-import { citySlug, displayName, isThinLocality, localitySlug, type Locality } from './slugs';
+import { citySlug, isThinLocality, localitySlug, type Locality } from './slugs';
 
 // The helpers that need no data live in ./slugs; import them from there when a page needs nothing else.
 export {
@@ -23,12 +23,13 @@ export {
 
 type Landmark = { name: string; type: string; distance: string };
 
-const ALL = raw as unknown as Locality[];
+const raw = overview.places;
+const ALL: Locality[] = raw;
 const LANDMARKS = new Map((landmarksRaw as { slug: string; landmarks: Landmark[] }[]).map((l) => [l.slug, l.landmarks]));
 
-const byFull = new Map<string, Locality>();
+const byFull = new Map<string, (typeof raw)[number]>();
 const byBare = new Map<string, Locality>();
-for (const l of ALL) {
+for (const l of raw) {
   byFull.set(localitySlug(l), l);
   if (!byBare.has(l.slug)) byBare.set(l.slug, l);
 }
@@ -65,21 +66,20 @@ export function nearbyLocalities(l: Locality, n = 8): Locality[] {
   const add = (x: Locality | undefined) => {
     if (x && !isThinLocality(x) && x.slug !== l.slug && x.city === l.city && !out.includes(x) && out.length < n) out.push(x);
   };
-  const names = new Set((l.contentBlocks?.nearby ?? []).map((x) => x.toLowerCase()));
-  const prefix = l.name.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
-  for (const x of ALL) if (names.has(x.name.toLowerCase())) add(x);
-  if (l.parentLocality) for (const x of ALL) if (x.parentLocality === l.parentLocality) add(x);
-  if (prefix.split(' ').length === 2 && !/^\d/.test(prefix)) for (const x of ALL) if (x.name.toLowerCase().startsWith(`${prefix} `) || x.name.toLowerCase() === prefix) add(x);
+  const row = byFull.get(localitySlug(l));
+  if (row) {
+    for (const group of row.neighbors) {
+      for (const i of overview.groups[group]!) {
+        add(ALL[i]);
+        if (out.length >= n) return out;
+      }
+    }
+  }
   for (const slug of POPULAR) add(byBare.get(slug));
   return out;
 }
 
 /** Rows that are listed and linked: everything except the thin ones. Pages exist for all of `ALL_LOCALITIES`. */
 export const LISTED_LOCALITIES = ALL.filter((l) => !isThinLocality(l));
-
-/** Listing query for an entity: localities and sectors match the locality field, others match by text. */
-export function listingMatch(l: Locality): { locality?: string; q?: string } {
-  return l.entityType === 'locality' || l.entityType === 'sector' || l.entityType === 'phase' ? { locality: displayName(l.name) } : { q: displayName(l.name) };
-}
 
 export const ALL_LOCALITIES = ALL;

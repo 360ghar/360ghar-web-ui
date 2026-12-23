@@ -31,9 +31,19 @@ const SITE = 'https://360ghar.com';
 const headerCounts = new URL(base).hostname.endsWith('360ghar.com');
 const locs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replaceAll('&amp;', '&'));
 const local = (u) => base + u.replace(SITE, '');
+// Pace the owned production crawler, including retries, without changing
+// indexability checks or limiting search engines. Previews run at full speed.
+let nextStart = 0;
+async function pace() {
+  if (new URL(base).hostname !== '360ghar.com') return;
+  const start = Math.max(Date.now(), nextStart);
+  nextStart = start + 500;
+  await new Promise((resolve) => setTimeout(resolve, start - Date.now()));
+}
 const get = async (url, tries = 3) => {
   for (let i = 1; ; i += 1) {
     try {
+      await pace();
       return await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(45_000), headers: { 'User-Agent': '360ghar-sitemap-check' } });
     } catch (e) {
       if (i === tries) throw e;
@@ -49,14 +59,15 @@ const sitemapText = async (url) => {
 };
 
 const index = await sitemapText(`${base}/sitemap.xml`);
-const urls = [];
+const unique = new Set();
 for (const sm of locs(index)) {
   let list = locs(await sitemapText(local(sm)));
   if (limit && list.length > limit) list = Array.from({ length: limit }, (_, i) => list[Math.floor((i * list.length) / limit)]);
   console.log(`${sm}: ${list.length} URL(s) to check`);
-  urls.push(...new Set(list));
+  for (const url of list) unique.add(url);
 }
 
+const urls = [...unique];
 const problems = [];
 let next = 0;
 await Promise.all(

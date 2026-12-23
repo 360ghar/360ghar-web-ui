@@ -17,13 +17,37 @@ export async function loadAmenities(): Promise<Amenity[]> {
 
 export type FirstPage = { page: ListingPage | null; error: ApiError | null; amenities: AmenityOption[] };
 
+async function requestCards(query: ReturnType<typeof toApiQuery>) {
+  const params = { query };
+  const result = await attempt(api.GET('/api/v1/properties/cards', { params }));
+  // An older deployment may route "cards" to the integer property detail route.
+  if (result.error?.status === 404 || result.error?.status === 422) {
+    return attempt(api.GET('/api/v1/properties', { params }));
+  }
+  return result;
+}
+
+// Share only in-flight anonymous SSR searches. The key includes every API
+// parameter and no response, error or request stream survives completion.
+const pending = new Map<string, ReturnType<typeof requestCards>>();
+function searchCards(filters: Filters) {
+  const query = toApiQuery(filters, { limit: 12, total: true });
+  if (typeof window !== 'undefined') return requestCards(query);
+  const key = JSON.stringify(query);
+  const hit = pending.get(key);
+  if (hit) return hit;
+  const result = requestCards(query).finally(() => pending.delete(key));
+  pending.set(key, result);
+  return result;
+}
+
 /**
  * Page 1 for a listing, rendered on the server. Never throws. The homes and
  * amenities are cut to what the results island reads: they go into the HTML.
  */
 export async function loadFirstPage(filters: Filters): Promise<FirstPage> {
   const [res, amenities] = await Promise.all([
-    attempt(api.GET('/api/v1/properties', { params: { query: toApiQuery(filters, { limit: 12, total: true }) } })),
+    searchCards(filters),
     loadAmenities(),
   ]);
   const page = res.data;

@@ -22,7 +22,7 @@ describe('slugs', () => {
 });
 
 /**
- * Property pages must not load features/localities/data.ts: it reads the 3.9 MB localities.json, and on Cloudflare
+ * Property pages must not load features/localities/data.ts: it loads the overview index, and on Cloudflare
  * Workers every cold start of a route that imports it parses that file inside the request's CPU time. This follows
  * the runtime imports (`@/` and relative, not `import type`) from each property route to every module it reaches.
  */
@@ -84,6 +84,7 @@ describe('property pages stay off the locality data', () => {
     ]);
   });
 
+  routes.push('src/pages/locality/[slug]/[intent].astro');
   it.each(routes)('%s does not reach localities/data.ts or localities.json', (route) => {
     const hits = [...reach(route)].filter((f) => f.endsWith(join('features', 'localities', 'data.ts')) || f.endsWith(join('data', 'localities.json')));
     expect(hits).toEqual([]);

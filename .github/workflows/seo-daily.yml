@@ -102,4 +102,4 @@ jobs:
       - name: Check
         env:
           BASE: ${{ inputs.base_url || 'https://360ghar.com' }}
-        run: node scripts/check-sitemap.mjs --base "$BASE" --limit 300
+        run: node scripts/check-sitemap.mjs --base "$BASE" --limit 300 --concurrency 2

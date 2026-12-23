@@ -190,3 +190,36 @@ describe('api client', () => {
     expect(client.sawNoStore()).toBe(true);
   });
 });
+
+describe('SSR caching and deadlines', () => {
+  it('never reads or writes a shared entry with credentials', async () => {
+    const cache = { match: vi.fn(), put: vi.fn() };
+    vi.stubGlobal('caches', { default: cache });
+    vi.stubGlobal('fetch', vi.fn(async () => ok(page([]))));
+    for (const key of ['authorization', 'cookie']) {
+      await call(api.GET('/api/v1/amenities', { headers: { [key]: 'test' } }));
+    }
+    expect(cache.match).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it.each(['no-store', 'private', 'no-cache', 'public, max-age=0', 'set-cookie'])('skips shared writes for %s', async (directive) => {
+    const cache = { match: vi.fn(async () => undefined), put: vi.fn(async () => undefined) };
+    vi.stubGlobal('caches', { default: cache });
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      const response = ok(page([]));
+      response.headers.set(directive === 'set-cookie' ? 'set-cookie' : 'cache-control', directive);
+      return response;
+    }));
+    await call(api.GET('/api/v1/amenities'));
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it('does not sleep beyond the remaining SSR retry budget', async () => {
+    const fetch = vi.fn(async () => new Response('busy', { status: 503, headers: { 'retry-after': '2' } }));
+    vi.stubGlobal('fetch', fetch);
+    const r = await attempt(api.GET('/api/v1/amenities', timeoutMs(100)));
+    expect(r.error?.status).toBe(503);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});

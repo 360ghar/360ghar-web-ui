@@ -3,7 +3,8 @@ import { cachePage, respond } from '@/lib/cache';
 import { localeFromPath, localizePath } from '@/lib/i18n/locale';
 import { parseFilters, type Filters } from '@/features/search/filters';
 import { loadFirstPage } from '@/features/search/load';
-import { listingMatch, localitySlug, resolveLocality } from './data';
+import { listingMatch, localitySlug } from './slugs';
+import { resolveIntent } from './intentIndex';
 
 /**
  * Data, redirect and status for /locality/:slug/:intent. Call from the route
@@ -12,7 +13,7 @@ import { listingMatch, localitySlug, resolveLocality } from './data';
 export async function loadLocalityIntent(Astro: AstroGlobal) {
   const locale = localeFromPath(Astro.url.pathname);
   const intentRaw = (Astro.params.intent ?? '').toLowerCase();
-  const found = resolveLocality(Astro.params.slug ?? '');
+  const found = resolveIntent(Astro.params.slug ?? '');
   const intent = intentRaw === 'rent' ? 'rent' : intentRaw === 'buy' ? 'buy' : null;
 
   // Old URLs: bare or "-gurgaon" slugs, and any other intent word, land on the canonical page.

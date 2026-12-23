@@ -5,7 +5,7 @@
 import { datahubEntries } from '@/features/data-hub/sitemap';
 import { allProperties } from '@/lib/listings/homes';
 import { allPosts, landingEntries, localityEntries, projectEntries, staticEntries } from './data';
-import { urlsetPages, type SitemapEntry } from './xml';
+import { SITEMAP_MAX_BYTES, SITEMAP_MAX_URLS, urlsetPages, type SitemapEntry } from './xml';
 
 export const SITEMAPS: Record<string, () => Promise<SitemapEntry[]> | SitemapEntry[]> = {
   static: staticEntries,
@@ -25,6 +25,18 @@ export function parseSitemapName(param: string | undefined): { name: string; pag
   return page >= 2 || m[2] === undefined ? { name: m[1]!, page } : null;
 }
 
+// Counting ordinary files should not allocate the full XML (6 MB for the
+// locality catalogue). An ASCII path occurs at most eight times per pair.
+// Reserve 2 KiB for the two wrappers, metadata, origins and alternate tags.
+// Unusual URLs and anything near either ceiling use the exact partitioner.
+export function pageCount(entries: SitemapEntry[]) {
+  if (entries.length * 2 <= SITEMAP_MAX_URLS && 1024 + entries.length * 4096 <= SITEMAP_MAX_BYTES &&
+      entries.every((e) => /^[/a-z0-9._-]{1,256}$/i.test(e.path) && (!e.priority || /^[0-9.]{1,8}$/.test(e.priority)))) {
+    return 1;
+  }
+  return urlsetPages(entries).length;
+}
+
 /**
  * File names for the index. A list that fails to build, or takes over 8 s (the
  * index must answer inside a function's time limit), is listed as one page.
@@ -35,7 +47,7 @@ export async function sitemapFileNames(): Promise<string[]> {
   const counts = await Promise.all(
     names.map(async (n) => {
       try {
-        return await Promise.race([Promise.resolve(SITEMAPS[n]!()).then((e) => urlsetPages(e).length), new Promise<number>((r) => setTimeout(() => r(1), 8000))]);
+        return await Promise.race([Promise.resolve(SITEMAPS[n]!()).then(pageCount), new Promise<number>((r) => setTimeout(() => r(1), 8000))]);
       } catch {
         return 1;
       }

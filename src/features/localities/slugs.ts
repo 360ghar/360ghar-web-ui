@@ -1,10 +1,10 @@
 /**
  * Locality helpers that need none of the locality data. Pages that only build a
- * slug or check a name import this file, so they don't load the 3.9 MB
- * src/data/localities.json that `data.ts` reads. Every cold start of a Worker
+ * slug or check a name import this file, so they don't load the larger
+ * overview index that `data.ts` reads. Every cold start of a Worker
  * route that imports `data.ts` parses that file inside the request's CPU time.
  */
-import { displayName, isGeneratedSeedName, isScrapedName as isScrapedNameOf, isThinLocalityName } from './thin';
+import { displayName, isGeneratedSeedName, isScrapedName as isScrapedNameOf, isThinLocalityName } from './thin.ts';
 
 export { displayName };
 
@@ -68,3 +68,8 @@ export const TYPE_LABEL: Record<string, [string, string]> = {
   township: ['Township', 'टाउनशिप'],
   phase: ['Phase', 'फ़ेज़'],
 };
+
+/** Listing query for an entity: localities and sectors match the locality field, others match by text. */
+export function listingMatch(l: Pick<Locality, 'entityType' | 'name'>): { locality?: string; q?: string } {
+  return l.entityType === 'locality' || l.entityType === 'sector' || l.entityType === 'phase' ? { locality: displayName(l.name) } : { q: displayName(l.name) };
+}

@@ -7,7 +7,10 @@ describe('route table', () => {
     expect(resolveRoute('/hi')?.file).toBe('index.astro');
     expect(resolveRoute('/hi/emi-calculator')?.file).toBe('emi-calculator.astro');
     expect(resolveRoute('/property/123')?.dynamic).toBe(1);
-    expect(resolveRoute('/sitemap-static.xml')?.file).toBe('sitemap-[name].xml.ts');
+    expect(resolveRoute('/sitemap-static.xml')?.file).toBe('sitemap-static.xml.ts');
+    expect(resolveRoute('/sitemap-localities.xml')?.file).toBe('sitemap-localities.xml.ts');
+    expect(resolveRoute('/sitemap-localities-2.xml')?.file).toBe('sitemap-[name].xml.ts');
+    expect(resolveRoute('/sitemap-properties.xml')?.file).toBe('sitemap-[name].xml.ts');
   });
   it('does not resolve removed or unknown routes', () => {
     // A single unknown segment falls to the [city] route (it answers 404 for a slug that is not a city), so check fixed routes.
