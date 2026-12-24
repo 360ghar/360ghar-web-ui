@@ -1,7 +1,7 @@
 import { compactPrice, formatNum, typeLabel } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
 import { FILTER_COPY, PURPOSE_LABEL } from './filterCopy';
-import { withPropertyTypes, withPurpose, type Filters } from './filters';
+import { hasStay, withPropertyTypes, withPurpose, type Filters } from './filters';
 import type { AmenityOption } from './listingItem';
 
 type Chip = { id: string; label: string; remove: (f: Filters) => Filters };
@@ -66,8 +66,9 @@ export function buildChips(f: Filters, locale: Locale, amenities: AmenityOption[
   if (f.move_in) add('move', `${t.moveIn} · ${t[f.move_in]}`, drop('move_in'));
   if (f.available_from) add('available', `${hi ? 'उपलब्ध' : 'Available from'} ${f.available_from}`, drop('available_from'));
   if (f.check_in || f.check_out) {
-    const dates = f.check_in && f.check_out ? `${f.check_in} – ${f.check_out}` : `${hi ? 'तारीख अधूरी' : 'Incomplete dates'} · ${f.check_in ?? f.check_out}`;
-    add('dates', dates, drop('check_in', 'check_out'));
+    const dates = [f.check_in, f.check_out].filter(Boolean).join(' – ');
+    // The search leaves out dates that are not a stay, so the chip must not show them as applied.
+    add('dates', hasStay(f) ? dates : `${hi ? 'तारीख अधूरी' : 'Incomplete dates'} · ${dates}`, drop('check_in', 'check_out'));
   }
   if (f.guests !== undefined) add('guests', `${t.guests} · ${f.guests}`, drop('guests'));
   return out;

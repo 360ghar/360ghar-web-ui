@@ -191,6 +191,9 @@ export const RANGES = [
   ['floor_number_min', 'floor_number_max'],
 ] as const;
 
+/** The backend takes both stay dates, check-out after check-in, or neither (anything else is a 422). */
+export const hasStay = (f: Filters) => Boolean(f.check_in && f.check_out && f.check_in < f.check_out);
+
 /** Swaps the bounds of a reversed range, in place. */
 function orderRanges(f: Partial<Filters>) {
   for (const [min, max] of RANGES) {
@@ -395,8 +398,7 @@ export function toApiQuery(f: Filters, page: { limit?: number; cursor?: string |
     Object.assign(picked, { [k]: v });
   }
   orderRanges(picked);
-  // The backend takes both stay dates, check-out after check-in, or neither (anything else is a 422).
-  if (!(f.check_in && f.check_out && f.check_in < f.check_out)) {
+  if (!hasStay(f)) {
     delete picked.check_in;
     delete picked.check_out;
   }

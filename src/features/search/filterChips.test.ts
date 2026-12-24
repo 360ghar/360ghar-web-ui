@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildChips } from './filterChips';
-import { parseFilters, toSearchParams, withArea, withPropertyTypes, withPurpose } from './filters';
+import { parseFilters, toApiQuery, toSearchParams, withArea, withPropertyTypes, withPurpose } from './filters';
 
 const parse = (s: string) => parseFilters(new URLSearchParams(s));
 
@@ -33,6 +33,18 @@ describe('applied filters', () => {
     expect(toSearchParams(withPurpose(f, 'buy')).toString()).toBe('purpose=buy');
     const dates = buildChips(f, 'en', []).find((c) => c.id === 'dates')!;
     expect(toSearchParams(dates.remove(f)).toString()).toBe('purpose=short_stay&price_max=4000&guests=2');
+  });
+
+  it('shows stay dates as applied only when the search sends them', () => {
+    const stay = (check_in?: string, check_out?: string) => {
+      const f = { ...parse('purpose=short_stay'), check_in, check_out };
+      return { label: buildChips(f, 'en', []).find((c) => c.id === 'dates')?.label, sent: toApiQuery(f).check_in !== undefined };
+    };
+    expect(stay('2026-11-01', '2026-11-03')).toEqual({ label: '2026-11-01 – 2026-11-03', sent: true });
+    expect(stay('2026-11-01')).toEqual({ label: 'Incomplete dates · 2026-11-01', sent: false });
+    // The form can hold a check-out that is not after the check-in: typed, or left when the check-in moves.
+    expect(stay('2026-11-03', '2026-11-01')).toEqual({ label: 'Incomplete dates · 2026-11-03 – 2026-11-01', sent: false });
+    expect(stay('2026-11-01', '2026-11-01')).toEqual({ label: 'Incomplete dates · 2026-11-01 – 2026-11-01', sent: false });
   });
 
   it('drops dependent sorts and keeps unrelated ones', () => {
