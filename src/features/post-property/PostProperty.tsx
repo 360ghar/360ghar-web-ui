@@ -25,6 +25,7 @@ import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
 import { loginHref } from '@/features/auth/flows';
 import { QueryProvider } from '@/lib/query';
+import { POST_DRAFT_KEY } from '@/lib/storageKeys';
 import { Icon } from '@/ui/icons/Icon';
 import { Check, SelectField, TextAreaField, TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
@@ -36,7 +37,7 @@ import { listingDetails, type ListingDraft } from './ai';
 import { ListingWriter, StageControl, stageNote } from './OwnerAi';
 import { MAX_PHOTOS, NO_ROOMS, RENT_ONLY, STEPS, crossIssues, makeFormSchema, formNum, suggestTitle, toCard, toPayload, toUpdatePayload, type FormIn, type FormOut } from './schema';
 
-import { DRAFT, readDraft, saveDraft } from './draft';
+import { readDraft, saveDraft } from './draft';
 import { PropertyTypes } from './PropertyTypes';
 
 const STAGED = '360ghar:post-staged';
@@ -706,7 +707,7 @@ function Wizard({ locale }: { locale: Locale }) {
         ? await call(api.PUT('/api/v1/properties/{property_id}', { params: { path: { property_id: editId } }, body: toUpdatePayload(values) }))
         : await call(api.POST('/api/v1/properties', { body: toPayload(values) }));
       try {
-        if (!editId) sessionStorage.removeItem(DRAFT);
+        if (!editId) sessionStorage.removeItem(POST_DRAFT_KEY);
       } catch {
         // Nothing to clean.
       }
@@ -891,7 +892,7 @@ function Wizard({ locale }: { locale: Locale }) {
                     setReach(0);
                     setRestored(false);
                     try {
-                      sessionStorage.removeItem(DRAFT);
+                      sessionStorage.removeItem(POST_DRAFT_KEY);
                     } catch {
                       // Nothing to clean.
                     }

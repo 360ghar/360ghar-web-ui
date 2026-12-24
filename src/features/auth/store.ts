@@ -7,13 +7,14 @@ import { clearSessionTouch, recordSession } from '@/lib/customerTouch';
  * profile and the auth stage.
  */
 import type { components } from '@/lib/api/schema';
-import type { Session } from '@supabase/supabase-js';
+import type { AuthError, Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { api, call, setAuthProvider } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import type { AuthGateState, SelfUser } from '@/lib/api/types';
 import { identify, resetAnalytics } from '@/lib/analytics';
 import { clearSavedLists } from '@/lib/infinite';
+import { CHAT_KEY, POST_DRAFT_KEY } from '@/lib/storageKeys';
 import { PROFILE_NAME_KEY, peekStoredUser, supabase } from './supabase';
 
 export type Profile = SelfUser;
@@ -106,13 +107,9 @@ export function initAuth(): Promise<void> {
     setAuthProvider({
       token: async () => (await sb.auth.getSession()).data.session?.access_token ?? null,
       refresh: async () => {
-        const { data } = await sb.auth.refreshSession();
-        if (!data.session) {
-          clearStoredAccountData();
-          useAuthStore.setState({ status: 'anon', session: null, profile: null, stage: null });
-          return null;
-        }
-        return data.session.access_token;
+        const { data, error } = await sb.auth.refreshSession();
+        if (!data.session && !isTemporary(error)) endSession();
+        return data.session?.access_token ?? null;
       },
     });
     const { data } = await sb.auth.getSession();
@@ -120,26 +117,26 @@ export function initAuth(): Promise<void> {
     if (data.session) await loadProfile(true);
 
     sb.auth.onAuthStateChange((event, session) => {
-      if (event === 'TOKEN_REFRESHED') {
+      const { status, session: last } = useAuthStore.getState();
+      if (event === 'TOKEN_REFRESHED' && status === 'authed') {
         useAuthStore.setState({ session });
         return;
       }
+      // The first refresh of the page failed for now: the SDK still holds the session and tries again.
+      if (event === 'INITIAL_SESSION' && !session && peekStoredUser()) return;
       if (event === 'SIGNED_OUT' || !session) {
-        clearStoredAccountData();
-        rememberName(undefined, null);
-        useAuthStore.setState({ status: 'anon', session: null, profile: null, stage: null });
-        resetAnalytics();
+        endSession();
         return;
       }
       // Another account signed in on this page: nothing the last one saved stays.
-      const previous = useAuthStore.getState().session?.user.id;
+      const previous = last?.user.id;
       const changed = previous !== session.user.id;
       if (previous && changed) clearStoredAccountData();
       useAuthStore.setState({
         status: 'authed', session,
         ...(changed ? { profile: null, stage: null, profileError: null } : {}),
       });
-      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') void loadProfile(event === 'SIGNED_IN' && previous !== session.user.id);
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') void loadProfile(changed && event !== 'USER_UPDATED');
     });
   })();
   return started;
@@ -150,25 +147,33 @@ export const refreshProfile = () => loadProfile();
 
 /**
  * Browser copies of account data are dropped when the session ends or the account changes:
- * the chat (key owned by features/chat/store.ts), the unsent listing draft with the name and
- * phone typed into it (key owned by features/post-property/PostProperty.tsx) and the lists saved for Back.
+ * the chat, the unsent listing draft and the lists saved for Back.
  */
 function clearStoredAccountData() {
   clearSessionTouch();
   try {
-    localStorage.removeItem('360ghar:chat-v2');
-    sessionStorage.removeItem('360ghar:post-draft');
+    localStorage.removeItem(CHAT_KEY);
+    sessionStorage.removeItem(POST_DRAFT_KEY);
   } catch {
     // Storage blocked: nothing was stored.
   }
   clearSavedLists();
 }
 
+/** The one way a session ends: nothing of the account stays in storage, in the store or in analytics. */
+function endSession() {
+  clearStoredAccountData();
+  rememberName(undefined, null);
+  useAuthStore.setState({ status: 'anon', session: null, profile: null, stage: null, profileError: null });
+  resetAnalytics();
+}
+
+/** No network, a 5xx, a rate limit, or another tab that refreshed first: the SDK keeps the session and tries again. */
+const isTemporary = (error: AuthError | null) =>
+  error?.name === 'AuthRetryableFetchError' || error?.name === 'AuthRefreshDiscardedError' || error?.status === 429;
+
 export async function signOut() {
   const sb = await supabase();
   await sb?.auth.signOut();
-  clearStoredAccountData();
-  rememberName(undefined, null);
-  useAuthStore.setState({ status: 'anon', session: null, profile: null, stage: null });
-  resetAnalytics();
+  endSession();
 }

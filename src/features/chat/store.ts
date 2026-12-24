@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { z } from 'zod';
 import { useAuthStore } from '@/features/auth/store';
+import { CHAT_KEY } from '@/lib/storageKeys';
 import { mapMessages, type ConversationMessageRow } from './history';
 import type { ChatEvent } from './stream';
 
@@ -109,7 +110,7 @@ export const useChat = create<ChatState>()(
       },
     }),
     {
-      name: '360ghar:chat-v2',
+      name: CHAT_KEY,
       version: STORE_VERSION,
       // A signed-in conversation is account data (replies, and widget payloads with leases, rent and tenants), so the
       // browser keeps only its id and the panel loads the rows from the server (ChatPanel). A guest's messages stay: they
