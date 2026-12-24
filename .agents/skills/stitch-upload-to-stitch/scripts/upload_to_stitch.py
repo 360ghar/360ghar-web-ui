@@ -32,15 +32,22 @@ Usage:
 import argparse
 import base64
 import json
+import os
 import pathlib
+import re
 import sys
 from typing import Any
+import urllib.error
+import urllib.parse
 import urllib.request
 
 try:
   import ssl
   import certifi
-  _SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+  # SKILL.md documents SSL_CERT_FILE for custom/corporate CA bundles; it
+  # must win over certifi, which used to be picked unconditionally here.
+  _SSL_CONTEXT = ssl.create_default_context(
+      cafile=os.environ.get("SSL_CERT_FILE") or certifi.where())
 except ImportError:
   _SSL_CONTEXT = None
 
@@ -63,13 +70,115 @@ def encode_file(path: pathlib.Path) -> str:
     return base64.b64encode(f.read()).decode("utf-8")
 
 
+_ALLOWED_API_HOSTS_RE = re.compile(
+    r"^(?:[a-z0-9-]+\.)*stitch\.googleapis\.com$"
+    r"|^[a-z0-9-]+-stitch\.sandbox\.googleapis\.com$"
+)
+_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _normalize_project_id(project_id: str) -> str:
+  """Return the bare project id, stripping an optional 'projects/' prefix.
+
+  list_projects returns resource names like 'projects/12345', but the
+  BatchCreateScreens URL and parent need the bare id; passing the resource
+  name through duplicated the prefix.
+  """
+  normalized = project_id.removeprefix("projects/")
+  if not normalized:
+    print("Error: --project-id must not be empty.")
+    sys.exit(1)
+  # The id is interpolated into the request path, so anything outside this set
+  # ("/", "?", "#", "..", "%", spaces) could redirect the authenticated request
+  # to a different API path or query.
+  if not _PROJECT_ID_RE.fullmatch(normalized):
+    print(
+        f"Error: Invalid --project-id {project_id!r}: only letters, digits,"
+        " '_' and '-' are allowed (optionally prefixed with 'projects/')."
+    )
+    sys.exit(1)
+  return normalized
+
+
+def _normalize_api_url(api_url: str) -> str:
+  """Validate and normalize the Stitch API base URL.
+
+  Enforces https:// and an expected Stitch API host so X-Goog-Api-Key cannot
+  be sent over cleartext HTTP or to an arbitrary server, and strips a trailing
+  '/mcp', '/mcp/v1', or '/mcp/v2' segment when an MCP endpoint URL (e.g.
+  https://stitch.googleapis.com/mcp/v2) is supplied.
+  """
+  parsed = urllib.parse.urlsplit(api_url.strip())
+  if parsed.scheme.lower() != "https":
+    print(f"Error: Invalid --api-url {api_url!r}: must use https://.")
+    sys.exit(1)
+  if parsed.username or parsed.password:
+    print("Error: Invalid --api-url: must not contain credentials.")
+    sys.exit(1)
+  hostname = (parsed.hostname or "").lower()
+  if not _ALLOWED_API_HOSTS_RE.fullmatch(hostname):
+    print(
+        f"Error: Invalid --api-url host '{hostname}': not an allowed Stitch API"
+        " host (expected stitch.googleapis.com)."
+    )
+    sys.exit(1)
+  if parsed.query or parsed.fragment:
+    print(
+        "Error: Invalid --api-url: must not include query parameters or"
+        " fragments."
+    )
+    sys.exit(1)
+  clean_path = parsed.path.rstrip("/")
+  if clean_path in ("/mcp", "/mcp/v1", "/mcp/v2"):
+    clean_path = ""
+  elif clean_path:
+    print(
+        f"Error: Invalid --api-url: unexpected path '{parsed.path}'"
+        " (expected base URL or '/mcp', '/mcp/v1', '/mcp/v2')."
+    )
+    sys.exit(1)
+  try:
+    port = f":{parsed.port}" if parsed.port else ""
+  except ValueError:
+    print(f"Error: Invalid --api-url: invalid port in '{api_url}'.")
+    sys.exit(1)
+  return f"https://{hostname}{port}"
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+  """Refuse redirects.
+
+  urllib's default redirect handling re-sends the original request headers,
+  including X-Goog-Api-Key, to whatever host the Location header names.
+  The Stitch API does not redirect batchCreate, so any redirect is treated
+  as an error instead of forwarding the credential.
+  """
+
+  def redirect_request(self, req, fp, code, msg, headers, newurl):
+    raise urllib.error.HTTPError(
+        req.full_url,
+        code,
+        f"Refusing to follow redirect to {newurl} (would forward API key)",
+        headers,
+        fp,
+    )
+
+
+def _safe_urlopen(req, timeout=120, context=None):
+  """urlopen equivalent that never follows redirects."""
+  handlers = [_NoRedirectHandler()]
+  if context is not None:
+    handlers.append(urllib.request.HTTPSHandler(context=context))
+  return urllib.request.build_opener(*handlers).open(req, timeout=timeout)
+
+
 def call_batch_create_screens(
     api_url: str,
     api_key: str,
     project_id: str,
     requests: list[dict[str, Any]],
     create_screen_instances: bool = False,
-    urlopen: Any = urllib.request.urlopen,
+    urlopen: Any = _safe_urlopen,
 ) -> dict[str, Any]:
   """Call BatchCreateScreens REST API directly.
 
@@ -86,7 +195,9 @@ def call_batch_create_screens(
   Returns:
     Parsed JSON response dict.
   """
-  url = f"{api_url.rstrip('/')}/v1/projects/{project_id}/screens:batchCreate"
+  project_id = _normalize_project_id(project_id)
+  base_api_url = _normalize_api_url(api_url)
+  url = f"{base_api_url}/v1/projects/{project_id}/screens:batchCreate"
 
   payload = {
       "parent": f"projects/{project_id}",
@@ -112,17 +223,24 @@ def call_batch_create_screens(
       urlopen_kwargs["context"] = _SSL_CONTEXT
     with urlopen(req, **urlopen_kwargs) as resp:
       print(f"urlopen returned. Status: {resp.getcode()}")
-      body = resp.read().decode("utf-8")
+      body = resp.read().decode("utf-8", errors="replace")
       print(f"Response status: {resp.getcode()}")
       print(f"Response body (first 1000 chars): {body[:1000]}")
       if not body:
         print("Error: Empty response body")
         sys.exit(1)
-      return json.loads(body)
+      try:
+        return json.loads(body)
+      except json.JSONDecodeError:
+        print("Error: Response was not valid JSON")
+        sys.exit(1)
   except urllib.error.HTTPError as e:
-    error_body = e.read().decode("utf-8")
+    error_body = e.read().decode("utf-8", errors="replace")
     print(f"HTTP Error {e.code}: {e.reason}")
     print(f"Response: {error_body}")
+    sys.exit(1)
+  except urllib.error.URLError as e:
+    print(f"URL Error: {e.reason}")
     sys.exit(1)
 
 
@@ -215,11 +333,30 @@ def parse_args():
           " (HTML/markdown uploads only)."
       ),
   )
+  parser.add_argument(
+      "--create-screen-instances",
+      dest="create_screen_instances",
+      action="store_true",
+      default=True,
+      help=(
+          "Create screen instances for display in the canvas. Defaults to True."
+      ),
+  )
+  parser.add_argument(
+      "--no-create-screen-instances",
+      dest="create_screen_instances",
+      action="store_false",
+      help="Do not create screen instances.",
+  )
   return parser.parse_args()
 
 
 def main():
   args = parse_args()
+
+  # Validate the destination before reading the file or sending the key.
+  normalized_api_url = _normalize_api_url(args.api_url)
+  normalized_project_id = _normalize_project_id(args.project_id)
 
   file_path = args.file_path
   file_suffix = file_path.suffix.lower()
@@ -236,6 +373,10 @@ def main():
     print(f"Error: File not found: {file_path}")
     sys.exit(1)
 
+  if not file_path.is_file():
+    print(f"Error: Not a file: {file_path}")
+    sys.exit(1)
+
   if args.generated_by and mime_type not in ("text/html", "text/markdown"):
     print("Warning: --generated-by is ignored for image uploads.")
 
@@ -249,15 +390,15 @@ def main():
       mime_type, b64_data, title=args.title, generated_by=args.generated_by,
   )
 
-  print(f"\nUploading to project: {args.project_id}")
-  print(f"API URL:   {args.api_url}")
+  print(f"\nUploading to project: {normalized_project_id}")
+  print(f"API URL:   {normalized_api_url}")
 
   result = call_batch_create_screens(
-      api_url=args.api_url,
+      api_url=normalized_api_url,
       api_key=args.api_key,
-      project_id=args.project_id,
+      project_id=normalized_project_id,
       requests=[screen_request],
-      create_screen_instances=True,
+      create_screen_instances=args.create_screen_instances,
   )
 
   print("\nResponse:")

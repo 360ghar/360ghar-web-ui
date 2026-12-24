@@ -21,8 +21,25 @@ variants using Stitch MCP.
 
 > [!NOTE]
 > Refer to your system prompt for instruction on handling MCP tool prefixes for
-> all tools mentioned in this skill (e.g., `list_projects`,
-> `generate_screen_from_text`, `edit_screens`).
+> all tools mentioned in this skill.
+>
+> **Stitch MCP Version (V2 & V1):** Check your available Stitch
+> MCP tools:
+> - **V2 (`/mcp/v2`):** Use `project_list`, `project_create`,
+>   `canvas_list`, `file_get`, and **`conversation_send_message`** (for ALL
+>   agent requests: generating new screens, editing screens, generating variants,
+>   and design-system updates). On timeout, do **not** retry — call
+>   `conversation_list` + `conversation_list_messages` or `canvas_list`.
+> - **V1 (`/mcp/v1`):** If your server exposes `list_projects` /
+>   `generate_screen_from_text` instead of `project_list` /
+>   `conversation_send_message`, use the V1 calls noted in each step. On timeout,
+>   do **not** retry — follow
+>   [Recover Screens After a Timeout (V1)](#recover-screens-after-a-timeout-v1).
+> - **Legacy V1 projects on `/mcp/v2`:** If `canvas_*`, `file_*`, or
+>   `conversation_*` rejects a project because it is a legacy (non-`DESIGN_V2`)
+>   project, tell the user to open
+>   `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas,
+>   or switch to/create a Canvas project.
 
 ## 🎨 Prompt Enhancement Pipeline
 
@@ -31,13 +48,17 @@ user's prompt.
 
 ### 1. Analyze Context
 
-- **Project**: Use `list_projects` to find the correct `projectId`. If no
-  suitable project exists, create one using `create_project`.
-- **Design System**: Check if a design system exists for the project via
-  `list_design_systems`. If one exists, design tokens (colors, fonts, roundness)
-  are already applied at the project level — do NOT include any color, font, or
-  theme instructions in the generation prompt. If none exists, delegate to the
-  **manage-design-system** skill first before generating screens.
+- **Project**: Use `project_list` (V1: `list_projects`) to find the correct
+  `projectId`. If no suitable project exists, create one using `project_create`
+  (V1: `create_project`).
+- **Design System**:
+  - **V2**: Call `canvas_list` (or `file_list`) to check if `DESIGN.md` / a
+    `DESIGN_SYSTEM` node already exists in the project. If so, reference it via
+    `contextPaths: ["DESIGN.md"]` or its node ID in `canvasNodeIds` and do
+    NOT duplicate hex codes or font names in the generation prompt.
+  - **V1**: Check via `list_design_systems`. If one exists, pass its `assetId`
+    as `designSystem`. If none exists, delegate to the **manage-design-system**
+    skill first before generating screens.
 
 ### 2. Refine UI/UX Terminology
 
@@ -115,34 +136,58 @@ Apply the Prompt Enhancement Pipeline above.
 
 #### 2. Identify the Project
 
-Use `list_projects` to find the correct `projectId` if it is not already known.
+Use `project_list` (V1: `list_projects`) to find the correct `projectId` if it
+is not already known.
 
 #### 3. Generate the Screen
 
-Call the `generate_screen_from_text` tool with the enhanced prompt and the
-`designSystem` ID (if found in Step 1).
+- **V2 (`/mcp/v2`):** Call `conversation_send_message` with the enhanced prompt
+  (include target device form factor such as Desktop/Mobile in `text`, and pass
+  `contextPaths: ["DESIGN.md"]` if the project has a `DESIGN.md` file):
+
+```json
+{
+  "projectId": "...",
+  "text": "[Your Enhanced Prompt]",
+  "contextPaths": ["DESIGN.md"]
+}
+```
+
+- **V1 (`/mcp/v1`):** Call `generate_screen_from_text` with the enhanced prompt and
+  the `designSystem` ID (if found in Step 1):
 
 ```json
 {
   "projectId": "...",
   "prompt": "[Your Enhanced Prompt]",
-  "designSystem": "assets/...", // Optional: Pass if found in Step 1
-  "deviceType": "DESKTOP"  // Options: MOBILE, DESKTOP, TABLET
+  "designSystem": "assets/...",
+  "deviceType": "DESKTOP"
 }
 ```
 
+  Keep the new screen's ID from `outputComponents` (`design.screens[].name`) and
+  use it for every later step: the screen may not be in `list_screens` yet.
+
 #### 4. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` (V2) or the text description and suggestions from
+`outputComponents` (V1) to the user.
 
 #### 5. Download Design Assets
 
-After generation, download the HTML and screenshot urls from `outputComponents`
-to the `.stitch/designs` directory.
+Save the generated screen assets to `.stitch/designs`:
 
-- **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
+- **V2 (`/mcp/v2`):** Call `canvas_list` (`projectId`) to discover the newly
+  created `SCREEN` node(s) and their `sourceUri` paths (e.g.,
+  `screens/home/index.html`), then call `file_get` (`projectId`,
+  `paths: [...]`) in a single batch and write each entry's `content` to
+  `.stitch/designs/<slug>.html`.
+- **V1 (`/mcp/v1`):** Use **`download_file`** with `name` set to `htmlCode.name`
+  (`projects/{projectId}/files/{fileId}`) → `.stitch/designs/<slug>.html`, and
+  if `screenshot.name` is present, call `download_file` and base64-decode
+  `image` → `.stitch/designs/<slug>.png`.
+- **Do NOT** fetch `downloadUrl` directly with `curl` or `web_fetch` — those
+  URLs require credentials and return a JSON wrapper rather than the raw file.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 #### 6. Review and Refine
@@ -160,26 +205,31 @@ recreate in Stitch.
 
 #### 1. Identify the Project
 
-Use `list_projects` to find the correct `projectId`. If no suitable project
-exists, create one using `create_project`.
+Use `project_list` (V1: `list_projects`) to find the correct `projectId`. If no
+suitable project exists, create one using `project_create` (V1:
+`create_project`).
 
 #### 2. Upload the Image
 
 Delegate to the **upload-to-stitch** skill to upload the image to the project.
-This creates a new screen with the image as its content.
 
 #### 3. Refine with Edit
 
-Once uploaded, use `list_screens` to find the newly created `screenId`, then
-call `edit_screens` with a descriptive prompt to refine the design:
+- **V2 (`/mcp/v2`):** Call `canvas_list` to find the uploaded image's canvas node
+  ID (or its project file path), then call `conversation_send_message` with
+  `canvasNodeIds: ["<uploaded-node-id>"]` and a descriptive prompt:
 
 ```json
 {
   "projectId": "...",
-  "selectedScreenIds": ["<uploaded-screen-id>"],
-  "prompt": "[Describe what to adjust, enhance, or recreate from this mockup]"
+  "canvasNodeIds": ["<uploaded-node-id>"],
+  "text": "[Describe what to adjust, enhance, or recreate from this mockup]"
 }
 ```
+
+- **V1 (`/mcp/v1`):** Use `list_screens` to find the newly created `screenId`, then
+  call `edit_screens` with `selectedScreenIds: ["<uploaded-screen-id>"]` and
+  `prompt`.
 
 > [!TIP]
 > For best results, describe the intent behind the image rather than just saying
@@ -188,16 +238,15 @@ call `edit_screens` with a descriptive prompt to refine the design:
 
 #### 4. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` (V2) or `outputComponents` (V1) to the user.
 
 #### 5. Download Design Assets
 
-Download the HTML and screenshot urls from `outputComponents` to the
-`.stitch/designs` directory.
+Download the generated screen assets to `.stitch/designs` using `canvas_list` +
+`file_get` (V2) or `download_file` (V1; do **not** fetch `downloadUrl`
+directly with `curl` or `web_fetch`).
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 ---
@@ -206,8 +255,10 @@ Download the HTML and screenshot urls from `outputComponents` to the
 
 #### 1. Identify the Screen
 
-Use `list_screens` or `get_screen` to find the correct `projectId` and
-`screenId`.
+- **V2 (`/mcp/v2`):** Call `canvas_list` (with `projectId`) or `canvas_show` to
+  find the target screen's canvas node ID.
+- **V1 (`/mcp/v1`):** Call `list_screens` (with `projectId`) or `get_screen` (with
+  `name: "projects/{projectId}/screens/{screenId}"`).
 
 #### 2. Formulate the Edit Prompt
 
@@ -221,29 +272,39 @@ Apply the Prompt Enhancement Pipeline, focusing on specificity:
 
 #### 3. Apply the Edit
 
-Call the `edit_screens` tool.
+- **V2 (`/mcp/v2`):** Call `conversation_send_message` with `canvasNodeIds` set
+  to the target screen node ID(s) and your targeted edit prompt in `text`:
 
 ```json
 {
   "projectId": "...",
-  "selectedScreenIds": ["..."],
-  "prompt": "[Your targeted edit prompt]"
+  "canvasNodeIds": ["<node-id>"],
+  "text": "[Your targeted edit prompt]"
 }
 ```
 
+- **V1 (`/mcp/v1`):** Call `edit_screens` with `projectId`, `selectedScreenIds`,
+  and `prompt`.
+
+> [!WARNING]
+> `edit_screens` can report success without persisting the edit (see
+> [google-labs-code/stitch-sdk#361](https://github.com/google-labs-code/stitch-sdk/issues/361)).
+> Always verify the edit landed (step 7) before presenting it as done. If the
+> edit did not persist, retry once; if it still does not persist, make the edit
+> in the Stitch web UI instead.
+
 #### 4. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` (V2) or `outputComponents` (V1) to the user.
 
 #### 5. Download Design Assets
 
-After editing, download the updated HTML and screenshot urls from
-`outputComponents` to the `.stitch/designs` directory, overwriting previous
-versions to ensure the local files reflect the latest edits.
+After editing, download the updated screen assets to `.stitch/designs` using
+`canvas_list` + `file_get` (V2) or `download_file` (V1), overwriting
+previous versions so local files reflect the latest edits. Do **not** fetch
+`downloadUrl` directly with `curl` or `web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 #### 6. Update Project Metadata
@@ -255,7 +316,13 @@ file tracks all screens, their device types, and design system info. See the
 
 #### 7. Verify and Repeat
 
-- Check the output screen to see if the changes were applied correctly.
+- Do not assume the edit persisted: re-fetch the screen with `get_screen`
+  (V1, with `name: "projects/{projectId}/screens/{screenId}"`) or `canvas_show`
+  (V2) and confirm the change is present, e.g. a new screen version exists.
+  For V1, `edit_screens` can report success without persisting the edit (see
+  [google-labs-code/stitch-sdk#361](https://github.com/google-labs-code/stitch-sdk/issues/361)).
+- If the change is missing, retry the edit once. If it still does not persist,
+  make the edit in the Stitch web UI instead.
 - If more polish is needed, repeat the edit flow with a new specific prompt.
 
 ---
@@ -267,46 +334,69 @@ or content variations of an existing screen.
 
 #### 1. Identify the Screen
 
-Use `list_screens` or `get_screen` to find the correct `projectId` and
-`screenId`.
+Call `canvas_list` (V2) or `list_screens` / `get_screen` (V1) to
+identify the target screen.
 
-#### 2. Configure Variant Options
+#### 2. Generate Variations
 
-Call the `generate_variants` tool with the appropriate options:
+- **V2 (`/mcp/v2`):** Call `conversation_send_message` with `canvasNodeIds` set
+  to the target screen node ID(s) and specify the desired count, creative range
+  (`REFINE` / `EXPLORE` / `REIMAGINE`), and aspects (`LAYOUT`, `COLOR_SCHEME`,
+  etc.) in `text`:
 
 ```json
 {
   "projectId": "...",
-  "selectedScreenIds": ["..."],
-  "prompt": "[Describe the direction for variants]",
-  "variantOptions": {
-    "variantCount": 3,
-    "creativeRange": "EXPLORE",
-    "aspects": ["LAYOUT", "COLOR_SCHEME"]
-  }
+  "canvasNodeIds": ["<node-id>"],
+  "text": "Generate 3 balanced variations exploring layout and color scheme: [direction]"
 }
 ```
 
-**Variant Options:**
-- **`variantCount`**: 1–5 variants (default: 3)
-- **`creativeRange`**: `REFINE` (subtle), `EXPLORE` (balanced), or `REIMAGINE`
-  (radical)
-- **`aspects`**: Focus on specific dimensions — `LAYOUT`, `COLOR_SCHEME`,
-  `IMAGES`, `TEXT_FONT`, `TEXT_CONTENT`, or leave empty for all
+- **V1 (`/mcp/v1`):** Call `generate_variants` with `projectId`,
+  `selectedScreenIds`, `prompt`, and `variantOptions` (`variantCount` 1–5,
+  `creativeRange`: `REFINE` | `EXPLORE` | `REIMAGINE`, `aspects`: `LAYOUT`,
+  `COLOR_SCHEME`, `IMAGES`, `TEXT_FONT`, `TEXT_CONTENT`).
 
 #### 3. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` (V2) or `outputComponents` (V1) to the user.
 
 #### 4. Download Design Assets
 
-Download the variant HTML and screenshot urls from `outputComponents` to the
-`.stitch/designs` directory.
+Download the variant assets to `.stitch/designs` using `canvas_list` +
+`file_get` (V2) or `download_file` (V1). Do **not** fetch `downloadUrl`
+directly with `curl` or `web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
 - **Directory**: Ensure `.stitch/designs` exists.
+
+---
+
+### Recover Screens After a Timeout (V1)
+
+`generate_screen_from_text`, `edit_screens`, and `generate_variants` can take
+several minutes. If your MCP client stops waiting first, Stitch usually still
+finishes the screen. `list_screens` and `get_project` may leave out a new screen
+until the project is opened in the Stitch web UI (see
+[google-labs-code/stitch-sdk#149](https://github.com/google-labs-code/stitch-sdk/issues/149)),
+so an empty result does not mean the generation failed.
+
+1. Do **not** repeat the call: that can create a duplicate screen.
+2. If you have the screen ID, call `get_screen` with
+   `name: "projects/{projectId}/screens/{screenId}"`. This works even when
+   `list_screens` does not show the screen.
+3. If the call timed out before returning an ID, wait about 3 minutes, then call
+   `list_screens` **once** and look for an ID that was not there before.
+4. If the screen is still missing, stop polling: the list may not update until
+   the project is opened. Give the user a direct link to the project,
+   `https://stitch.withgoogle.com/projects/<projectId>` with the real project ID
+   filled in, and ask them to open it, let it load, and tell you. Then call
+   `list_screens` again. You do not need a screen ID from the user.
+5. Generate again only if the user confirms that the screen is not in the web UI
+   either.
+
+To avoid the timeout, let the MCP client wait at least 5 minutes for Stitch
+tools, if it has a setting for that.
 
 --------------------------------------------------------------------------------
 

@@ -15,19 +15,27 @@ allowed-tools:
 
 # Upload-to-Stitch
 
-Upload local assets (images, mockups, HTML, and markdown files) to a Stitch project using the
-provided upload script, which bypasses the MCP tool's base64 output token limits.
+Upload local assets (images, mockups, HTML, and markdown files) to a Stitch project.
 
-> [!NOTE]
-> The AI model cannot upload files via MCP tools directly because the base64
-> encoding of even a small file exceeds the model's output token limit (~16K
-> tokens). This script reads the file and sends it directly over HTTP.
+## Choosing the Upload Method (V2 vs. Script / V1)
 
-## Steps
+- **V2 MCP Direct (`file_save` + `canvas_add`) — Preferred for UTF-8 HTML & Markdown on `/mcp/v2`:**
+  When connected to `/mcp/v2` and uploading text files (`.html`, `.md`, `DESIGN.md`) that fit within tool-call limits, save plain UTF-8 `content` directly with `file_save` and place the file on the 2D canvas with `canvas_add` (no base64 encoding or API key extraction needed):
+  1. Call `file_save` with `projectId` and `files: [{path, content, mimeType}]`.
+  2. Call `canvas_add` once for each user-visible file (do **not** call `canvas_add` for helper CSS/JS assets, and do **not** call it again when updating an existing file):
+     - Screens: `sourceType: "SCREEN"`, `deviceType: "DESKTOP"` or `"MOBILE"` (or explicit `width` ≥ 390), `title: "<route or title>"`
+     - Design system (`DESIGN.md`): `sourceType: "DESIGN_SYSTEM"`, `title: "Design System"`
+     - Standalone HTML prototype: `sourceType: "HTML"`
+     - Markdown document: `sourceType: "DOCUMENT"`
+  3. **Legacy V1 projects on `/mcp/v2`:** If `file_save` or `canvas_add` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas, or switch to/create a Canvas project.
+- **Python Upload Script (`scripts/upload_to_stitch.py`) — Required for large files, binary images, or `/mcp/v1`:**
+  Binary images (`.png`, `.jpg`, `.webp`) and very large HTML files exceed LLM output token limits (~16K tokens) when base64-encoded, and `/mcp/v1` has no `file_save` tool. Use the script below to send the file directly over HTTP.
+
+## Steps (Python Upload Script / V1)
 
 ### 1. Identify Target Project
 
-Use `list_projects` to find the correct `projectId`.
+Use `project_list` (V1: `list_projects`) to find the correct `projectId`.
 
 ### 2. Get the API Key
 
@@ -61,7 +69,8 @@ python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
   --api-key <API_KEY> \
   [--api-url <STITCH_API_URL>] \
   [--title <SCREEN_TITLE>] \
-  [--generated-by <GENERATED_BY>]
+  [--generated-by <GENERATED_BY>] \
+  [--create-screen-instances]
 ```
 
 > [!TIP]
@@ -97,5 +106,6 @@ The script auto-detects MIME type from the file extension.
 - `--file-path`: **Required**. Path to the local file to upload.
 - `--api-key`: **Required**. API key for Stitch authorization.
 - `--api-url`: Optional. Base URL of the Stitch API. Defaults to `https://stitch.googleapis.com`.
-- `--title`: Optional. Title for the uploaded screen.
+- `--title`: Optional. Title for the uploaded screen. When uploading extracted HTML from a web app, set this to the **route path** of the page (e.g., `'/dashboard'`, `'/settings/profile'`, `'/inbox'`) so that the screen name/title in Stitch clearly identifies the route.
 - `--generated-by`: Optional. Specify how the uploaded file was generated (e.g., 'stitch::extract-static-html' skill, 'Claude Code', 'Codex', 'Gemini' etc.).
+- `--create-screen-instances` / `--no-create-screen-instances`: Optional. Whether to create screen instances for canvas display (defaults to true).

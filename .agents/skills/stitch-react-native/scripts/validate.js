@@ -20,12 +20,35 @@ import path from 'node:path';
 
 const HEX_COLOR_REGEX = /#[0-9A-Fa-f]{3,8}\b/;
 const RGBA_COLOR_REGEX = /^rgba?\(\s*\d/;
-const HTML_ELEMENTS = ['div', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'img', 'button', 'a', 'input', 'ul', 'ol', 'li', 'section', 'header', 'footer', 'nav', 'main'];
+// Standard HTML and SVG host elements have no React Native implementation.
+// Unknown names can belong to a custom native view manager and are left alone.
+const WEB_ELEMENTS = new Set(`
+  a abbr address area article aside audio b base bdi bdo blockquote body br button
+  canvas caption cite code col colgroup data datalist dd del details dfn dialog div
+  dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head
+  header hgroup hr html i iframe img input ins kbd label legend li link main map
+  mark menu meta meter nav noscript object ol optgroup option output p picture pre
+  progress q rp rt ruby s samp script search section select slot small source span
+  strong style sub summary sup table tbody td template textarea tfoot th thead time
+  title tr track u ul var video wbr svg animate animateMotion animateTransform circle
+  clipPath defs desc ellipse feBlend feColorMatrix feComponentTransfer feComposite
+  feConvolveMatrix feDiffuseLighting feDisplacementMap feDistantLight feDropShadow
+  feFlood feFuncA feFuncB feFuncG feFuncR feGaussianBlur feImage feMerge feMergeNode
+  feMorphology feOffset fePointLight feSpecularLighting feSpotLight feTile feTurbulence
+  filter foreignObject g image line linearGradient marker mask metadata mpath path
+  pattern polygon polyline radialGradient rect set stop switch symbol text textPath
+  tspan use view
+`.trim().split(/\s+/));
+
 
 async function validateComponent(filePath) {
-  const code = fs.readFileSync(filePath, 'utf-8');
-  const filename = path.basename(filePath);
+  if (!filePath) {
+    console.error("Usage: node validate.js <path-to-component>");
+    process.exit(1);
+  }
   try {
+    const code = fs.readFileSync(filePath, 'utf-8');
+    const filename = path.basename(filePath);
     const ast = await swc.parse(code, { syntax: "typescript", tsx: true });
     let hasInterface = false;
     let hasExportedInterface = false;
@@ -35,34 +58,41 @@ async function validateComponent(filePath) {
     console.log("Scanning AST...");
 
     const walk = (node, parent) => {
-      if (!node) return;
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) {
+        for (const item of node) walk(item, parent);
+        return;
+      }
 
-      if (node.type === 'TsInterfaceDeclaration' && node.id.value.endsWith('Props')) {
+      if ((node.type === 'TsInterfaceDeclaration' || node.type === 'TsTypeAliasDeclaration') && node.id?.value?.endsWith('Props')) {
         hasInterface = true;
         if (parent?.type === 'ExportDeclaration') {
           hasExportedInterface = true;
         }
       }
 
-      // Check for hardcoded hex values in strings
-      if (node.type === 'StringLiteral' && HEX_COLOR_REGEX.test(node.value)) {
-        colorIssues.push(node.value);
-      }
-
-      // Check for rgba() color strings
-      if (node.type === 'StringLiteral' && RGBA_COLOR_REGEX.test(node.value)) {
-        colorIssues.push(node.value);
+      // Check for hardcoded colors in string and template literals. Template
+      // literals keep their text in TemplateElement nodes, not StringLiteral.
+      const text = node.type === 'StringLiteral' ? node.value
+        : node.type === 'TemplateElement' ? (node.cooked ?? node.raw) : null;
+      if (typeof text === 'string') {
+        if (HEX_COLOR_REGEX.test(text)) colorIssues.push(text);
+        if (RGBA_COLOR_REGEX.test(text)) colorIssues.push(text);
       }
 
       // Check for HTML elements used as JSX tags
       if (node.type === 'JSXOpeningElement' && node.name?.type === 'Identifier') {
         const tagName = node.name.value;
-        if (HTML_ELEMENTS.includes(tagName)) {
+        if (WEB_ELEMENTS.has(tagName)) {
           htmlElements.push(tagName);
         }
       }
 
+      // Descend into every object, not only into nodes with a `type`: SWC keeps
+      // call arguments and array elements in `{ spread, expression }` wrappers
+      // and class method bodies in a `function` object, all without a `type`.
       for (const key in node) {
+        if (key === 'span') continue;
         if (node[key] && typeof node[key] === 'object') walk(node[key], node);
       }
     };
@@ -106,7 +136,7 @@ async function validateComponent(filePath) {
       process.exit(1);
     }
   } catch (err) {
-    console.error("PARSE ERROR:", err.message);
+    console.error("ERROR:", err.message);
     process.exit(1);
   }
 }

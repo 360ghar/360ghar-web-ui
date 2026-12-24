@@ -28,35 +28,28 @@ The `DESIGN.md` file will serve as the "source of truth" for prompting Stitch to
 
 ## Retrieval and Networking
 
-To analyze a Stitch project, you must retrieve screen metadata and design assets using the Stitch MCP Server tools:
+To analyze a Stitch project, retrieve screen metadata and design assets using Stitch MCP:
 
-1. **Namespace discovery**: Run `list_tools` to find the Stitch MCP prefix. Use this prefix (e.g., `mcp_stitch:`) for all subsequent calls.
+1. **Namespace & version discovery**: Run `list_tools` to find the Stitch MCP prefix (e.g., `mcp_stitch:`) and check whether the server exposes **V2** tools (`project_list`, `project_get`, `canvas_list`, `file_get`) or **V1** tools (`list_projects`, `get_project`, `list_screens`, `get_screen`, `download_file`).
 
 2. **Project lookup** (if Project ID is not provided):
-   - Call `[prefix]:list_projects` with `filter: "view=owned"` to retrieve all user projects
+   - Call `[prefix]:project_list` (V1: `list_projects`) with `filter: "view=owned"`
    - Identify the target project by title or URL pattern
    - Extract the Project ID from the `name` field (e.g., `projects/13534454087919359824`)
 
-3. **Screen lookup** (if Screen ID is not provided):
-   - Call `[prefix]:list_screens` with the `projectId` (just the numeric ID, not the full path)
-   - Review screen titles to identify the target screen (e.g., "Home", "Landing Page")
-   - Extract the Screen ID from the screen's `name` field
+3. **Screen & asset retrieval**:
+   - **V2 (`/mcp/v2`):**
+     - Call `[prefix]:canvas_list` (`{"projectId": "<projectId>"}`) to list all canvas nodes (`SCREEN`, `DESIGN_SYSTEM`, `HTML`, `IMAGE`) with their `sourceUri`, `title`, `width`, `height`, and `deviceType`. If `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas.
+     - Call `[prefix]:file_get` (`{"projectId": "<projectId>", "paths": ["<node1.sourceUri>", ...]}`) to batch-fetch raw HTML (`content`), existing `DESIGN.md`, and any image assets (`data`).
+     - Parse the HTML to extract Tailwind classes, custom CSS, and component patterns.
+   - **V1 (`/mcp/v1`):**
+     - Call `[prefix]:list_screens` with the numeric `projectId`, then `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` (do **not** pass separate `projectId` and `screenId` parameters) to retrieve `htmlCode.name` and `screenshot.name` (when present).
+     - `list_screens` may leave out recently generated screens until the project is opened in the Stitch web UI. If an expected screen is missing, give the user a direct link, `https://stitch.withgoogle.com/projects/<projectId>` with the real project ID filled in, and ask them to open it and let it load. Then call `list_screens` again.
+     - Call `[prefix]:download_file` with `name` set to `htmlCode.name` (raw HTML in `html`) and optionally `screenshot.name` (base64 PNG in `image`).
+   - Do **not** fetch `downloadUrl` directly with `web_fetch`, `read_url_content`, or `curl` (those URLs require credentials and return a JSON wrapper rather than raw HTML/PNG).
 
-4. **Metadata fetch**: 
-   - Call `[prefix]:get_screen` with both `projectId` and `screenId` (both as numeric IDs only)
-   - This returns the complete screen object including:
-     - `screenshot.downloadUrl` - Visual reference of the design
-     - `htmlCode.downloadUrl` - Full HTML/CSS source code
-     - `width`, `height`, `deviceType` - Screen dimensions and target platform
-     - Project metadata including `designTheme` with color and style information
-
-5. **Asset download**:
-   - Use `web_fetch` or `read_url_content` to download the HTML code from `htmlCode.downloadUrl`
-   - Optionally download the screenshot from `screenshot.downloadUrl` for visual reference
-   - Parse the HTML to extract Tailwind classes, custom CSS, and component patterns
-
-6. **Project metadata extraction**:
-   - Call `[prefix]:get_project` with the project `name` (full path: `projects/{id}`) to get:
+4. **Project metadata extraction**:
+   - Call `[prefix]:project_get` (V1: `get_project`) with `name: "projects/{id}"` to get:
      - `designTheme` object with color mode, fonts, roundness, custom colors
      - Project-level design guidelines and descriptions
      - Device type preferences and layout principles
