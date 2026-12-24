@@ -31,8 +31,9 @@ export const validSlug = (s: string | undefined): s is string => Boolean(s && /^
  * without percent-encoding it, so the words are joined with hyphens. `validSlug` then accepts
  * the result, which it would not accept for the space form. The backend matches either spelling,
  * so this only decides which one the site links and puts in the canonical URL.
+ * Not for locality pages: `citySlug` in features/localities/slugs.ts also turns gurugram into gurgaon.
  */
-export const citySlug = (city: string): string =>
+export const registerCitySlug = (city: string): string =>
   city
     .trim()
     .toLowerCase()

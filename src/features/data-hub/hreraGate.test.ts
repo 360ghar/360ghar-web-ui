@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { citySlug, validSlug } from './route';
+import { registerCitySlug, validSlug } from './route';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -72,7 +72,7 @@ describe('HRERA resource routes', () => {
     ];
 
     for (const city of filed) {
-      const segment = citySlug(city);
+      const segment = registerCitySlug(city);
       expect(validSlug(segment), `${city} -> ${segment}`).toBe(true);
       expect(segment, city).not.toContain(' ');
       expect(segment, city).not.toContain('%');
@@ -80,17 +80,17 @@ describe('HRERA resource routes', () => {
   });
 
   it('slugifies a multi-word district the way the URL needs it', () => {
-    expect(citySlug('New Delhi')).toBe('new-delhi');
-    expect(citySlug('South West Delhi')).toBe('south-west-delhi');
-    expect(citySlug('  gUrUgRaM  ')).toBe('gurugram');
-    expect(citySlug('Shahdara')).toBe('shahdara');
+    expect(registerCitySlug('New Delhi')).toBe('new-delhi');
+    expect(registerCitySlug('South West Delhi')).toBe('south-west-delhi');
+    expect(registerCitySlug('  gUrUgRaM  ')).toBe('gurugram');
+    expect(registerCitySlug('Shahdara')).toBe('shahdara');
   });
 
   it('builds the micro-market canonical URL from the slug, not the raw city', () => {
     const page = read('src/features/projects/MicroMarketPage.astro');
     // A raw `market.city` here would put a literal space in `path`, which is the
     // canonical URL and the og:url, and the route would reject it on the way back in.
-    expect(page).toContain('citySlug(market.city)');
+    expect(page).toContain('registerCitySlug(market.city)');
     expect(page).not.toContain('market.city.toLowerCase()');
   });
 

@@ -4,7 +4,7 @@ import { getT } from '@/i18n';
 import type { Locale } from '@/lib/i18n/locale';
 import { canonicalFor } from '@/lib/seo/site';
 import DataHubPage from '@/features/data-hub/DataHubPage.astro';
-import { citySlug } from '@/features/data-hub/route';
+import { registerCitySlug } from '@/features/data-hub/route';
 import MicroMarketPanel from './MicroMarketPanel';
 import { faqs, text } from './text';
 import type { MicroMarketDetail } from './types';
@@ -25,7 +25,7 @@ const tt = getT(locale);
  * without percent-encoding it, which would put a `%20` in the canonical URL.
  * The route accepts the hyphen form, and the backend matches either spelling.
  */
-const path = `/micro-markets/${citySlug(market.city)}/${market.slug}`;
+const path = `/micro-markets/${registerCitySlug(market.city)}/${market.slug}`;
 const heading = market.name;
 ---
 
