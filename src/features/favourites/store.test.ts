@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -56,6 +57,38 @@ describe('toggleFavourite', () => {
     const { toggleFavourite, useFavourites } = await load();
     await expect(toggleFavourite(9, true)).rejects.toBeTruthy();
     expect(useFavourites.getState().liked.has(9)).toBe(false);
+  });
+});
+
+describe('two toggles that both fail', () => {
+  const failing = () => new Response(null, { status: 500 });
+
+  it('goes back to what the server holds, not to the first toggle', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => failing()));
+    const { toggleFavourite, useFavourites } = await load();
+    await Promise.allSettled([toggleFavourite(9, true), toggleFavourite(9, false)]);
+    expect(useFavourites.getState().liked.has(9)).toBe(false);
+  });
+
+  it('goes back to the first toggle when the server took that one', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json({})).mockImplementation(async () => failing()));
+    const { toggleFavourite, useFavourites } = await load();
+    await Promise.allSettled([toggleFavourite(9, true), toggleFavourite(9, false)]);
+    expect(useFavourites.getState().liked.has(9)).toBe(true);
+  });
+
+  it('ends on what the server last accepted, for any run of toggles and answers', async () => {
+    const { toggleFavourite, useFavourites } = await load();
+    let id = 100;
+    await fc.assert(
+      fc.asyncProperty(fc.array(fc.tuple(fc.boolean(), fc.boolean()), { minLength: 1, maxLength: 6 }), async (toggles) => {
+        id += 1;
+        const answers = toggles.map(([, ok]) => ok);
+        vi.stubGlobal('fetch', vi.fn(async () => (answers.shift() ? json({}) : failing())));
+        await Promise.allSettled(toggles.map(([on]) => toggleFavourite(id, on)));
+        expect(useFavourites.getState().liked.has(id)).toBe(toggles.findLast(([, ok]) => ok)?.[0] ?? false);
+      }),
+    );
   });
 });
 

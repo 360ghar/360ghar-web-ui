@@ -31,8 +31,12 @@ let loading: Promise<void> | null = null;
 let account = new AbortController();
 /** A queued Undo must expire with the session that created it. */
 export const favouriteSession = () => account.signal;
-/** Hearts toggled by the user on this page: a late server snapshot must not undo them. */
-const mutated = new Map<number, { on: boolean }>();
+/**
+ * Hearts toggled by the user on this page: a late server snapshot must not undo them.
+ * `saved` is what the server last accepted: a failed toggle goes back to it, not to an unanswered toggle.
+ */
+type Toggle = { on: boolean; saved: boolean; failed?: boolean };
+const mutated = new Map<number, Toggle>();
 
 // Another account signed in, or the session ended: the last account's hearts are not theirs.
 useAuthStore.subscribe((s, prev) => {
@@ -84,17 +88,23 @@ export function loadFavourites(): Promise<void> {
 
 export async function toggleFavourite(id: number, on: boolean): Promise<void> {
   const { signal } = account;
-  const { set } = useFavourites.getState();
-  const operation = { on };
+  const { set, liked } = useFavourites.getState();
+  const operation: Toggle = { on, saved: mutated.get(id)?.saved ?? liked.has(id) };
+  const revert = (toggle: Toggle) => {
+    Object.assign(toggle, { on: toggle.saved, failed: true });
+    set(id, toggle.saved);
+  };
   mutated.set(id, operation);
   set(id, on);
   try {
     await call(api.POST('/api/v1/swipes', { signal, body: { property_id: id, is_liked: on } }));
+    const latest = mutated.get(id);
+    if (signal.aborted || !latest) return;
+    latest.saved = on;
+    // An older toggle was answered after a newer one had failed.
+    if (latest.failed) revert(latest);
   } catch (error) {
-    if (!signal.aborted && mutated.get(id) === operation) {
-      mutated.set(id, { on: !on });
-      set(id, !on);
-    }
+    if (!signal.aborted && mutated.get(id) === operation) revert(operation);
     throw error;
   }
 }
