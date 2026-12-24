@@ -71,3 +71,21 @@ it('drops seven-digit numbers and sentences from campaign labels', () => {
   const url = new URL('https://example.org/?ref=555-1234&utm_campaign=ad5551234&utm_content=Alice+Smith+needs+a+room');
   expect(landing(url, '')).toEqual({landing: 'Home',source: 'Unknown'});
 });
+
+it('names the AI assistant that sent the visitor, without its query or chat link', () => {
+  const page = new URL('https://360ghar.com/blog?utm_source=chatgpt.com');
+  expect(landing(page, '')).toEqual({ landing: 'blog', source: 'ChatGPT' });
+  page.search = '';
+  expect(landing(page, 'https://gemini.google.com/app/private').source).toBe('Gemini');
+  expect(landing(page, 'https://www.perplexity.ai/search/private').source).toBe('Perplexity');
+  expect(landing(page, 'https://claude.ai/chat/secret').source).toBe('Claude');
+  expect(landing(page, 'https://copilot.microsoft.com/').source).toBe('Copilot');
+  expect(landing(page, 'https://chatgpt.com.example.org/').source).toBe('External');
+});
+
+it('keeps a campaign that ends in a real date, as the backend does, and only in the campaign label', () => {
+  const tags = (query: string) => landing(new URL(`https://360ghar.com/?${query}`), '');
+  expect(tags('utm_campaign=diwali-2026-12-24').campaign).toBe('diwali-2026-12-24');
+  for (const label of ['diwali-2026-02-30', 'call-98765-43210', 'x1-2026-12-24', '2026-12-24']) expect(tags(`utm_campaign=${label}`), label).not.toHaveProperty('campaign');
+  expect(tags('utm_content=diwali-2026-12-24')).not.toHaveProperty('content');
+});

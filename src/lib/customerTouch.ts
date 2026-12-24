@@ -1,3 +1,5 @@
+import { isDate } from './dates';
+
 // Preserve only campaign labels during the unauthenticated part of this tab.
 // No raw account IDs, URLs, free-text searches, cookies or access tokens.
 const key = 'customer-attribution-v1';
@@ -12,14 +14,36 @@ export function measurementAllowed() {
   );
 }
 
+// These names pass the backend's label check, the hosts do not.
+const assistants: Record<string, string> = {
+  'chatgpt.com': 'ChatGPT',
+  'chat.openai.com': 'ChatGPT',
+  'perplexity.ai': 'Perplexity',
+  'claude.ai': 'Claude',
+  'gemini.google.com': 'Gemini',
+  'copilot.microsoft.com': 'Copilot',
+};
+
+function assistant(host: string): string | undefined {
+  return Object.entries(assistants).find(([domain]) => host === domain || host.endsWith('.' + domain))?.[1];
+}
+
+/** The assistant named in `utm_source`: ChatGPT tags its links with utm_source=chatgpt.com. */
+const taggedAssistant = (url: URL) => assistant((url.searchParams.get('utm_source') ?? '').trim().toLowerCase());
+
+/** "diwali-2026-12-24": the date holds more digits than other labels may, so it must be a real day. */
+const isDatedCampaign = (value: string) => /^[A-Za-z_-]+20\d{2}-\d{2}-\d{2}$/.test(value) && isDate(value.slice(-10));
+
 export function landing(url: URL, referrer: string): Attribution {
   const tags: Attribution = {};
   for (const field of ['source', 'medium', 'campaign', 'content', 'referral']) {
     const value = url.searchParams.get(field === 'referral' ? 'ref' : 'utm_' + field)?.trim();
     // Require a short campaign slug. Never keep prose, phone-like codes or search terms.
     if (value && /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(value) &&
-        value.replace(/\D/g, '').length < 7) tags[field] = value;
+        (value.replace(/\D/g, '').length < 7 || (field === 'campaign' && isDatedCampaign(value)))) tags[field] = value;
   }
+  const tagged = taggedAssistant(url);
+  if (tagged) tags.source = tagged;
   const host = referrer ? new URL(referrer).hostname : '';
   const channel = host !== url.hostname && [
     'google.com',
@@ -50,7 +74,7 @@ export function landing(url: URL, referrer: string): Attribution {
         ? 'Google Ads'
         : tags.referral
           ? 'Referral'
-          : channel || (host && host !== url.hostname ? 'External' : 'Unknown')),
+          : assistant(host) || channel || (host && host !== url.hostname ? 'External' : 'Unknown')),
   };
 }
 
@@ -123,7 +147,7 @@ export function captureLanding() {
     const reload = navigation?.type === 'reload';
     const tags = landing(url, reload ? '' : document.referrer);
     const explicit = tags.campaign || tags.medium || tags.content || tags.referral ||
-      url.searchParams.has('gclid') || url.searchParams.get('utm_source')?.trim() === tags.source;
+      url.searchParams.has('gclid') || taggedAssistant(url) || url.searchParams.get('utm_source')?.trim() === tags.source;
     // Reloads can retain an earlier site's referrer after internal navigation.
     if (reload && !explicit && previous) return;
     if (!(previous?.expires > Date.now()) || explicit || hasAttribution(tags)) {
