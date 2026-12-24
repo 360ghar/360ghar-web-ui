@@ -12,7 +12,7 @@ import AskAbout from '@/features/chat/AskAbout.astro';
 import Icon from '@/ui/icons/Icon.astro';
 import { headlinePrice, perSqft as factsPerSqft } from '@/features/property/facts';
 import { cardPlace } from '@/features/property/PropertyCardView';
-import { COMPARE_STORE_VERSION, compareHref } from '@/features/search/compare';
+import { COMPARE_KEY, compareHref, savedCompare } from '@/features/search/compare';
 import { bestIndices } from './compareFacts';
 import { isPlaceholderPrice } from '@/lib/listings/prices';
 import StateBlock from '@/ui/states/StateBlock.astro';
@@ -218,10 +218,10 @@ const rowCount = table.length + amenityRows.length;
   }
 </div>
 
-<script define:vars={{ shown: homes.map((p) => p.id), failed, version: COMPARE_STORE_VERSION }}>
+<script define:vars={{ key: COMPARE_KEY, saved: savedCompare(homes.map((p) => p.id)), failed }}>
   // Keep the saved compare list (search tray) equal to what this page shows.
   try {
-    if (!failed) localStorage.setItem('360ghar:compare', JSON.stringify({ state: { ids: shown }, version }));
+    if (!failed) localStorage.setItem(key, saved);
   } catch {
     // Storage blocked: the tray keeps its old list.
   }

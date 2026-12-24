@@ -7,8 +7,12 @@ import { toast } from '@/ui/react/Toaster';
 
 export const COMPARE_MAX = 4;
 
-/** Bump when the saved shape changes. `HomesComparePage.astro` writes the same version. */
-export const COMPARE_STORE_VERSION = 1;
+export const COMPARE_KEY = '360ghar:compare';
+/** Bump when the saved shape changes. */
+const VERSION = 1;
+
+/** The saved form of a compare list, as the store below writes it. For the compare page, which sets the list without the store. */
+export const savedCompare = (ids: number[]) => JSON.stringify({ state: { ids }, version: VERSION });
 
 /** Saved state of any version or damage -> a valid id list: positive whole numbers, no repeats, at most COMPARE_MAX. */
 export function restoreCompare(saved: unknown): { ids: number[] } {
@@ -20,7 +24,7 @@ export function restoreCompare(saved: unknown): { ids: number[] } {
 type CompareState = { ids: number[]; toggle: (id: number) => boolean; clear: () => void };
 
 /** Homes picked for side-by-side comparison. Kept across pages (localStorage). */
-const useCompare = create<CompareState>()(
+export const useCompare = create<CompareState>()(
   persist(
     (set, get) => ({
       ids: [],
@@ -37,8 +41,8 @@ const useCompare = create<CompareState>()(
       clear: () => set({ ids: [] }),
     }),
     {
-      name: '360ghar:compare',
-      version: COMPARE_STORE_VERSION,
+      name: COMPARE_KEY,
+      version: VERSION,
       // Read storage after hydration, so server and first client render match.
       skipHydration: true,
       partialize: (s) => ({ ids: s.ids }),
