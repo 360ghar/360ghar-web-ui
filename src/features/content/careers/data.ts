@@ -62,6 +62,7 @@ export const OPENINGS: Opening[] = [
   },
   {
     slug: 'founders-office-intern',
+    status: 'closed',
     title: "Founder's Office Intern",
     description:
       'Work directly with the founder on strategy, operations, and execution across every part of 360Ghar. You will run market and competitor research, turn open-ended problems into decision-ready analysis, prepare investor and partner material, and drive cross-team projects to completion. A wide-lens role for someone who wants to see how a startup is actually built.',
@@ -82,6 +83,7 @@ export const OPENINGS: Opening[] = [
   },
   {
     slug: 'ai-generalist-intern',
+    status: 'closed',
     title: 'AI Generalist Intern',
     description:
       'Work across product, content, operations, and growth with AI as your leverage. You will build AI workflows, automate research and drafting, prototype AI-assisted property search, and turn ambiguous problems into shipped systems. A builder role with startup-wide exposure.',

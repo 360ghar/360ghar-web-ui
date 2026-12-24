@@ -27,7 +27,7 @@ export const STATIC_PATHS = [
   '/area-calculator', '/mofa-to-rera-converter', '/sq-ft-calculator', '/acre-in-gaj', '/loan-eligibility-calculator',
   '/capital-gains-tax-calculator', '/property-document-checklist', '/design-blueprint', '/vastu-checker', '/ai-design-studio', '/vs', '/vs/nobroker',
   '/vs/magicbricks', '/vs/99acres', '/vs/housing', '/vs/proptiger', '/vs/squareyards', '/vs/zolo',
-  '/vs/stanza-living', '/careers', '/careers/content-creator-internship', '/careers/real-estate-agent', '/careers/founders-office-intern', '/careers/ai-generalist-intern',
+  '/vs/stanza-living', '/careers', '/careers/content-creator-internship', '/careers/real-estate-agent',
   '/links', '/app', '/authors', '/editorial-policy', '/methodology',
   '/check-fake-listing', '/rent-receipt', '/near/cyber-city', '/near/udyog-vihar', '/near/golf-course-road-corporate',
   '/near/millennium-city-centre', '/near/medanta', '/near/artemis', '/near/sector-55-56-metro', '/near/dlf-cyber-park', '/near/ambience-mall',
