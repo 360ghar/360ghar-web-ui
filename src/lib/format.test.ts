@@ -20,13 +20,13 @@ describe('format', () => {
     expect(compactPrice(9_999_999)).toBe('₹1 Cr');
   });
 
-  it('never grows smaller as the price grows, and reads back to the price it shows', () => {
+  it('never grows smaller as the price grows, and reads back to the price it shows', async () => {
     const readBack = (text: string) => {
       const [figure, unit] = text.slice(1).split(' ');
       return Number(figure!.replaceAll(',', '')) * (unit === 'Cr' ? 1e7 : unit === 'L' ? 1e5 : 1);
     };
     const price = fc.integer({ min: 1, max: 100_000_000_000 });
-    fc.assert(
+    await fc.assert(
       fc.property(price, price, (a, b) => {
         const [low, high] = a < b ? [a, b] : [b, a];
         expect(readBack(compactPrice(low))).toBeLessThanOrEqual(readBack(compactPrice(high)));

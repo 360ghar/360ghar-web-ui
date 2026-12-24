@@ -60,12 +60,12 @@ describe('parseFilters', () => {
     for (const out of ['2026-11-01', '2026-10-30']) expect(p(`check_in=2026-11-01&check_out=${out}`)).toEqual(p('check_in=2026-11-01'));
   });
 
-  it('sends no reversed range, no impossible day and no half stay, whatever the URL says', () => {
+  it('sends no reversed range, no impossible day and no half stay, whatever the URL says', async () => {
     const part = (max: number) => fc.nat({ max }).map((n) => String(n).padStart(2, '0'));
     const day = fc.tuple(fc.constantFrom('0000', '2026', '2028'), part(14), part(33)).map((d) => d.join('-'));
     const amount = fc.integer({ min: -5, max: 200 }).map(String);
     const url = fc.record({ price_min: amount, price_max: amount, bedrooms_min: amount, bedrooms_max: amount, bhk: amount, floor_number_min: amount, floor_number_max: amount, available_from: day, check_in: day, check_out: day }, { requiredKeys: [] });
-    fc.assert(
+    await fc.assert(
       fc.property(url, (params) => {
         const q = toApiQuery(p(new URLSearchParams(params).toString()));
         for (const range of ['price', 'bedrooms', 'floor_number'] as const) expect(q[`${range}_min`] ?? 0).toBeLessThanOrEqual(q[`${range}_max`] ?? Infinity);
