@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The auth store is replaced by a small real zustand store; localStorage by a Map.
-type Auth = { status: 'unknown' | 'anon' | 'authed'; session: { user: { id: string } } | null };
-const authed = (id: string): Auth => ({ status: 'authed', session: { user: { id } } });
-const anon: Auth = { status: 'anon', session: null };
+type Auth = { status: 'unknown' | 'anon' | 'authed'; session: { user: { id: string } } | null; heldUser: null };
+const authed = (id: string): Auth => ({ status: 'authed', session: { user: { id } }, heldUser: null });
+const anon: Auth = { status: 'anon', session: null, heldUser: null };
 
 const KEY = '360ghar:chat-v2';
 let disk: Map<string, string>;
 
-async function load(persisted?: unknown, auth: Auth = { status: 'unknown', session: null }) {
+async function load(persisted?: unknown, auth: Auth = { status: 'unknown', session: null, heldUser: null }) {
   vi.resetModules();
   disk = new Map(persisted === undefined ? [] : [[KEY, JSON.stringify({ state: persisted, version: 0 })]]);
   // zustand persist reads `window.localStorage`; the store module also checks for `window` before it follows the auth store.

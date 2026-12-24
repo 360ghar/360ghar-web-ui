@@ -20,7 +20,7 @@ describe('peekStoredUser (header name)', () => {
 
   it('uses the sign-up name when no profile name is known', () => {
     store.set('sb-x-auth-token', session('u1'));
-    expect(peekStoredUser()).toEqual({ name: 'Sign Up Name', email: 'a@b.co' });
+    expect(peekStoredUser()).toEqual({ id: 'u1', name: 'Sign Up Name', email: 'a@b.co' });
   });
 
   it('prefers the profile name of the same user', () => {

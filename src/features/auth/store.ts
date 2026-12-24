@@ -28,6 +28,8 @@ type AuthState = {
   stage: AuthStage | null;
   /** Backend unreachable while signed in: the UI keeps the session but shows a notice. */
   profileError: ApiError | null;
+  /** The account of a stored session that could not be refreshed yet: signed out on this page, but not over. */
+  heldUser: string | null;
 };
 
 export const useAuthStore = create<AuthState>(() => ({
@@ -36,6 +38,7 @@ export const useAuthStore = create<AuthState>(() => ({
   profile: null,
   stage: null,
   profileError: null,
+  heldUser: null,
 }));
 
 let started: Promise<void> | null = null;
@@ -113,11 +116,14 @@ export function initAuth(): Promise<void> {
       },
     });
     const { data } = await sb.auth.getSession();
-    useAuthStore.setState({ status: data.session ? 'authed' : 'anon', session: data.session });
+    useAuthStore.setState({
+      status: data.session ? 'authed' : 'anon', session: data.session,
+      heldUser: data.session ? null : (peekStoredUser()?.id ?? null),
+    });
     if (data.session) await loadProfile(true);
 
     sb.auth.onAuthStateChange((event, session) => {
-      const { status, session: last } = useAuthStore.getState();
+      const { status, session: last, heldUser } = useAuthStore.getState();
       if (event === 'TOKEN_REFRESHED' && status === 'authed') {
         useAuthStore.setState({ session });
         return;
@@ -129,11 +135,11 @@ export function initAuth(): Promise<void> {
         return;
       }
       // Another account signed in on this page: nothing the last one saved stays.
-      const previous = last?.user.id;
-      const changed = previous !== session.user.id;
-      if (previous && changed) clearStoredAccountData();
+      const changed = last?.user.id !== session.user.id;
+      const previous = last?.user.id ?? heldUser;
+      if (previous && previous !== session.user.id) clearStoredAccountData();
       useAuthStore.setState({
-        status: 'authed', session,
+        status: 'authed', session, heldUser: null,
         ...(changed ? { profile: null, stage: null, profileError: null } : {}),
       });
       if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') void loadProfile(changed && event !== 'USER_UPDATED');
@@ -164,7 +170,7 @@ function clearStoredAccountData() {
 function endSession() {
   clearStoredAccountData();
   rememberName(undefined, null);
-  useAuthStore.setState({ status: 'anon', session: null, profile: null, stage: null, profileError: null });
+  useAuthStore.setState({ status: 'anon', session: null, profile: null, stage: null, profileError: null, heldUser: null });
   resetAnalytics();
 }
 

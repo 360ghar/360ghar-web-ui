@@ -154,10 +154,13 @@ export function applyEvent(botId: string, ev: ChatEvent, errorText: string) {
   else if (ev.event === 'error') updateMessage(botId, (m) => ({ ...m, error: errorText }));
 }
 
-/** Ties the stored messages to the current user. Runs when the auth state is known and on every change. */
+/**
+ * Ties the stored messages to the current user. Runs when the auth state is known and on every change.
+ * A stored session that waits for its next refresh still counts as its user.
+ */
 export function followAuth(s: ReturnType<typeof useAuthStore.getState>) {
   if (s.status === 'unknown') return;
-  useChat.getState().syncOwner(s.status === 'authed' ? (s.session?.user.id ?? null) : null);
+  useChat.getState().syncOwner(s.status === 'authed' ? (s.session?.user.id ?? null) : s.heldUser);
 }
 if (typeof window !== 'undefined') {
   // Messages a signed-in user saved under an older build are rewritten at once, without them.

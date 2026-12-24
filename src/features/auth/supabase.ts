@@ -38,7 +38,7 @@ export const PROFILE_NAME_KEY = '360ghar:profile-name';
  * from the backend profile when the auth store has seen it (the account page
  * shows that name too), else from the Supabase sign-up metadata.
  */
-export function peekStoredUser(): { name: string | null; email: string | null } | null {
+export function peekStoredUser(): { id: string | null; name: string | null; email: string | null } | null {
   try {
     for (let i = 0; i < localStorage.length; i += 1) {
       const k = localStorage.key(i);
@@ -51,7 +51,7 @@ export function peekStoredUser(): { name: string | null; email: string | null } 
       const meta = raw.user?.user_metadata;
       const saved = JSON.parse(localStorage.getItem(PROFILE_NAME_KEY) ?? 'null') as { uid?: string; name?: string } | null;
       const profileName = saved?.uid && saved.uid === raw.user?.id ? saved.name : null;
-      return { name: profileName || meta?.full_name || meta?.name || null, email: raw.user?.email ?? null };
+      return { id: raw.user?.id ?? null, name: profileName || meta?.full_name || meta?.name || null, email: raw.user?.email ?? null };
     }
   } catch {
     return null;
