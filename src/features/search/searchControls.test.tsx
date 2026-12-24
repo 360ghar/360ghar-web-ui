@@ -1,5 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { PROPERTY_TYPES } from '@/lib/api/enums';
+import { typeLabel } from '@/lib/format';
+import { FilterForm } from './FilterForm';
 import { buildChips } from './filterChips';
 import { emptyFilters, parseFilters, splitLandingFilters, toSearchParams } from './filters';
 import { mapStatus } from './PaperMap';
@@ -32,6 +35,35 @@ describe('landing filters', () => {
     expect(buildChips({ ...emptyFilters(), purpose: 'rent' }, 'hi', [])[0]?.label).toBe('किराए पर');
     expect(buildChips({ ...emptyFilters(), purpose: 'short_stay' }, 'hi', [])[0]?.label).toBe('छोटा प्रवास');
   });
+});
+
+describe('property type disclosure', () => {
+  for (const locale of ['en', 'hi'] as const) {
+    it(`server-renders the first four types and every selection from a shared URL (${locale})`, () => {
+      const render = (query: string, fixed = false) => renderToStaticMarkup(
+        <FilterForm
+          value={parseFilters(new URLSearchParams(query))}
+          onChange={() => {}}
+          amenities={[]}
+          locale={locale}
+          locked={fixed ? { property_type: true } : {}}
+        />,
+      );
+      const initial = render('');
+      expect(initial).toContain(locale === 'hi' ? '₹50 लाख तक' : '≤ ₹50 L');
+      expect(initial).toContain('aria-expanded="false"');
+      for (const [index, type] of PROPERTY_TYPES.entries()) {
+        const label = `>${typeLabel(type, locale)}</button>`;
+        expect(initial.includes(label)).toBe(index < 4);
+        const selected = render(`property_type=${type}&property_type=pg`);
+        expect(selected.split(label)).toHaveLength(2);
+        expect(selected).toContain(`>${typeLabel('pg', locale)}</button>`);
+      }
+      const all = render(PROPERTY_TYPES.map((type) => `property_type=${type}`).join('&'));
+      expect(all).not.toContain('aria-expanded=');
+      expect(render('property_type=warehouse', true)).not.toContain(typeLabel('warehouse', locale));
+    });
+  }
 });
 
 describe('place suggestions', () => {
