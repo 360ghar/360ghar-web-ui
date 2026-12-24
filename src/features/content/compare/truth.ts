@@ -40,5 +40,3 @@ export const TRUTH_PAGES: TruthPage[] = [
     checkedOn: EVIDENCE_REVIEWED_ON,
   },
 ];
-
-export const truthBySlug = (slug: string) => TRUTH_PAGES.find((page) => page.slug === slug) ?? null;
