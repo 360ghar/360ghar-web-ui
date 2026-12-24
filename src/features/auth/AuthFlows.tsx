@@ -1012,9 +1012,17 @@ function Callback({ locale, t }: { locale: Locale; t: Strings }) {
   );
 }
 
+/** Sends a code to a new phone of the signed-in user. Returns the error text, or null. */
+async function sendPhoneCode(phone: string, t: Strings): Promise<string | null> {
+  const sb = await supabase();
+  const res = await sb?.auth.updateUser({ phone });
+  return !res || res.error ? supabaseMessage(res?.error ?? null, t) : null;
+}
+
 function AddPhone({ locale, t }: { locale: Locale; t: Strings }) {
   const [id, setId] = useState<Identifier | null>(null);
   const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const next = safeNext(typeof window === 'undefined' ? null : nextParam(), locale);
   const steps = (at: number): StepsProp => ({ labels: t.stepsPhone, at, name: t.progress });
@@ -1028,11 +1036,10 @@ function AddPhone({ locale, t }: { locale: Locale; t: Strings }) {
             e.preventDefault();
             const parsed = parseIdentifier(value);
             if (!parsed || parsed.kind !== 'phone') return setError(t.phoneRule);
-            const sb = await supabase();
-            const res = await sb?.auth.updateUser({ phone: parsed.e164 });
-            if (!res || res.error) return setError(supabaseMessage(res?.error ?? null, t));
-            setError(null);
-            setId(parsed);
+            setBusy(true);
+            const failed = await sendPhoneCode(parsed.e164, t).finally(() => setBusy(false));
+            setError(failed);
+            if (!failed) setId(parsed);
           }}
         >
           <TextField
@@ -1046,7 +1053,7 @@ function AddPhone({ locale, t }: { locale: Locale; t: Strings }) {
             error={error ?? undefined}
             autoFocus
           />
-          <button type="submit" className="btn btn-primary btn-block">
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy} aria-busy={busy}>
             {t.continue}
           </button>
           <a className="btn btn-quiet btn-block" href={next}>
@@ -1061,11 +1068,7 @@ function AddPhone({ locale, t }: { locale: Locale; t: Strings }) {
         id={id}
         t={t}
         onBack={() => setId(null)}
-        onResend={async () => {
-          const sb = await supabase();
-          const res = await sb?.auth.updateUser({ phone: id.kind === 'phone' ? id.e164 : '' });
-          return res?.error ? supabaseMessage(res.error, t) : null;
-        }}
+        onResend={() => sendPhoneCode(id.kind === 'phone' ? id.e164 : '', t)}
         onVerify={async (c) => {
           const sb = await supabase();
           const res = await sb?.auth.verifyOtp({ phone: id.kind === 'phone' ? id.e164 : '', token: c, type: 'phone_change' });

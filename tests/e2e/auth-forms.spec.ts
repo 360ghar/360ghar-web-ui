@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { hydrated, watch } from './helpers';
+import { hydrated, signedIn, watch } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   // No sign-in, registration, verification or outbound messages.
@@ -73,4 +73,22 @@ test('narrow Hindi registration keeps its fields and form switch accessible', as
   await main.locator('button[type=submit]').click();
   await expect(main.getByRole('checkbox')).toHaveAccessibleDescription('आगे बढ़ने के लिए शर्तें मानें।');
   await monitor.check();
+});
+
+test('add phone: a double click asks for one code', async ({ page }) => {
+  await signedIn(page);
+  let updates = 0;
+  await page.route(/\/auth\/v1\/user/, async (route) => {
+    if (route.request().method() === 'PUT') updates += 1;
+    // The code step replaces the form after the first answer, so hold the answer until both clicks are in.
+    await new Promise((r) => setTimeout(r, 500));
+    await route.fulfill({ json: { id: '00000000-0000-4000-8000-000000000001', email: 'tester@example.com' } });
+  });
+  await page.goto('/add-phone', { waitUntil: 'domcontentloaded' });
+  await hydrated(page);
+  const main = page.getByRole('main');
+  await main.getByRole('textbox').fill('9876543210');
+  await main.getByRole('button', { name: 'Continue', exact: true }).dblclick();
+  await expect(main.getByText(/We sent a code to/)).toBeVisible();
+  expect(updates).toBe(1);
 });
