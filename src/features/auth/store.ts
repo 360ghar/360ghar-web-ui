@@ -174,7 +174,11 @@ function endSession() {
   resetAnalytics();
 }
 
-/** No network, a 5xx, a rate limit, or another tab that refreshed first: the SDK keeps the session and tries again. */
+/**
+ * No network, a 5xx, or another tab that refreshed first: the SDK keeps the session and tries again.
+ * On a rate limit (429) it does so only while the access token is still valid. Once that has expired,
+ * the SDK drops the session and reports SIGNED_OUT, which ends it here too.
+ */
 const isTemporary = (error: AuthError | null) =>
   error?.name === 'AuthRetryableFetchError' || error?.name === 'AuthRefreshDiscardedError' || error?.status === 429;
 

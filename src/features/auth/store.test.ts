@@ -1,3 +1,4 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Session = { access_token: string; user: { id: string } } | null;
@@ -11,6 +12,8 @@ const OFFLINE = { name: 'AuthRetryableFetchError', status: 0 };
 const sdk = {
   current: null as Session,
   stored: false,
+  /** The real SDK, for a test that depends on what it does with an answer. */
+  real: null as SupabaseClient | null,
   listener: (() => undefined) as Listener,
   refreshSession: vi.fn(),
   signOut: vi.fn(async () => ({ error: null })),
@@ -21,7 +24,7 @@ let provider: AuthProvider;
 vi.mock('./supabase', () => ({
   PROFILE_NAME_KEY: 'profile-name',
   peekStoredUser: () => (sdk.stored ? { id: 'a', name: null, email: null } : null),
-  supabase: async () => ({
+  supabase: async () => sdk.real ?? ({
     auth: {
       getSession: async () => ({ data: { session: sdk.current } }),
       refreshSession: sdk.refreshSession,
@@ -71,13 +74,17 @@ beforeEach(() => {
   vi.stubGlobal('sessionStorage', storage());
   resetAnalytics.mockClear();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  sdk.real = null;
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const signedOut = { status: 'anon', session: null, profile: null, stage: null, profileError: null, heldUser: null };
 
 it.each([
   ['the network is down', OFFLINE],
-  ['the auth server limits the rate', { name: 'AuthApiError', status: 429 }],
+  ['the auth server limits the rate and the access token is still valid', { name: 'AuthApiError', status: 429 }],
   ['another tab refreshed first', { name: 'AuthRefreshDiscardedError', status: 409 }],
 ])('keeps the session, the chat and the listing draft when a refresh fails because %s', async (_why, error) => {
   const { useAuthStore } = await load();
@@ -147,6 +154,30 @@ it.each([
   expect(store.useAuthStore.getState()).toEqual(signedOut);
   expect(saved()).toEqual([null, null, null]);
   expect(resetAnalytics).toHaveBeenCalled();
+});
+
+it('ends the session on a rate limit once the access token has expired, because the real SDK drops it', async () => {
+  vi.resetModules();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const stored = { ...session('a'), refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600 };
+  localStorage.setItem('sb-test-auth-token', JSON.stringify(stored));
+  localStorage.setItem('360ghar:chat-v2', 'chat');
+  sdk.stored = true;
+  sdk.real = createClient('https://test.supabase.co', 'key', {
+    auth: { autoRefreshToken: false, detectSessionInUrl: false, storage: localStorage },
+    global: { fetch: async () => new Response(JSON.stringify({ code: 'over_request_rate_limit', message: 'slow down' }), { status: 429, headers: { 'content-type': 'application/json' } }) },
+  });
+  const { initAuth, useAuthStore } = await import('./store');
+  await initAuth();
+  expect(await provider.refresh()).toBeNull();
+  expect(useAuthStore.getState().status).toBe('authed');
+  expect(localStorage.getItem('360ghar:chat-v2')).toBe('chat');
+
+  vi.setSystemTime(Date.now() + 2 * 3600_000);
+  expect(await provider.refresh()).toBeNull();
+  await vi.waitFor(() => expect(useAuthStore.getState()).toEqual(signedOut));
+  expect(localStorage.getItem('sb-test-auth-token')).toBeNull();
+  expect(localStorage.getItem('360ghar:chat-v2')).toBeNull();
 });
 
 it('returns the new token of a refresh that works', async () => {
