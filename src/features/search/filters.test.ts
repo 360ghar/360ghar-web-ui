@@ -60,6 +60,13 @@ describe('parseFilters', () => {
     for (const out of ['2026-11-01', '2026-10-30']) expect(p(`check_in=2026-11-01&check_out=${out}`)).toEqual(p('check_in=2026-11-01'));
   });
 
+  it('keeps the cap of a budget word and drops a lower bound above it', () => {
+    expect(p('budget=under-50-lakhs&price_min=9000000')).toEqual(p('budget=under-50-lakhs'));
+    expect(p('budget=under-50-lakhs&price_min=2000000')).toMatchObject({ price_min: 2_000_000, price_max: 5_000_000 });
+    // An explicit maximum replaces the word, so a reversed pair is still put in order.
+    expect(p('budget=under-50-lakhs&price_min=9&price_max=2')).toMatchObject({ price_min: 2, price_max: 9 });
+  });
+
   it('sends no reversed range, no impossible day and no half stay, whatever the URL says', async () => {
     const part = (max: number) => fc.nat({ max }).map((n) => String(n).padStart(2, '0'));
     const day = fc.tuple(fc.constantFrom('0000', '2026', '2028'), part(14), part(33)).map((d) => d.join('-'));

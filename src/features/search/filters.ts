@@ -255,7 +255,11 @@ export function parseFilters(sp: URLSearchParams): Filters {
     f.bedrooms_max = bhk >= 4 ? undefined : bhk;
   }
   const budget = own(BUDGETS, (get('budget') ?? '').toLowerCase());
-  if (budget && f.price_max === undefined) f.price_max = budget.price_max;
+  if (budget && f.price_max === undefined) {
+    f.price_max = budget.price_max;
+    // The word is a cap: a lower bound above it goes, as on a landing page. Swapping the two would search above the budget.
+    if (f.price_min !== undefined && f.price_min > f.price_max) f.price_min = undefined;
+  }
 
   f.furnishing = [...new Set(all('furnishing'))].filter((v): v is Filters['furnishing'][number] => (FURNISHING as readonly string[]).includes(v));
   f.amenities = [...new Set([...all('amenities'), ...all('amenity')])].slice(0, 20);
