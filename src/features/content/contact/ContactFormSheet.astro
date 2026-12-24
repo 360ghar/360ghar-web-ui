@@ -11,7 +11,7 @@ const s = contactStrings(locale);
 ---
 
 <div class:list={['contact-sheet', className]}>
-  <Paper seed={`form-${id}`} tone="paper" depth={3} innerClass="contact-sheet-inner">
+  <Paper tone="paper" depth={3} innerClass="contact-sheet-inner">
     <slot />
     {load ? <ContactForm client:load locale={locale} s={s} id={id} /> : <ContactForm client:visible locale={locale} s={s} id={id} />}
   </Paper>

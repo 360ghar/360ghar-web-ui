@@ -191,7 +191,7 @@ const pmFeatures = c.owner;
       {
         c.steps.map((s, i) => (
           <li>
-            <Paper seed={`step-${i}`} tone="paper" depth={2} class:list={['home-step', `home-step-${i}`]} innerClass="home-step-inner">
+            <Paper tone="paper" depth={2} class:list={['home-step', `home-step-${i}`]} innerClass="home-step-inner">
               <HomeVignette name={s.art} class="home-step-art" />
               <h3 class="home-step-title">{s.title}</h3>
               <p class="home-step-body">{s.body}</p>

@@ -2,14 +2,11 @@
 /**
  * A rounded sheet of card stock with a soft, tinted shadow. The outer element
  * carries the radius and the shadow, the inner one the fill and the grain.
- * `seed` and `amp` are kept so older callers still compile; they do nothing now.
  */
 type Tone = 'paper' | 'mist-50' | 'mist-100' | 'mist-200' | 'kesar-500' | 'kesar-700' | 'ink';
 type Props = {
-  seed?: string;
   tone?: Tone;
   depth?: 1 | 2 | 3;
-  amp?: number;
   as?: 'div' | 'section' | 'article' | 'aside' | 'li';
   class?: string;
   innerClass?: string;

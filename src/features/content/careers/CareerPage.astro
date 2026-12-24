@@ -112,7 +112,7 @@ const jsonLd = open ? [jobPosting(o, canonicalFor(path, locale)), ld] : [];
     </div>
 
     <aside class="job-aside" aria-labelledby="job-apply">
-      <Paper seed={`apply-${o.slug}`} tone={open ? 'mist-100' : 'paper'} depth={2} innerClass="job-apply">
+      <Paper tone={open ? 'mist-100' : 'paper'} depth={2} innerClass="job-apply">
         {
           open ? (
             <>

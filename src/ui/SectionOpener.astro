@@ -15,20 +15,17 @@ type Props = {
   title: string;
   lead?: string;
   theme?: VignetteTheme;
-  seed?: string;
   /** Id for the heading, for aria-labelledby on the section. */
   id?: string;
-  level?: 2 | 3;
   action?: { href: string; label: string };
   class?: string;
 };
 
-const { title, lead, theme, seed, id, level = 2, action, class: className } = Astro.props;
-const Heading = `h${level}` as const;
+const { title, lead, theme, id, action, class: className } = Astro.props;
 ---
 
 <div class:list={['opener', theme && 'has-art', className]}>
-  <Heading id={id} class="opener-title">{title}</Heading>
+  <h2 id={id} class="opener-title">{title}</h2>
   <div class="opener-copy">
     {lead && <p class="opener-lead">{lead}</p>}
     <slot />
@@ -41,7 +38,7 @@ const Heading = `h${level}` as const;
       )
     }
   </div>
-  {theme && <PaperVignette theme={theme} seed={seed ?? id ?? 'opener'} class="opener-art" />}
+  {theme && <PaperVignette theme={theme} seed={id ?? 'opener'} class="opener-art" />}
 </div>
 
 <style>

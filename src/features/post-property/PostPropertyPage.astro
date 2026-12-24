@@ -21,7 +21,7 @@ const hi = locale === 'hi';
     </div>
     <PostProperty client:only="react" locale={locale}>
       <div slot="fallback" class="post-layout">
-        <Paper seed="post-sheet" tone="paper" depth={2} class="post-sheet" innerClass="post-inner">
+        <Paper tone="paper" depth={2} class="post-sheet" innerClass="post-inner">
           <div class="grid gap-4" aria-busy="true">
             <span class="skeleton h-6 w-48"></span>
             <span class="skeleton h-2 w-full"></span>

@@ -70,7 +70,7 @@ const jsonLd = [
     {
       LISTED_ROLES.map((o) => (
         <li>
-          <Paper seed={`job-${o.slug}`} tone="paper" depth={2} innerClass="job" as="article">
+          <Paper tone="paper" depth={2} innerClass="job" as="article">
             <h2 class="job-title">
               {isOpen(o) ? <a href={L(`/careers/${o.slug}`)}>{o.title}</a> : o.title}
             </h2>

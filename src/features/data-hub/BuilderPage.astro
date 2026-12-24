@@ -51,7 +51,7 @@ const band = scoreBand(b.builder_score);
 >
   <p slot="head" class="dh-meta">{t.bdHow}</p>
 
-  <Paper seed={`builder-${b.slug}`} tone="mist-100" class="dh-slip-wrap" innerClass="dh-slip">
+  <Paper tone="mist-100" class="dh-slip-wrap" innerClass="dh-slip">
     <div class="flex items-center gap-5">
       <ScoreRing score={b.builder_score} label={`${t.bdScore}: ${score} ${t.bdOutOf}`} />
       <div class="dh-fig">

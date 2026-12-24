@@ -52,18 +52,3 @@
   list-style: disc;
   color: var(--color-ink-800);
 }
-
-.fake-h3 {
-  font-family: var(--font-sans);
-  font-size: 1.0625rem;
-  font-weight: 800;
-}
-
-.fake-verified {
-  display: grid;
-  gap: 0.25rem;
-  justify-items: start;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-ink-100);
-  color: var(--color-ink-800);
-}

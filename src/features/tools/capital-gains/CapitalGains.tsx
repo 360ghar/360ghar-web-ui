@@ -2,7 +2,6 @@ import type { Locale } from '@/lib/i18n/locale';
 import { NumberField, numParam, ResultPeek, ToolActions, ToolShell, useShareState } from '../ui';
 import { CG_UI } from './content';
 import { preTaxGain } from './math';
-import './capital-gains.css';
 
 const DEFAULTS = { sale: 5_000_000, purchase: 2_000_000, expenses: 50_000 };
 const PARSE = {

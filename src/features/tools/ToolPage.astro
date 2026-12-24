@@ -20,13 +20,11 @@ type Props = {
   faqs?: FaqItem[];
   faqTitle?: string;
   howTo?: HowTo;
-  /** Extra JSON-LD blocks. */
-  jsonLd?: unknown[];
   /** Tools to link at the end. Default: the other tools in the same group. */
   related?: ToolKey[];
 };
 
-const { tool: key, title, description, keywords, heading, lead, faqs = [], faqTitle, howTo, jsonLd = [], related } = Astro.props;
+const { tool: key, title, description, keywords, heading, lead, faqs = [], faqTitle, howTo, related } = Astro.props;
 const locale = Astro.locals.locale;
 const hi = locale === 'hi';
 const tool = toolByKey(key);
@@ -37,7 +35,7 @@ const shell = {
   description,
   keywords,
   path: tool.route,
-  jsonLd: [...toolJsonLd(tool, locale, faqs, howTo), ...jsonLd],
+  jsonLd: toolJsonLd(tool, locale, faqs, howTo),
   crumbs: [homeCrumb(locale), toolsCrumb(locale), { name: tool.name[locale] }],
   heading,
   lead,

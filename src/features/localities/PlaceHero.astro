@@ -1,8 +1,8 @@
 ---
 /**
- * Header for place pages: the paper vignette (or a real photo cut like a
- * print), with a white sheet that holds the title and the facts crossing its
- * lower edge, as the home search sheet crosses the diorama.
+ * Header for place pages: the paper vignette, with a white sheet that holds
+ * the title and the facts crossing its lower edge, as the home search sheet
+ * crosses the diorama.
  */
 import type { Locale } from '@/lib/i18n/locale';
 import PlaceVignette from './PlaceVignette.astro';
@@ -13,29 +13,17 @@ type Props = {
   seed: string;
   locale: Locale;
   sign?: string;
-  /** A real photo instead of the vignette (project pages). Shown at most 640 px wide: the files are 630 px. */
-  image?: { src: string; alt: string; width: number; height: number };
   /** Length of the title: long titles get smaller sizes, so every title stays within two lines. */
   titleLength?: number;
   class?: string;
 };
-const { kind = 'city', seed, locale, sign, image, titleLength = 0, class: className } = Astro.props;
+const { kind = 'city', seed, locale, sign, titleLength = 0, class: className } = Astro.props;
 const size = titleLength > 32 ? 'is-xlong' : titleLength > 22 ? 'is-long' : null;
 const aside = Astro.slots.has('aside');
 ---
 
-<header class:list={['ph', image && 'has-photo', className]}>
-  {
-    image ? (
-      <div class="ph-photo soft-lift is-clip" data-depth="2">
-        <div class="ph-photo-in">
-          <img src={image.src} alt={image.alt} width={image.width} height={image.height} fetchpriority="high" decoding="async" />
-        </div>
-      </div>
-    ) : (
-      <PlaceVignette kind={kind} seed={seed} locale={locale} sign={sign} />
-    )
-  }
+<header class:list={['ph', className]}>
+  <PlaceVignette kind={kind} seed={seed} locale={locale} sign={sign} />
   <div class:list={['ph-sheet sheet', size, aside && 'has-aside']}>
     <div class="ph-main"><slot /></div>
     {
@@ -124,38 +112,6 @@ const aside = Astro.slots.has('aside');
 
     .ph-sheet.has-aside.is-xlong :global(h1) {
       font-size: clamp(1.25rem, 0.6rem + 1.4vw, 2.125rem);
-    }
-  }
-
-  .ph-photo {
-    --tint: 94 33 0;
-    max-width: 40rem;
-  }
-
-  .ph-photo-in {
-    aspect-ratio: 4 / 3;
-    background: var(--color-mist-100);
-  }
-
-  .ph-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  @media (min-width: 48rem) {
-    .ph-photo-in {
-      aspect-ratio: 16 / 10;
-    }
-
-    .has-photo .ph-sheet {
-      max-width: 44rem;
-      margin: -7rem 0 0 min(18rem, 30%);
-    }
-
-    .has-photo .ph-sheet.has-aside {
-      max-width: none;
-      margin-right: 0;
     }
   }
 </style>
