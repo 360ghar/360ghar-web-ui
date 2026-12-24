@@ -10,7 +10,7 @@ import Icon from '@/ui/icons/Icon.astro';
 import Paper from '@/ui/Paper.astro';
 import { trail, webPage } from '@/features/content/shared/schema';
 import { shared, undash } from '@/features/content/shared/text';
-import { CAREERS_EMAIL, jobPosting, OPEN_ROLES } from './data';
+import { CAREERS_EMAIL, isOpen, jobPosting, LISTED_ROLES, OPEN_ROLES } from './data';
 import PageArt from '@/features/content/shared/PageArt.astro';
 
 const locale = Astro.locals.locale;
@@ -25,6 +25,7 @@ const H = byLocale(locale, {
     h1: 'Internships at 360Ghar',
     lead: 'Work on real products in Gurugram, with direct guidance from the founding team.',
     open: 'internships open now, all in Gurugram.',
+    closed: 'Applications closed',
     view: 'View the role',
     get: "What you'll get",
     apply: 'How to apply',
@@ -35,6 +36,7 @@ const H = byLocale(locale, {
     h1: '360Ghar में इंटर्नशिप',
     lead: 'गुरुग्राम में असली प्रोडक्ट पर काम करें, सीधे फ़ाउंडिंग टीम के साथ।',
     open: 'इंटर्नशिप अभी खुली हैं, सभी गुरुग्राम में।',
+    closed: 'आवेदन बंद हैं',
     view: 'भूमिका देखें',
     get: 'आपको क्या मिलेगा',
     apply: 'आवेदन कैसे करें',
@@ -66,21 +68,25 @@ const jsonLd = [
 
   <ul class="jobs" role="list" lang={hi ? 'en' : undefined}>
     {
-      OPEN_ROLES.map((o) => (
+      LISTED_ROLES.map((o) => (
         <li>
           <Paper seed={`job-${o.slug}`} tone="paper" depth={2} innerClass="job" as="article">
             <h2 class="job-title">
-              <a href={L(`/careers/${o.slug}`)}>{o.title}</a>
+              {isOpen(o) ? <a href={L(`/careers/${o.slug}`)}>{o.title}</a> : o.title}
             </h2>
             <p class="job-meta">
               <span><Icon name="pin" size={16} />{o.location}</span>
               <span><Icon name="clock" size={16} />{o.duration}</span>
             </p>
             <p class="job-body">{o.description}</p>
-            <span class="job-link" aria-hidden="true">
-              {H.view}
-              <Icon name="arrow-up-right" size={16} class="arrow" />
-            </span>
+            {isOpen(o) ? (
+              <span class="job-link" aria-hidden="true">
+                {H.view}
+                <Icon name="arrow-up-right" size={16} class="arrow" />
+              </span>
+            ) : (
+              <strong lang={locale} class="job-closed">{H.closed}</strong>
+            )}
           </Paper>
         </li>
       ))
@@ -201,6 +207,10 @@ const jsonLd = [
   .jobs .job-body {
     margin: 0;
     font-size: 0.9375rem;
+  }
+
+  .job-closed {
+    color: var(--color-ink-600);
   }
 
   .job-link {

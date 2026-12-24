@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { jobPosting, mailtoFor, OPEN_ROLES, openingBySlug, OPENINGS } from './data';
+import { jobPosting, mailtoFor, LISTED_ROLES, OPEN_ROLES, openingBySlug, OPENINGS } from './data';
 
 describe('careers data', () => {
-  it('keeps all five listings and shows only the two open roles', () => {
+  it('keeps five records, lists four roles and accepts applications for two', () => {
     expect(OPENINGS.map((o) => o.slug)).toEqual(['content-creator-internship', 'real-estate-agent', 'founders-office-intern', 'ai-generalist-intern', 'software-developer-intern']);
+    expect(LISTED_ROLES.map((o) => o.slug)).toEqual(['content-creator-internship', 'real-estate-agent', 'founders-office-intern', 'ai-generalist-intern']);
     expect(OPEN_ROLES.map((o) => o.slug)).toEqual(['content-creator-internship', 'real-estate-agent']);
     expect(openingBySlug('nope')).toBeNull();
   });

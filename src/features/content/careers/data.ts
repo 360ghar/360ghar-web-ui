@@ -18,6 +18,7 @@ export type Opening = {
   duration: string;
   postedDate: string;
   status?: 'closed';
+  showWhenClosed?: boolean;
   closedDate?: string;
 };
 
@@ -62,6 +63,7 @@ export const OPENINGS: Opening[] = [
   },
   {
     slug: 'founders-office-intern',
+    showWhenClosed: true,
     status: 'closed',
     title: "Founder's Office Intern",
     description:
@@ -83,6 +85,7 @@ export const OPENINGS: Opening[] = [
   },
   {
     slug: 'ai-generalist-intern',
+    showWhenClosed: true,
     status: 'closed',
     title: 'AI Generalist Intern',
     description:
@@ -128,6 +131,7 @@ export const OPENINGS: Opening[] = [
 
 export const isOpen = (o: Opening) => o.status !== 'closed';
 export const OPEN_ROLES = OPENINGS.filter(isOpen);
+export const LISTED_ROLES = OPENINGS.filter((o) => isOpen(o) || o.showWhenClosed);
 export const openingBySlug = (slug: string) => OPENINGS.find((o) => o.slug === slug) ?? null;
 
 /** The subject names the role; the body asks the three questions the team screens on. */
