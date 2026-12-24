@@ -15,6 +15,13 @@ describe('applied filters', () => {
     expect(toSearchParams(chips.reduce((current, chip) => chip.remove(current), f)).size).toBe(0);
   });
 
+  it('labels the maximum supported budget as 100 crore in both languages', () => {
+    const f = parse('price_max=1000000000');
+    expect(f.price_max).toBe(1_000_000_000);
+    expect(buildChips(f, 'en', [])[0]?.label).toBe('≤ ₹100 Cr');
+    expect(buildChips(f, 'hi', [])[0]?.label).toBe('₹100 करोड़ तक');
+  });
+
   it('keeps upper bounds readable with the Hindi unit before तक', () => {
     const f = parse('price_max=5000000&area_max=800&bedrooms_max=2&age_max=10');
     expect(buildChips(f, 'hi', []).map((c) => c.label)).toEqual(['2 BHK तक', '₹50 लाख तक', '800 वर्ग फ़ुट तक', 'उम्र 10 साल तक']);

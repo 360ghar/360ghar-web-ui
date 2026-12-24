@@ -61,7 +61,7 @@ export function compactPrice(value: number, locale: Locale = 'en'): string {
 }
 
 function trim(n: number): string {
-  return n.toFixed(n >= 100 ? 0 : 2).replace(/\.?0+$/, '');
+  return n >= 100 ? n.toFixed(0) : n.toFixed(2).replace(/\.?0+$/, '');
 }
 
 export function rupees(value: number, locale: Locale = 'en'): string {

@@ -10,6 +10,19 @@ describe('format', () => {
     expect(compactPrice(12_500_000, 'hi')).toBe('₹1.25 करोड़');
   });
 
+  for (const locale of ['en', 'hi'] as const) {
+    it(`preserves integer zeros and trims only fractional zeros in crores (${locale})`, () => {
+      const unit = locale === 'hi' ? 'करोड़' : 'Cr';
+      for (let crores = 10; crores <= 1000; crores += 10) {
+        expect(compactPrice(crores * 10_000_000, locale)).toBe(`₹${crores} ${unit}`);
+      }
+      expect(compactPrice(10_500_000, locale)).toBe(`₹1.05 ${unit}`);
+      expect(compactPrice(105_000_000, locale)).toBe(`₹10.5 ${unit}`);
+      expect(compactPrice(999_900_000, locale)).toBe(`₹99.99 ${unit}`);
+      expect(compactPrice(999_999_999, locale)).toBe(`₹100 ${unit}`);
+    });
+  }
+
   it('shows rent per month', () => {
     expect(listingPrice({ purpose: 'rent', base_price: 30000, monthly_rent: 32000, daily_rate: null })).toEqual({
       amount: '₹32,000',
