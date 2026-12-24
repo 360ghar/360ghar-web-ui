@@ -4,6 +4,8 @@ import { isPlaceholderPrice } from '@/lib/listings/prices';
 import type { Property, PropertyDetail } from '@/lib/api/types';
 import { withSafeTour } from './tourFrame';
 
+export { parsePropertyId } from './propertyId';
+
 /** `peers`: homes of the same type for sale in the same locality, for the price context. */
 type PropertyData = { property: PropertyDetail | null; error: ApiError | null; similar: Property[]; peers: Property[] };
 

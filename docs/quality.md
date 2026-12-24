@@ -143,3 +143,33 @@ Not run (reasons):
 2. A real Kuula tour under `OTHER_TOUR_SANDBOX` (load, drag, gyroscope, full screen, VR mode): needs the live Kuula host and devices.
 3. A listing with only `tour_id` (no `virtual_tour_url`) on the live API: no test listing has a linked, published tour. Unit tests and the mocked e2e tests cover the rule.
 4. Items 2 to 8 of the section above still apply.
+
+## 2026-12-22 Tours v2 Phase 1
+
+The owner handoff uses the same listing ID as the property page and tour
+page. Both pages now accept a positive, safe JavaScript integer. Before
+the change the two routes rejected a valid ten-digit ID. Three new tests
+failed. The focused run passed all 150 checks after the change. An earlier
+test expected a literal ampersand in an HTML attribute. React escapes it.
+We corrected the test.
+
+| Local check | Result |
+|---|---|
+| OpenAPI copy and types | `cmp` and `pnpm check:api` passed. |
+| Lint and types | Passed. Astro reported five existing hints. The lane started this check before the final route fix. Changed-file lint passed after the fix. |
+| Vitest | 1,344 passed and one skipped. |
+| Build | Passed. Both FAQ routes used their fallback because no FAQ service ran on the local port. |
+| Chromium | 14 passed on phone and desktop viewports. |
+
+The browser tests used a local listing fixture for property 182. They
+checked the owner links, the gallery poster, the page without a tour and
+the frame permissions for Kuula and 360 Tours. An early run of the owner
+checks had no local amenities service. The last run used a local fixture.
+No test opened a live tour. Playback on a real headset, an installed app
+link and the published listing on production need devices or a release.
+
+Independent review found that the map image of a listing still had a
+nine-digit ID limit. The map now accepts canonical safe IDs. The test
+includes 2147483669 and the largest safe integer. The full repeat
+passed 1,344 unit tests with one skip, 14 browser tests and six gallery
+checks. Those six checks used local listings without a URL override.

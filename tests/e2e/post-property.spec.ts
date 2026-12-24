@@ -60,7 +60,7 @@ test('signed out: the draft survives the trip to sign in', async ({ page }) => {
 
 test('signed in: posts the payload and shows the listing link', async ({ page }) => {
   const w = watch(page);
-  await signedIn(page);
+  await signedInForTourHandoff(page);
   let body: Record<string, unknown> | null = null;
   await page.route(/\/api\/v1\/properties$/, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
@@ -136,7 +136,7 @@ test('old URLs redirect (301) to the live pages', async ({ page }) => {
 });
 
 test('edit mode: loads the listing and saves with PUT', async ({ page }) => {
-  await signedIn(page);
+  await signedInForTourHandoff(page);
   const listing = {
     id: 4242, title: '2 BHK Apartment for rent in Sector 56', property_type: 'apartment', purpose: 'rent', base_price: 28000, monthly_rent: 28000,
     full_address: 'Tower B, Sector 56, Gurugram', locality: 'Sector 56', city: 'Gurugram', bedrooms: 2, bathrooms: 2, owner_name: 'Asha Verma',
@@ -191,7 +191,7 @@ test('edit mode: loads the listing and saves with PUT', async ({ page }) => {
 });
 
 test('edit mode: a listing with a linked 360 tour gets no Create 360 tour link', async ({ page }) => {
-  await signedIn(page);
+  await signedInForTourHandoff(page);
   // GET returns tour_id (attach_tour_links). PUT does not run attach_tour_links, so it returns tour_id null.
   const listing = {
     id: 4343, title: '2 BHK Apartment for rent in Sector 57', property_type: 'apartment', purpose: 'rent', base_price: 28000, monthly_rent: 28000,
@@ -366,3 +366,11 @@ test('the Hindi wizard renders', async ({ page }) => {
   await expect(page.locator('.post-draft')).toHaveText('ड्राफ़्ट इसी टैब में सेव है');
   await w.check();
 });
+
+// The owner handoff tests use a local listing. Do not request the live amenity catalogue.
+async function signedInForTourHandoff(page: Page) {
+  await signedIn(page);
+  await page.route((u) => u.pathname.endsWith('/api/v1/amenities'), (route) =>
+    route.fulfill({ json: { items: [], next_cursor: null, has_more: false, limit: 100, total: 0 } }),
+  );
+}

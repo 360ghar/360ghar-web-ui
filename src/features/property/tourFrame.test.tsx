@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import type { Property, PropertyDetail } from '@/lib/api/types';
 import { TourFrame } from './TourEmbed';
 import {
   OTHER_TOUR_SANDBOX,
@@ -150,6 +151,31 @@ describe('toursEmbedUrl', () => {
     ['65 characters', 'a'.repeat(65)],
   ])('returns null for %s', (_name, id) => {
     expect(toursEmbedUrl(id)).toBeNull();
+  });
+});
+
+describe('public tour fields on a listing', () => {
+  type TourField = 'tour_id' | 'virtual_tour_url' | 'tour_cover_pano_url';
+  type TourData = Pick<Property, TourField> & Pick<PropertyDetail, TourField>;
+
+  it('never promotes a cover image to a tour when capture is in progress', () => {
+    const p: TourData = { tour_id: null, virtual_tour_url: null, tour_cover_pano_url: 'https://images.example/old-cover.jpg' };
+    expect(listingTourUrl(p)).toBeNull();
+    expect(withSafeTour(p).virtual_tour_url).toBeNull();
+  });
+
+  it.each([
+    [null, TOURS_EMBED, TOURS_EMBED_SANDBOX],
+    [TOURS_EMBED, TOURS_EMBED, TOURS_EMBED_SANDBOX],
+    [KUULA, KUULA, OTHER_TOUR_SANDBOX],
+  ] as const)('uses the selected URL and sandbox when a linked property has URL %s', (url, target, sandbox) => {
+    const detail: TourData = { virtual_tour_url: url, tour_id: UUID, tour_cover_pano_url: null };
+    const gallery = withSafeTour(detail);
+    expect(gallery.virtual_tour_url).toBe(target);
+    const frame = renderToStaticMarkup(<TourFrame title="360° टूर" url={gallery.virtual_tour_url!} />);
+    expect(frame).toContain(`src="${target.replaceAll('&', '&amp;')}"`);
+    expect(frame).toContain(`sandbox="${sandbox}"`);
+    expect(frame).toContain('title="360° टूर"');
   });
 });
 

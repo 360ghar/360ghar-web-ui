@@ -8,17 +8,20 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { imageUrl, srcSet } from '@/lib/format';
+import { safeVideoUrl, videoFrame } from './videoFrame';
 import type { Locale } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { FACT_ICONS } from '@/ui/icons/amenities';
 import { afterLoad } from '@/ui/photoStrip';
 import { GALLERY_SIZES, GALLERY_WIDTHS, photoRooms, type PhotoGroup } from './photos';
 import { TourFrame } from './TourEmbed';
-import { tourOpenUrl } from './tourFrame';
+import { TOURS_ORIGIN, tourOpenUrl } from './tourFrame';
+import type { IllustratedTourId } from './illustratedTour';
 
 export type Media = {
   photos: { url: string; caption?: string | null; group?: PhotoGroup }[];
   tour?: string | null;
+  illustratedTourId?: IllustratedTourId | null;
   plan?: string | null;
   video?: string | null;
 };
@@ -32,6 +35,7 @@ const T = {
     short: (n: number) => `${n} photos`,
     photos: 'Photos',
     tour: '360° tour',
+    illustrated: 'Illustrated 360° tour',
     startTour: 'Start the 360° tour',
     plan: 'Floor plan',
     video: 'Video',
@@ -54,6 +58,7 @@ const T = {
     short: (n: number) => `${n} फ़ोटो`,
     photos: 'फ़ोटो',
     tour: '360° टूर',
+    illustrated: 'फ़्लोर प्लान से बना 360° टूर',
     startTour: '360° टूर शुरू करें',
     plan: 'फ़्लोर प्लान',
     video: 'वीडियो',
@@ -73,15 +78,9 @@ const T = {
   },
 };
 
-function embedFor(url: string): string {
-  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
-  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
-  const vimeo = url.match(/vimeo\.com\/(\d+)/);
-  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
-  return url;
-}
 
-export default function Gallery({ media, title, locale = 'en' }: { media: Media; title: string; locale?: Locale }) {
+export default function Gallery({ media: input, title, locale = 'en' }: { media: Media; title: string; locale?: Locale }) {
+  const media = useMemo(() => ({ ...input, video: safeVideoUrl(input.video) }), [input]);
   const t = T[locale];
   const dlg = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>('photos');
@@ -211,13 +210,20 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
         </div>
       )}
 
-      {modes.length ? (
+      {modes.length || media.illustratedTourId ? (
         <div className="pg-tools">
           {media.tour ? (
             <button type="button" className="btn" onClick={() => open('tour')}>
               <Icon name={FACT_ICONS.tour} size={18} />
               {t.tour}
             </button>
+          ) : media.illustratedTourId ? (
+            <a className="btn btn-ink" href={`${TOURS_ORIGIN}/showcase/${media.illustratedTourId}`} target="_blank" rel="noopener noreferrer">
+              <Icon name={FACT_ICONS.tour} size={18} />
+              {t.illustrated}
+              <Icon name="arrow-up-right" size={16} />
+              <span className="sr-only"> ({t.newTab})</span>
+            </a>
           ) : null}
           {n ? (
             <button type="button" className="btn" onClick={() => open('photos', 0)}>
@@ -307,7 +313,7 @@ export default function Gallery({ media, title, locale = 'en' }: { media: Media;
               // eslint-disable-next-line jsx-a11y/media-has-caption
               <video className="pv-frame" src={media.video} controls playsInline />
             ) : (
-              <iframe className="pv-frame" src={embedFor(media.video)} title={`${t.video}: ${title}`} allow="fullscreen; autoplay; encrypted-media" allowFullScreen />
+              <iframe className="pv-frame" {...videoFrame(media.video)} referrerPolicy="strict-origin-when-cross-origin" title={`${t.video}: ${title}`} allow="fullscreen; autoplay; encrypted-media" allowFullScreen />
             )
           ) : null}
           {mode === 'photos' && n > 1 ? (

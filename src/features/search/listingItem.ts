@@ -8,6 +8,7 @@
 import type { Amenity, Property, PropertyCard, PropertyPage } from '@/lib/api/types';
 import { cardPhotos, type CardProperty } from '@/features/property/PropertyCardView';
 import { galleryPhotos } from '@/features/property/photos';
+import { listingTourUrl } from '@/features/property/tourFrame';
 
 export type ListingItem = CardProperty & Pick<Property, 'latitude' | 'longitude' | 'liked'>;
 /** A results page whose rows are mapped to [ListingItem]. */
@@ -42,7 +43,9 @@ export function toListingItem(p: PropertyCard & Pick<Property, 'liked'>): Listin
     longitude: p.longitude,
     distance_km: p.distance_km,
     main_image_url: main,
-    virtual_tour_url: p.virtual_tour_url,
+    // /properties/cards resolves a public linked-only tour into virtual_tour_url
+    // before dropping tour_id. Full rows can carry the ID alone. Serialize only the badge.
+    hasTour: Boolean(listingTourUrl(p)),
     liked: p.liked,
     images,
     photo_count: galleryPhotos(p).length,

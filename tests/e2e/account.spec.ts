@@ -283,6 +283,8 @@ test('account: listings use the tour rule of the property pages for Create 360 t
   await page.route(/\/api\/v1\/properties\/me/, (r) =>
     r.fulfill({
       json: page_([
+        // A private capture has neither public field. Its listing id can exceed int32.
+        home(2147483669, { main_image_url: '/og-image-home.jpg', virtual_tour_url: null, tour_id: null }),
         // The property pages show no tour for an http URL, so the owner gets the link.
         home(7, { main_image_url: '/og-image-home.jpg', virtual_tour_url: 'http://kuula.co/share/collection/old' }),
         // A linked, published tour (tour_id from the backend) is a tour, also with no virtual_tour_url.
@@ -295,11 +297,16 @@ test('account: listings use the tour rule of the property pages for Create 360 t
   await page.goto('/account?tab=listings');
   await hydrated(page);
   const list = page.getByRole('list', { name: 'My listings' });
-  await expect(list.getByRole('listitem')).toHaveCount(3);
-  // The link is not clicked.
-  const create = list.getByRole('link', { name: 'Create 360 tour' });
-  await expect(create).toHaveCount(1);
-  await expect(create).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/7');
+  const items = list.getByRole('listitem');
+  await expect(items).toHaveCount(4);
+  const create = (id: number) => items.filter({ hasText: `Builder Floor ${id} in` }).getByRole('link', { name: 'Create 360 tour' });
+  await expect(create(7)).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/7');
+  await expect(create(8)).toHaveCount(0);
+  await expect(create(9)).toHaveCount(0);
+  await expect(list.getByRole('link', { name: 'Create 360 tour' })).toHaveCount(2);
+  const capture = create(2147483669);
+  await expect(capture).toHaveAttribute('href', 'https://api.360ghar.com/tours/create/2147483669');
+  await clickExternalLink(page, capture, 'https://api.360ghar.com/tours/create/2147483669');
   await w.check();
 });
 

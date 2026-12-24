@@ -25,6 +25,7 @@ import DataHubPanels from './DataHubPanels';
 import { detailRows } from './details';
 import { areaTypeLabel, costs, headlinePrice, keyFacts, mainFacts, perSqft, tidy } from './facts';
 import Gallery, { type Media } from './Gallery';
+import { illustratedTourId } from './illustratedTour';
 import { priceContext } from './market';
 import { localityLandmarks, localityPath, nearestHubs } from './nearby';
 import PriceContextView from './PriceContext.astro';
@@ -49,6 +50,7 @@ const planUrl = floorPlanUrl(p);
 const media: Media = {
   photos,
   tour: p.virtual_tour_url,
+  illustratedTourId: illustratedTourId(p),
   plan: planUrl,
   video: p.video_tour_url ?? p.video_urls?.[0] ?? null,
 };

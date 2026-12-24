@@ -17,6 +17,7 @@ import { startPhotoStrips, STRIP_WIDTHS } from '@/ui/photoStrip';
 import { isPlaceholderPrice, PRICE_ON_REQUEST } from '@/lib/listings/prices';
 import { perSqft } from './facts';
 import { CARD_SIZES, galleryPhotos } from './photos';
+import { listingTourUrl } from './tourFrame';
 
 export type CardProperty = Pick<
   Property,
@@ -35,9 +36,12 @@ export type CardProperty = Pick<
   | 'city'
   | 'main_image_url'
   | 'virtual_tour_url'
+  | 'tour_id'
   | 'distance_km'
 > &
   Partial<Pick<Property, 'price_per_sqft' | 'furnishing_level'>> & {
+    /** Compact search rows carry only the badge decision. Full listings use the gallery rule below. */
+    hasTour?: boolean;
     /** The API's photos, or only the strip's (search results page 1, see features/search/listingItem). */
     images?: CardImage[] | null;
     /** How many photos the home has, when `images` holds only the strip's. */
@@ -138,6 +142,7 @@ export function PropertyCardView({ property: p, locale = 'en', priority = false,
   const area = areaSqft(p.area_sqft, locale);
   const href = localizePath(`/property/${p.id}`, locale);
   const list = layout === 'list';
+  const hasTour = p.hasTour ?? Boolean(listingTourUrl(p));
   const photoCount = p.photo_count ?? (p.images ? galleryPhotos(p).length : 0);
   // From the price shown, so the two numbers always agree (the API field is stale on some homes).
   const rate = perSqft(p);
@@ -295,9 +300,9 @@ export function PropertyCardView({ property: p, locale = 'en', priority = false,
               </li>
             ) : null}
           </ul>
-          {photoCount > 1 || p.virtual_tour_url || compare ? (
+          {photoCount > 1 || hasTour || compare ? (
             <div className="mt-auto flex min-h-11 flex-wrap items-center gap-x-3 pt-0.5 text-sm">
-              {p.virtual_tour_url ? (
+              {hasTour ? (
                 <span className="flex items-center gap-1 font-semibold text-kesar-700">
                   <Icon name={FACT_ICONS.tour} size={16} />
                   {t.tour}
