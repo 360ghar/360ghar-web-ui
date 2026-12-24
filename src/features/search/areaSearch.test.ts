@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import data from '@/data/area-index.json';
 import type { PlaceHit } from '@/lib/maps';
 import { areaLabel, exactArea, mergeSuggestions, normalizeArea, searchAreas } from './areaSearch';
 
@@ -54,6 +55,14 @@ describe('searchAreas', () => {
 
   it('matches an alias', () => {
     expect(names(searchAreas('dlf the aralias'))).toContain('DLF Aralias');
+  });
+
+  it('preserves exact matches and the result prefix across limits and locales', () => {
+    for (const { n } of data.areas) {
+      const prefix = n.slice(0, 3);
+      expect(searchAreas(n, 'en', 1)[0]?.name).toBe(n);
+      expect(names(searchAreas(prefix, 'hi', 3))).toEqual(names(searchAreas(prefix).slice(0, 3)));
+    }
   });
 
   it('returns nothing for an unknown query', () => {

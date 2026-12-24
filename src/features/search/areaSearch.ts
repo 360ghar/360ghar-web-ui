@@ -61,6 +61,15 @@ for (const entry of INDEXED) for (const alias of entry.aliases) if (!BY_ALIAS.ha
 const POPULAR = DATA.popular.map((name) => BY_KEY.get(normalizeArea(name))).filter((x): x is Indexed => Boolean(x));
 const POPULAR_KEYS = new Set(POPULAR.map((entry) => entry.key));
 
+// Only the match rank depends on the query. Keep the original alias and
+// popular lookups in data order and sort a separate search list once.
+const byName = new Intl.Collator('en', { numeric: true });
+const RANKED = [...INDEXED].sort((a, b) =>
+  Number(POPULAR_KEYS.has(b.key)) - Number(POPULAR_KEYS.has(a.key)) ||
+  byName.compare(a.area.n, b.area.n) ||
+  a.area.n.length - b.area.n.length,
+);
+
 export function areaLabel(type: AreaType, locale: Locale = 'en'): string {
   const pair = LABELS[type];
   return locale === 'hi' ? pair[1] : pair[0];
@@ -70,9 +79,9 @@ export function areaLabel(type: AreaType, locale: Locale = 'en'): string {
 function rank(entry: Indexed, query: string): number | null {
   if (entry.key === query) return 0;
   if (entry.key.startsWith(query)) return 1;
-  const words = entry.key.split(' ');
-  if (words.some((_, i) => words.slice(i).join(' ').startsWith(query))) return 2;
-  if (entry.aliases.some((alias) => alias === query)) return 3;
+  if (entry.key.includes(' ' + query)) return 2;
+  if (!entry.aliases.length) return entry.key.includes(query) ? 5 : null;
+  if (entry.aliases.includes(query)) return 3;
   if (entry.aliases.some((alias) => alias.startsWith(query))) return 4;
   if (entry.key.includes(query)) return 5;
   if (entry.aliases.some((alias) => alias.includes(query))) return 6;
@@ -98,21 +107,12 @@ function suggestion(entry: Indexed, locale: Locale): AreaSuggestion {
 export function searchAreas(query: string, locale: Locale = 'en', limit = LIMIT): AreaSuggestion[] {
   const q = normalizeArea(query);
   if (!q) return POPULAR.slice(0, limit).map((entry) => suggestion(entry, locale));
-  const found: { entry: Indexed; rank: number }[] = [];
-  for (const entry of INDEXED) {
+  const buckets: Indexed[][] = [[], [], [], [], [], [], []];
+  for (const entry of RANKED) {
     const r = rank(entry, q);
-    if (r !== null) found.push({ entry, rank: r });
+    if (r !== null) buckets[r]!.push(entry);
   }
-  // A popular place wins a tie ("golf" reaches Golf Course Road before its extension).
-  const popularity = (entry: Indexed) => (POPULAR_KEYS.has(entry.key) ? 0 : 1);
-  found.sort(
-    (a, b) =>
-      a.rank - b.rank ||
-      popularity(a.entry) - popularity(b.entry) ||
-      a.entry.area.n.localeCompare(b.entry.area.n, 'en', { numeric: true }) ||
-      a.entry.area.n.length - b.entry.area.n.length,
-  );
-  return found.slice(0, limit).map((x) => suggestion(x.entry, locale));
+  return ([] as Indexed[]).concat(...buckets).slice(0, limit).map((entry) => suggestion(entry, locale));
 }
 
 /**
