@@ -54,11 +54,12 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {},
   const [more, setMore] = useState(false);
   const set = (patch: Partial<Filters>) => onChange({ ...f, ...patch });
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const canExpandTypes = OTHER_TYPES.some((pt) => !f.property_type.includes(pt));
+  const selectedExtras = OTHER_TYPES.filter((pt) => f.property_type.includes(pt));
+  const canExpandTypes = selectedExtras.length < OTHER_TYPES.length;
+  // With no disclosure, keep all extras in place when the first one is deselected.
+  const showExtras = allTypes || !canExpandTypes;
   const typeOption = (pt: (typeof PROPERTY_TYPES)[number]) => {
     const selected = f.property_type.includes(pt);
-    const extra = OTHER_TYPES.includes(pt);
-    if (extra && !allTypes && !selected) return null;
     return (
       <button
         key={pt}
@@ -67,7 +68,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {},
         className="toggle"
         onClick={() => {
           // A deselected extra disappears in compact mode. Keep keyboard focus in this group.
-          if (extra && !allTypes) {
+          if (!allTypes && OTHER_TYPES.includes(pt)) {
             if (typeToggle.current) typeToggle.current.focus();
             else setAllTypes(true); // All types were selected, so there was no disclosure.
           }
@@ -105,7 +106,10 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {},
 
       {!locked.property_type ? (
         <Group title={t.type}>
-          <div className="filter-row">{PRIMARY_TYPES.map(typeOption)}</div>
+          <div className="filter-row">
+            {PRIMARY_TYPES.map(typeOption)}
+            {showExtras ? null : selectedExtras.map(typeOption)}
+          </div>
           {canExpandTypes ? (
             <button
               type="button"
@@ -119,7 +123,9 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {},
               <Icon name={allTypes ? 'chevron-up' : 'chevron-down'} size={16} />
             </button>
           ) : null}
-          <div id={otherTypesId} className="filter-row empty:hidden">{OTHER_TYPES.map(typeOption)}</div>
+          <div id={otherTypesId} className="filter-row empty:hidden" hidden={!showExtras}>
+            {showExtras ? OTHER_TYPES.map(typeOption) : null}
+          </div>
         </Group>
       ) : null}
 
