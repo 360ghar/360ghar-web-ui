@@ -4,8 +4,8 @@
  * - Server (Astro pages): absolute API origin, no auth, short timeout so a
  *   down backend gives an error state instead of a hung page.
  * - Browser (islands): calls the API origin directly in production (CORS allows
- *   https://360ghar.com, preflight cached 24 h). In dev and deploy previews set
- *   PUBLIC_API_BASE="" to use the same-origin /api/v1 proxy (Vite or Netlify).
+ *   https://360ghar.com, preflight cached 24 h). In dev it calls /dev-api, the
+ *   Vite proxy in astro.config.mjs. PUBLIC_API_BASE overrides both.
  *   Adds the Supabase bearer token when an auth provider is registered.
  * - GET requests retry twice on network errors, 429 and 502/503/504.
  * - A 401 on an authenticated request refreshes the session once and retries.
@@ -20,7 +20,7 @@ import type { paths } from './schema';
 const isServer = typeof window === 'undefined';
 const SERVER_ORIGIN = (import.meta.env.API_ORIGIN as string | undefined) ?? 'https://api.360ghar.com';
 const BROWSER_BASE =
-  (import.meta.env.PUBLIC_API_BASE as string | undefined) ?? (import.meta.env.DEV ? '' : 'https://api.360ghar.com');
+  (import.meta.env.PUBLIC_API_BASE as string | undefined) ?? (import.meta.env.DEV ? '/dev-api' : 'https://api.360ghar.com');
 
 type AuthProvider = {
   token: () => Promise<string | null>;

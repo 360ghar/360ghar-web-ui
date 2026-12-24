@@ -54,6 +54,19 @@ describe('api client', () => {
     expect(r.error).toMatchObject({ status: 429, code: 'RATE_LIMIT_EXCEEDED', kind: 'rate_limited', retryAfter: 60 });
   });
 
+  it('sends browser calls to the dev proxy when PUBLIC_API_BASE is not set in dev', async () => {
+    vi.stubEnv('PUBLIC_API_BASE', undefined);
+    vi.stubGlobal('window', {});
+    vi.resetModules();
+    try {
+      const browser = await import('./client');
+      expect(browser.apiUrl('/api/v1/amenities')).toBe('/dev-api/api/v1/amenities');
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('throws a network ApiError when the backend is down', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))));
     const r = await attempt(api.GET('/api/v1/amenities'));
