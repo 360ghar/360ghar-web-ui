@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Validates JSON-LD.
- *   default          the site-wide blocks and the old generators' samples (src/lib/seo/fixtures.ts)
+ *   default          the site-wide blocks (src/lib/seo/fixtures.ts)
  *   --url <u,...>    fetch pages (GET) and validate the JSON-LD they carry
  *   --file <path>    validate the JSON-LD in a saved HTML file
  * Exit code 1 if any block has an error (or a warning with --strict).

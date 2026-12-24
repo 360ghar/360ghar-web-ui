@@ -62,7 +62,7 @@ Decisions:
 | Script | Package script | Default | Notes |
 |---|---|---|---|
 | `scripts/indexnow-submit.mjs` | `seo:indexnow` | dry run | `--submit` to POST. Source: `--base` sitemap index (GET), `--file`, `--url`. `--include`, `--limit`, `--batch-size`, `--strict`. Checks the key file before a submit. The sitemap builders are not imported: they need Astro aliases and the API. |
-| `scripts/validate-structured-data.mjs` | `seo:schemas` | validates site blocks and generator samples | `--url`, `--file`, `--strict`, `--quiet`. Exit 1 on errors. Shared module `src/lib/seo/validate.ts`. |
+| `scripts/validate-structured-data.mjs` | `seo:schemas` | validates site blocks | `--url`, `--file`, `--strict`, `--quiet`. Exit 1 on errors. Shared module `src/lib/seo/validate.ts`. |
 | `scripts/generate-og-image.mjs` | `seo:og-image` | writes to a temp file | Needs `sharp` (not installed: exit 3 with the install line). `--src` required (old source image is not in v2). `--write` replaces `public/og-image-home.jpg`. |
 | `scripts/optimize-images.mjs` | `images:optimize` | dry run (lists files) | Needs `sharp` for `--write`. Uses file times, not the old hash manifest. |
 | `scripts/gsc-audit.mjs` | `seo:gsc` | dry mode, no network | `--run` plus `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, optional `GSC_SITE_URL`. JWT is signed with `node:crypto` (the old script needed `jsonwebtoken`). Crawl-errors call dropped (Google removed that API). |
