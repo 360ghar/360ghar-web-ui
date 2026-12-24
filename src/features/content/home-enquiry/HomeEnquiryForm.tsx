@@ -4,16 +4,16 @@
  * `source=home-enquiry`. "Sent" shows only after Formspree confirms.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { applyFieldErrors } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { Check, TextAreaField, TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
 import { toast } from '@/ui/react/Toaster';
-import { FORMSPREE, sendFormspree } from '@/features/content/shared/formspree';
+import { FORMSPREE } from '@/features/content/shared/formspree';
 import { shared } from '@/features/content/shared/text';
+import { useFormspree } from '@/features/content/shared/useFormspree';
 import { enquiryPayload, enquirySchema, isSpam, type EnquiryValues } from './schema';
 import type { EnquiryStrings } from './strings';
 
@@ -22,38 +22,17 @@ type Props = { locale: Locale; s: EnquiryStrings };
 function Form({ locale, s }: Props) {
   const x = shared(locale);
   const schema = useMemo(() => enquirySchema(s.err), [s.err]);
-  const [sent, setSent] = useState(false);
-  const [fail, setFail] = useState<string | null>(null);
+  const form = useForm<EnquiryValues>({ resolver: zodResolver(schema), defaultValues: { full_name: '', email: '', address: '', message: '', website: '' } });
   const {
     register,
     handleSubmit,
-    setError,
-    getValues,
-    reset,
-    setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<EnquiryValues>({ resolver: zodResolver(schema), defaultValues: { full_name: '', email: '', address: '', message: '', website: '' } });
+  } = form;
+  const { sent, fail, send, again } = useFormspree(locale, FORMSPREE.contact, form);
 
-  const done = () => {
-    reset();
-    setSent(true);
-    toast(s.sentTitle, 'success');
-  };
-
-  const onSubmit = handleSubmit(
-    async (values) => {
-      setFail(null);
-      // A bot filled the hidden field: look sent, post nothing.
-      if (isSpam(values)) return done();
-      const r = await sendFormspree(FORMSPREE.contact, enquiryPayload(values));
-      if (r.ok) return done();
-      if (!applyFieldErrors(r, { setError, getValues }).length) setFail(`${x.notSent} ${r.network ? x.network : r.message} ${x.tryAgain}`.replace(/\s+/g, ' '));
-    },
-    (errs) => {
-      const first = Object.keys(errs)[0] as keyof EnquiryValues | undefined;
-      if (first && first !== 'website') setFocus(first);
-    },
-  );
+  const onSubmit = handleSubmit(async (values) => {
+    if (await send(isSpam(values) ? null : enquiryPayload(values))) toast(s.sentTitle, 'success');
+  });
 
   if (sent) {
     return (
@@ -61,7 +40,7 @@ function Form({ locale, s }: Props) {
         <Icon name="check" size={28} />
         <p className="enq-sent-title">{s.sentTitle}</p>
         <p>{s.sentBody}</p>
-        <button type="button" className="btn btn-quiet" onClick={() => setSent(false)}>
+        <button type="button" className="btn btn-quiet" onClick={again}>
           {s.again}
         </button>
       </div>

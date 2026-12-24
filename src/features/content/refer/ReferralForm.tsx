@@ -4,7 +4,6 @@
  * Success shows only after Formspree confirms (the old form faked success).
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { Locale } from '@/lib/i18n/locale';
@@ -12,8 +11,9 @@ import { EMAIL_RE, normalizeMobile } from '@/lib/phone';
 import { Icon } from '@/ui/icons/Icon';
 import { Check, SelectField, TextAreaField, TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
-import { FORMSPREE, sendFormspree } from '@/features/content/shared/formspree';
+import { FORMSPREE } from '@/features/content/shared/formspree';
 import { shared } from '@/features/content/shared/text';
+import { useFormspree } from '@/features/content/shared/useFormspree';
 
 export type ReferralStrings = {
   you: string;
@@ -68,15 +68,7 @@ function Form({ locale, s }: Props) {
     terms_accepted: z.literal(true, { message: s.err.terms }),
   });
   type Values = z.infer<typeof schema>;
-  const [sent, setSent] = useState(false);
-  const [fail, setFail] = useState<string | null>(null);
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setFocus,
-    formState: { errors, isSubmitting },
-  } = useForm<Values>({
+  const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       referrer_name: '',
@@ -92,30 +84,23 @@ function Form({ locale, s }: Props) {
       additional_notes: '',
     },
   });
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = form;
+  const { sent, fail, send, again } = useFormspree(locale, FORMSPREE.contact, form);
 
-  const onSubmit = handleSubmit(
-    async (v) => {
-      setFail(null);
-      const r = await sendFormspree(FORMSPREE.contact, {
-        form_type: 'referral',
-        _subject: `Property referral: ${v.property_type} for ${v.intent}`,
-        ...v,
-        referrer_phone: normalizeMobile(v.referrer_phone),
-        owner_phone: normalizeMobile(v.owner_phone),
-        consent: 'yes',
-        terms_accepted: 'yes',
-      });
-      if (r.ok) {
-        reset();
-        setSent(true);
-        return;
-      }
-      setFail(`${x.notSent} ${r.network ? x.network : r.message || Object.values(r.fields).join(' ')} ${x.tryAgain}`.replace(/\s+/g, ' '));
-    },
-    (errs) => {
-      const first = Object.keys(errs)[0] as keyof Values | undefined;
-      if (first) setFocus(first);
-    },
+  const onSubmit = handleSubmit((v) =>
+    send({
+      form_type: 'referral',
+      _subject: `Property referral: ${v.property_type} for ${v.intent}`,
+      ...v,
+      referrer_phone: normalizeMobile(v.referrer_phone),
+      owner_phone: normalizeMobile(v.owner_phone),
+      consent: 'yes',
+      terms_accepted: 'yes',
+    }),
   );
 
   if (sent) {
@@ -124,7 +109,7 @@ function Form({ locale, s }: Props) {
         <Icon name="check" size={28} />
         <p className="contact-sent-title">{s.sentTitle}</p>
         <p>{s.sentBody}</p>
-        <button type="button" className="btn btn-quiet" onClick={() => setSent(false)}>
+        <button type="button" className="btn btn-quiet" onClick={again}>
           {s.again}
         </button>
       </div>
@@ -176,7 +161,7 @@ function Form({ locale, s }: Props) {
           </SelectField>
           <TextField id="ref-price" label={s.price} optional={s.optional} inputMode="numeric" error={errors.expected_price?.message} {...register('expected_price')} />
           <div className="ref-wide">
-            <TextAreaField id="ref-notes" label={s.notes} optional={s.optional} rows={2} hint={s.notesHint} {...register('additional_notes')} />
+            <TextAreaField id="ref-notes" label={s.notes} optional={s.optional} rows={2} hint={s.notesHint} error={errors.additional_notes?.message} {...register('additional_notes')} />
           </div>
         </div>
       </fieldset>

@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { Locale } from '@/lib/i18n/locale';
@@ -7,30 +6,23 @@ import { EMAIL_RE } from '@/lib/phone';
 import { Icon } from '@/ui/icons/Icon';
 import { TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
-import { FORMSPREE, sendFormspree } from './formspree';
+import { FORMSPREE } from './formspree';
 import { shared } from './text';
+import { useFormspree } from './useFormspree';
 
 type Props = { locale: Locale; done: string };
 
 function Newsletter({ locale, done }: Props) {
   const s = shared(locale);
   const schema = z.object({ email: z.string().trim().min(1, s.emailRequired).regex(EMAIL_RE, s.emailInvalid) });
-  const [sent, setSent] = useState(false);
-  const [fail, setFail] = useState<string | null>(null);
+  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: '' } });
   const {
     register,
     handleSubmit,
-    setError,
     formState: { errors, isSubmitting },
-  } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: '' } });
-
-  const onSubmit = handleSubmit(async ({ email }) => {
-    setFail(null);
-    const r = await sendFormspree(FORMSPREE.newsletter, { email });
-    if (r.ok) return setSent(true);
-    if (r.fields.email) setError('email', { message: r.fields.email });
-    else setFail(`${s.notSent} ${r.network ? s.network : r.message} ${s.tryAgain}`.replace(/\s+/g, ' '));
-  });
+  } = form;
+  const { sent, fail, send } = useFormspree(locale, FORMSPREE.newsletter, form);
+  const onSubmit = handleSubmit((values) => send(values));
 
   if (sent) {
     return (

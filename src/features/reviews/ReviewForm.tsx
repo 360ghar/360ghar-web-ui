@@ -5,16 +5,16 @@
  * Reusable: `<ReviewForm client:visible locale s={reviewStrings(locale)} propertyId? />`.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { applyFieldErrors } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { SelectField, TextAreaField, TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
 import { toast } from '@/ui/react/Toaster';
-import { FORMSPREE, sendFormspree } from '@/features/content/shared/formspree';
+import { FORMSPREE } from '@/features/content/shared/formspree';
 import { shared } from '@/features/content/shared/text';
+import { useFormspree } from '@/features/content/shared/useFormspree';
 import { isSpam, reviewPayload, reviewSchema, type ReviewValues } from './schema';
 import type { ReviewStrings } from './strings';
 
@@ -23,39 +23,19 @@ type Props = { locale: Locale; s: ReviewStrings; /** Prefix for the field ids wh
 function Form({ locale, s, id = 'rev', propertyId }: Props) {
   const x = shared(locale);
   const schema = useMemo(() => reviewSchema(s.err), [s.err]);
-  const [sent, setSent] = useState(false);
-  const [fail, setFail] = useState<string | null>(null);
+  const form = useForm<ReviewValues>({ resolver: zodResolver(schema), defaultValues: { text: '', name: '', role: '', website: '' } });
   const {
     register,
     handleSubmit,
-    setError,
-    getValues,
-    reset,
     control,
-    setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<ReviewValues>({ resolver: zodResolver(schema), defaultValues: { text: '', name: '', role: '', website: '' } });
+  } = form;
+  const { sent, fail, send, again } = useFormspree(locale, FORMSPREE.contact, form);
   const rating = Number(useWatch({ control, name: 'rating' }) ?? 0);
 
-  const done = () => {
-    reset();
-    setSent(true);
-    toast(s.sentTitle, 'success');
-  };
-
-  const onSubmit = handleSubmit(
-    async (values) => {
-      setFail(null);
-      if (isSpam(values)) return done();
-      const r = await sendFormspree(FORMSPREE.contact, reviewPayload(values, propertyId));
-      if (r.ok) return done();
-      if (!applyFieldErrors(r, { setError, getValues }).length) setFail(`${x.notSent} ${r.network ? x.network : r.message} ${x.tryAgain}`.replace(/\s+/g, ' '));
-    },
-    (errs) => {
-      const first = Object.keys(errs)[0] as keyof ReviewValues | undefined;
-      if (first && first !== 'website' && first !== 'rating') setFocus(first);
-    },
-  );
+  const onSubmit = handleSubmit(async (values) => {
+    if (await send(isSpam(values) ? null : reviewPayload(values, propertyId))) toast(s.sentTitle, 'success');
+  });
 
   if (sent) {
     return (
@@ -63,7 +43,7 @@ function Form({ locale, s, id = 'rev', propertyId }: Props) {
         <Icon name="check" size={28} />
         <p className="rev-sent-title">{s.sentTitle}</p>
         <p>{s.sentBody}</p>
-        <button type="button" className="btn btn-quiet" onClick={() => setSent(false)}>
+        <button type="button" className="btn btn-quiet" onClick={again}>
           {s.again}
         </button>
       </div>
@@ -92,7 +72,7 @@ function Form({ locale, s, id = 'rev', propertyId }: Props) {
           </p>
         ) : null}
       </fieldset>
-      <SelectField id={`${id}-role`} label={s.role} optional={s.optional} {...register('role')}>
+      <SelectField id={`${id}-role`} label={s.role} optional={s.optional} error={errors.role?.message} {...register('role')}>
         <option value="">{s.rolePick}</option>
         {s.roles.map(([v, l]) => (
           <option key={v} value={v}>

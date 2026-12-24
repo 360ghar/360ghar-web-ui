@@ -1,15 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { applyFieldErrors } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/locale';
 import { EMAIL_RE } from '@/lib/phone';
 import { Icon } from '@/ui/icons/Icon';
 import { TextAreaField, TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
-import { FORMSPREE, sendFormspree } from '@/features/content/shared/formspree';
+import { FORMSPREE } from '@/features/content/shared/formspree';
 import { shared } from '@/features/content/shared/text';
+import { useFormspree } from '@/features/content/shared/useFormspree';
 
 /** Labels and messages, resolved on the server from the old translations. */
 export type ContactStrings = {
@@ -39,17 +39,14 @@ function Form({ locale, s, id = 'contact' }: Props) {
     message: z.string().trim().min(5, s.messageShort),
   });
   type Values = z.infer<typeof schema>;
-  const [sent, setSent] = useState(false);
-  const [fail, setFail] = useState<string | null>(null);
+  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { user_name: '', user_email: '', user_subject: '', message: '' } });
   const {
     register,
     handleSubmit,
-    setError,
-    getValues,
     setValue,
-    reset,
     formState: { errors, isSubmitting },
-  } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { user_name: '', user_email: '', user_subject: '', message: '' } });
+  } = form;
+  const { sent, fail, send, again } = useFormspree(locale, FORMSPREE.contact, form);
 
   // ?subject= prefills the subject (read after hydration; the page is static).
   useEffect(() => {
@@ -57,16 +54,7 @@ function Form({ locale, s, id = 'contact' }: Props) {
     if (subject) setValue('user_subject', subject.slice(0, 200));
   }, [setValue]);
 
-  const onSubmit = handleSubmit(async (values) => {
-    setFail(null);
-    const r = await sendFormspree(FORMSPREE.contact, values);
-    if (r.ok) {
-      reset();
-      setSent(true);
-      return;
-    }
-    if (!applyFieldErrors(r, { setError, getValues }).length) setFail(`${x.notSent} ${r.network ? x.network : r.message} ${x.tryAgain}`.replace(/\s+/g, ' '));
-  });
+  const onSubmit = handleSubmit((values) => send(values));
 
   if (sent) {
     return (
@@ -74,7 +62,7 @@ function Form({ locale, s, id = 'contact' }: Props) {
         <Icon name="check" size={28} />
         <p className="contact-sent-title">{s.sentTitle}</p>
         <p>{s.sentBody}</p>
-        <button type="button" className="btn btn-quiet" onClick={() => setSent(false)}>
+        <button type="button" className="btn btn-quiet" onClick={again}>
           {s.again}
         </button>
       </div>

@@ -21,7 +21,7 @@ test.beforeEach(async ({ page, context }) => {
 });
 
 /** Mocks Formspree; returns the posted JSON bodies. */
-async function mockFormspree(page: Page, status = 200) {
+async function mockFormspree(page: Page, status = 200, errors: { field?: string; message: string }[] = [{ message: 'Form not active' }]) {
   const posts: { url: string; body: Record<string, unknown> }[] = [];
   await page.route(/formspree\.io\/f\//, async (route) => {
     const req: Request = route.request();
@@ -29,7 +29,7 @@ async function mockFormspree(page: Page, status = 200) {
     await route.fulfill({
       status,
       contentType: 'application/json',
-      body: status === 200 ? '{"ok":true,"next":"/thanks"}' : '{"errors":[{"message":"Form not active"}]}',
+      body: status === 200 ? '{"ok":true,"next":"/thanks"}' : JSON.stringify({ errors }),
     });
   });
   return posts;
@@ -264,6 +264,16 @@ test('refer and earn: validation, then a referral goes to Formspree with form_ty
   await form.getByRole('button', { name: 'Submit referral' }).click();
   await expect(form.getByText('Please enter a valid Indian mobile number starting with 6-9')).toBeVisible();
   await form.getByLabel('Mobile Number', { exact: true }).fill('9123456780');
+
+  // A field that Formspree refuses shows the reason under that field, not in the banner.
+  await mockFormspree(page, 422, [
+    { field: 'referrer_email', message: 'should be an email' },
+    { field: 'additional_notes', message: 'is too long' },
+  ]);
+  await form.getByRole('button', { name: 'Submit referral' }).click();
+  await expect(form.getByLabel('Your Email')).toHaveAccessibleDescription(/should be an email/);
+  await expect(form.locator('#ref-notes')).toHaveAccessibleDescription(/is too long/);
+  await expect(form.getByRole('alert')).toHaveCount(0);
 
   const posts = await mockFormspree(page);
   await form.getByRole('button', { name: 'Submit referral' }).click();
