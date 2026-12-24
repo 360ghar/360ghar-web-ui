@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { compactPrice, formatDate, formatDateOnly, imageUrl, listingPrice, srcSet } from './format';
 
@@ -8,6 +9,30 @@ describe('format', () => {
     expect(compactPrice(10_000_000)).toBe('₹1 Cr');
     expect(compactPrice(45_000)).toBe('₹45,000');
     expect(compactPrice(12_500_000, 'hi')).toBe('₹1.25 करोड़');
+  });
+
+  it('keeps the zeros of a whole number and picks the unit after rounding', () => {
+    expect(compactPrice(1_000_000_000)).toBe('₹100 Cr');
+    expect(compactPrice(1_200_000_000)).toBe('₹120 Cr');
+    expect(compactPrice(2_500_000_000, 'hi')).toBe('₹250 करोड़');
+    expect(compactPrice(1_054_000_000)).toBe('₹105 Cr');
+    expect(compactPrice(9_999_000)).toBe('₹99.99 L');
+    expect(compactPrice(9_999_999)).toBe('₹1 Cr');
+  });
+
+  it('never grows smaller as the price grows, and reads back to the price it shows', () => {
+    const readBack = (text: string) => {
+      const [figure, unit] = text.slice(1).split(' ');
+      return Number(figure!.replaceAll(',', '')) * (unit === 'Cr' ? 1e7 : unit === 'L' ? 1e5 : 1);
+    };
+    const price = fc.integer({ min: 1, max: 100_000_000_000 });
+    fc.assert(
+      fc.property(price, price, (a, b) => {
+        const [low, high] = a < b ? [a, b] : [b, a];
+        expect(readBack(compactPrice(low))).toBeLessThanOrEqual(readBack(compactPrice(high)));
+        expect(Math.abs(readBack(compactPrice(low)) - low) / low).toBeLessThan(0.0051);
+      }),
+    );
   });
 
   it('shows rent per month', () => {

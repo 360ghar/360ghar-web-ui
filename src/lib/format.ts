@@ -55,14 +55,14 @@ export function parseNumber(raw: string): number | null {
 export function compactPrice(value: number, locale: Locale = 'en'): string {
   const cr = locale === 'hi' ? 'करोड़' : 'Cr';
   const l = locale === 'hi' ? 'लाख' : 'L';
-  if (value >= 1e7) return `₹${trim(value / 1e7)} ${cr}`;
-  if (value >= 1e5) return `₹${trim(value / 1e5)} ${l}`;
+  // 99.999 lakh rounds to 100 lakh, which is a crore.
+  if (short(value / 1e5) >= 100) return `₹${short(value / 1e7)} ${cr}`;
+  if (value >= 1e5) return `₹${short(value / 1e5)} ${l}`;
   return `₹${inr(value, locale)}`;
 }
 
-function trim(n: number): string {
-  return n.toFixed(n >= 100 ? 0 : 2).replace(/\.?0+$/, '');
-}
+/** Two decimals below 100, none from 100. A number prints without the zeros after its decimal point. */
+const short = (n: number): number => Number(n.toFixed(n >= 100 ? 0 : 2));
 
 export function rupees(value: number, locale: Locale = 'en'): string {
   return `₹${inr(value, locale)}`;
