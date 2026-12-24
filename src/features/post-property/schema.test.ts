@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PRICE_MAX, formSchema, makeFormSchema, suggestTitle, toCard, toPayload, toUpdatePayload } from './schema';
 
@@ -135,12 +136,21 @@ describe('post property limits and formats', () => {
     }
     expect(formSchema.safeParse({ ...base, area_sqft: '1650.5' }).success).toBe(true);
   });
-  it('takes available_from as YYYY-MM-DD only', () => {
+  it('takes available_from as YYYY-MM-DD only', async () => {
     expect(formSchema.safeParse({ ...base, available_from: '2026-11-01' }).success).toBe(true);
     expect(formSchema.safeParse({ ...base, available_from: '' }).success).toBe(true);
     expect(formSchema.safeParse({ ...base, available_from: '01/11/2026' }).success).toBe(false);
     expect(formSchema.safeParse({ ...base, available_from: '2026-11-01T00:00:00Z' }).success).toBe(false);
     expect(toPayload(formSchema.parse({ ...base, available_from: '2026-11-01' })).available_from).toBe('2026-11-01');
+    const two = (n: number) => String(n).padStart(2, '0');
+    await fc.assert(
+      fc.property(fc.integer({ min: 2000, max: 2099 }), fc.integer({ min: 0, max: 99 }), fc.integer({ min: 0, max: 99 }), (y, m, d) => {
+        const day = new Date(Date.UTC(y, m - 1, d));
+        const real = day.getUTCFullYear() === y && day.getUTCMonth() === m - 1 && day.getUTCDate() === d;
+        expect(formSchema.safeParse({ ...base, available_from: `${y}-${two(m)}-${two(d)}` }).success).toBe(real);
+      }),
+      { examples: [[2026, 2, 30], [2028, 2, 29]] },
+    );
   });
 });
 

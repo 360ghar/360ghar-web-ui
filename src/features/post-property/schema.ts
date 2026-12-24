@@ -10,6 +10,7 @@ import type { Locale } from '@/lib/i18n/locale';
 import type { CardProperty } from '@/features/property/PropertyCardView';
 import { FURNISHING_LEVELS, GENDER_PREFERENCES, KITCHEN_TYPES, PROPERTY_TYPES, SHARING_TYPES, VENTILATION_TYPES } from '@/lib/api/enums';
 import type { PropertyCreate, PropertyType, PropertyUpdate } from '@/lib/api/types';
+import { isDate } from '@/lib/dates';
 import { MOBILE_RE } from '@/lib/phone';
 
 /** Every property type the backend knows (condo and loft too), checked against the generated enum. */
@@ -32,8 +33,6 @@ const whole = (max: number, locale: Locale) => num(max, locale).refine((v) => v 
 
 /** An enum select: a backend value, or '' for "not set". */
 const pick = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).optional().or(z.literal('').transform(() => undefined));
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * `edit`: the owner fields and the terms box are not asked again when editing
@@ -66,7 +65,7 @@ export const makeFormSchema = (edit = false, locale: Locale = 'en') =>
     age_of_property: whole(200, locale),
     furnishing_level: pick(FURNISHING_LEVELS),
     // The backend takes YYYY-MM-DD only (a date input gives that).
-    available_from: z.string().refine((x) => x === '' || DATE_ONLY.test(x), locale === 'hi' ? 'सही तारीख लिखें।' : 'Enter a valid date.').optional(),
+    available_from: z.string().refine((x) => x === '' || isDate(x), locale === 'hi' ? 'सही तारीख लिखें।' : 'Enter a valid date.').optional(),
     // PG and flatmate listings.
     gender_preference: pick(GENDER_PREFERENCES),
     sharing_type: pick(SHARING_TYPES),
