@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { PROPERTY_TYPES } from '@/lib/api/enums';
 import type { AmenityOption } from './listingItem';
 import type { Locale } from '@/lib/i18n/locale';
 import { compactPrice, parseNumber, typeLabel } from '@/lib/format';
+import { Icon } from '@/ui/icons/Icon';
 import { Check, TextField } from '@/ui/react/Field';
 import { Segmented } from '@/ui/react/Segmented';
 import { FURNISHING, MOVE_IN, isSharedHousing, withPurpose, withPropertyTypes, type Filters } from './filters';
 import { FILTER_COPY, PURPOSE_LABEL } from './filterCopy';
 
+const PRIMARY_TYPES = PROPERTY_TYPES.slice(0, 4);
+const OTHER_TYPES = PROPERTY_TYPES.slice(PRIMARY_TYPES.length);
 const BHK = [
   { label: '1', min: 1, max: 1 },
   { label: '2', min: 2, max: 2 },
@@ -44,10 +47,38 @@ function numOrUndef(v: string) {
 
 export function FilterForm({ value: f, onChange, amenities, locale, locked = {}, fixedAmenity }: Props) {
   const t = FILTER_COPY[locale];
+  const [allTypes, setAllTypes] = useState(false);
+  const typeToggle = useRef<HTMLButtonElement>(null);
+  const otherTypesId = useId();
   const [allAmenities, setAllAmenities] = useState(false);
   const [more, setMore] = useState(false);
   const set = (patch: Partial<Filters>) => onChange({ ...f, ...patch });
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const selectedExtras = OTHER_TYPES.filter((pt) => f.property_type.includes(pt));
+  const canExpandTypes = selectedExtras.length < OTHER_TYPES.length;
+  // With no disclosure, keep all extras in place when the first one is deselected.
+  const showExtras = allTypes || !canExpandTypes;
+  const typeOption = (pt: (typeof PROPERTY_TYPES)[number]) => {
+    const selected = f.property_type.includes(pt);
+    return (
+      <button
+        key={pt}
+        type="button"
+        aria-pressed={selected}
+        className="toggle"
+        onClick={() => {
+          // A deselected extra disappears in compact mode. Keep keyboard focus in this group.
+          if (!allTypes && OTHER_TYPES.includes(pt)) {
+            if (typeToggle.current) typeToggle.current.focus();
+            else setAllTypes(true); // All types were selected, so there was no disclosure.
+          }
+          onChange(withPropertyTypes(f, toggle(f.property_type, pt)));
+        }}
+      >
+        {typeLabel(pt, locale)}
+      </button>
+    );
+  };
   const pgLike = isSharedHousing(f.property_type);
   // With no purpose picked, the sale presets show (most homes are for sale) and pick "Buy" too.
   const presets = f.purpose === 'rent' ? RENT_PRESETS : f.purpose === 'short_stay' ? STAY_PRESETS : BUY_PRESETS;
@@ -76,11 +107,24 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {},
       {!locked.property_type ? (
         <Group title={t.type}>
           <div className="filter-row">
-            {PROPERTY_TYPES.map((pt) => (
-              <button key={pt} type="button" aria-pressed={f.property_type.includes(pt)} className="toggle" onClick={() => onChange(withPropertyTypes(f, toggle(f.property_type, pt)))}>
-                {typeLabel(pt, locale)}
-              </button>
-            ))}
+            {PRIMARY_TYPES.map(typeOption)}
+            {showExtras ? null : selectedExtras.map(typeOption)}
+          </div>
+          {canExpandTypes ? (
+            <button
+              type="button"
+              ref={typeToggle}
+              className="btn btn-quiet -ms-3 justify-self-start"
+              aria-controls={otherTypesId}
+              aria-expanded={allTypes}
+              onClick={() => setAllTypes(!allTypes)}
+            >
+              {allTypes ? t.fewerTypes : t.allTypes(PROPERTY_TYPES.length)}
+              <Icon name={allTypes ? 'chevron-up' : 'chevron-down'} size={16} />
+            </button>
+          ) : null}
+          <div id={otherTypesId} className="filter-row empty:hidden" hidden={!showExtras}>
+            {showExtras ? OTHER_TYPES.map(typeOption) : null}
           </div>
         </Group>
       ) : null}
@@ -112,7 +156,7 @@ export function FilterForm({ value: f, onChange, amenities, locale, locked = {},
                 })
               }
             >
-              ≤ {fmt(n)}
+              {t.upTo(fmt(n))}
             </button>
           ))}
         </div>

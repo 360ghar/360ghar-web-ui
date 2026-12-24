@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { PROPERTY_TYPES } from '@/lib/api/enums';
+import { typeLabel } from '@/lib/format';
+import { FilterForm } from './FilterForm';
 import { buildChips } from './filterChips';
 import { emptyFilters, parseFilters, splitLandingFilters, toSearchParams } from './filters';
 import { mapStatus } from './PaperMap';
+import SearchResults from './SearchResults';
 import { PlacesInput, suggestionPlacement } from './PlacesInput';
 
 describe('landing filters', () => {
@@ -33,6 +37,35 @@ describe('landing filters', () => {
   });
 });
 
+describe('property type disclosure', () => {
+  for (const locale of ['en', 'hi'] as const) {
+    it(`server-renders the first four types and every selection from a shared URL (${locale})`, () => {
+      const render = (query: string, fixed = false) => renderToStaticMarkup(
+        <FilterForm
+          value={parseFilters(new URLSearchParams(query))}
+          onChange={() => {}}
+          amenities={[]}
+          locale={locale}
+          locked={fixed ? { property_type: true } : {}}
+        />,
+      );
+      const initial = render('');
+      expect(initial).toContain(locale === 'hi' ? '₹50 लाख तक' : '≤ ₹50 L');
+      expect(initial).toContain('aria-expanded="false"');
+      for (const [index, type] of PROPERTY_TYPES.entries()) {
+        const label = `>${typeLabel(type, locale)}</button>`;
+        expect(initial.includes(label)).toBe(index < 4);
+        const selected = render(`property_type=${type}&property_type=pg`);
+        expect(selected.split(label)).toHaveLength(2);
+        expect(selected).toContain(`>${typeLabel('pg', locale)}</button>`);
+      }
+      const all = render(PROPERTY_TYPES.map((type) => `property_type=${type}`).join('&'));
+      expect(all).not.toContain('aria-expanded=');
+      expect(render('property_type=warehouse', true)).not.toContain(typeLabel('warehouse', locale));
+    });
+  }
+});
+
 describe('place suggestions', () => {
   it('limits a popup to the available visual viewport on either side of the field', () => {
     expect(suggestionPlacement({ top: 72, bottom: 116 }, 0, 164)).toEqual({ above: false, maxHeight: 36 });
@@ -52,4 +85,23 @@ it('only claims partial map coverage when a marker can actually be displayed', (
   expect(mapStatus('en', 'error', 3, 0)).toBe('None of these homes has a map location.');
   expect(mapStatus('en', 'error', 3, 1)).toContain('Showing homes from the list');
   expect(mapStatus('hi', 'error', 2, 0)).toBe('इनमें से किसी घर की मैप लोकेशन नहीं है।');
+});
+
+describe('empty property results', () => {
+  const initialPage = { items: [], total: 0, has_more: false, next_cursor: null, limit: 12 };
+
+  for (const locale of ['en', 'hi'] as const) {
+    it(`avoids a self-link with no inventory but preserves recovery options for filtered results (${locale})`, () => {
+      const href = locale === 'hi' ? '/hi/properties' : '/properties';
+      const render = (query: string) => renderToStaticMarkup(
+        <SearchResults locale={locale} initialFilters={parseFilters(new URLSearchParams(query))} initialPage={initialPage} amenities={[]} />,
+      );
+      for (const query of ['', 'sort_by=newest', 'sort_by=price_high']) {
+        expect(render(query)).not.toContain(`href="${href}"`);
+      }
+      for (const query of ['purpose=rent', 'q=park', 'bedrooms_min=2', 'price_max=10000']) {
+        expect(render(query)).toContain(`href="${href}"`);
+      }
+    });
+  }
 });

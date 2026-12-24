@@ -61,6 +61,7 @@ const T = {
     end: 'You have seen every home that matches.',
     show: (n: number | null) => (n === null ? 'Show homes' : n === 0 ? 'No homes match' : `Show ${formatNum(n, 'en')} homes`),
     reset: 'Reset',
+    noListings: { title: 'No homes listed yet', body: 'Check back later for new listings in Gurugram.', links: [] },
     emptyTitle: 'No homes match these filters',
     emptyBody: 'Try a bigger budget, a wider area or fewer filters.',
     browseAll: 'Browse all homes',
@@ -102,6 +103,7 @@ const T = {
     end: 'आपने सभी मिलते-जुलते घर देख लिए।',
     show: (n: number | null) => (n === null ? 'घर दिखाएँ' : n === 0 ? 'कोई घर नहीं मिला' : `${formatNum(n, 'hi')} घर दिखाएँ`),
     reset: 'रीसेट',
+    noListings: { title: 'अभी कोई घर लिस्ट नहीं है', body: 'गुरुग्राम में नए घर देखने के लिए कुछ समय बाद फिर आएँ।', links: [] },
     emptyTitle: 'इन फ़िल्टर से कोई घर नहीं मिला',
     emptyBody: 'बजट बढ़ाएँ, बड़ा एरिया चुनें या कुछ फ़िल्टर हटाएँ।',
     browseAll: 'सभी घर देखें',
@@ -152,8 +154,9 @@ function fetchPage(filters: Filters, cursor: string | null): Promise<Page> {
 
 
 function Results(props: SearchResultsProps) {
-  const { locale, initialFilters, initialPage, amenities, basePath = '/properties', locked = NO_LOCKS, initialView = 'grid', empty } = props;
+  const { locale, initialFilters, initialPage, amenities, basePath = '/properties', locked = NO_LOCKS, initialView = 'grid' } = props;
   const t = T[locale];
+  const empty = props.empty ?? (basePath === '/properties' ? t.noListings : undefined);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [draft, setDraft] = useState<Filters>(initialFilters);
   const [sheet, setSheet] = useState(false);

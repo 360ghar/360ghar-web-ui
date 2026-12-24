@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PROPERTY_TYPES } from '../../src/lib/api/enums';
 import { axe, hydrated, watch } from './helpers';
 
 // These interactions only require the filter UI, independent of available inventory.
@@ -65,4 +66,90 @@ test('save and copy include an edit before the debounce fires', async ({ page, c
   await page.getByRole('button', { name: 'Copy link to this search' }).click();
   await page.clock.resume();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toEqual(new URL('/properties?purpose=rent&q=lakeside', page.url()).href);
+});
+
+for (const copy of [
+  { path: '/properties', group: 'Property type', more: 'Show all 15 types', less: 'Show fewer types', condo: 'Condo', warehouse: 'Warehouse', pg: 'PG', sharing: 'PG and flatmates' },
+  { path: '/hi/properties', group: 'प्रॉपर्टी का प्रकार', more: 'सभी 15 प्रकार दिखाएँ', less: 'कम प्रकार दिखाएँ', condo: 'कॉन्डो', warehouse: 'गोदाम', pg: 'पीजी', sharing: 'पीजी और फ़्लैटमेट' },
+]) {
+  test(`type choices keep focus, selections and the draft on ${copy.path}`, async ({ page }, info) => {
+    const w = watch(page);
+    const desktop = info.project.name === 'desktop';
+    await page.goto(copy.path);
+    await hydrated(page);
+    const form = desktop ? page.locator('.results-side') : page.getByRole('dialog');
+    const open = page.locator('.results-filter-btn');
+    if (!desktop) await open.click();
+
+    const group = form.getByRole('group', { name: copy.group, exact: true });
+    const option = (name: string) => group.getByRole('button', { name, exact: true });
+    const toggle = group.locator('button[aria-expanded]');
+    const choices = group.locator('button[aria-pressed]');
+    await expect(choices).toHaveCount(4);
+    await expect(toggle).toHaveAccessibleName(copy.more);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const region = group.locator(`[id="${await toggle.getAttribute('aria-controls')}"]`);
+    await expect(region).toHaveCount(1);
+    await expect(region).toBeHidden();
+    await toggle.press('Enter');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAccessibleName(copy.less);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(choices).toHaveCount(15);
+    await expect(region).toBeVisible();
+    await expect(region.locator('button')).toHaveCount(11);
+    await page.keyboard.press('Tab');
+    await expect(option(copy.condo)).toBeFocused();
+    await option(copy.warehouse).click();
+    await option(copy.pg).click();
+    await expect(form.getByRole('group', { name: copy.sharing })).toBeVisible();
+    await toggle.press('Space');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(region).toBeHidden();
+    await expect(region.locator('button')).toHaveCount(0);
+    await expect(choices).toHaveCount(6);
+    await expect(option(copy.warehouse)).toHaveAttribute('aria-pressed', 'true');
+    await option(copy.pg).press('Space');
+    await expect(toggle).toBeFocused();
+    await expect(form.getByRole('group', { name: copy.sharing })).toHaveCount(0);
+    await expect(choices).toHaveCount(5);
+    if (!desktop) {
+      await expect(page).not.toHaveURL(/property_type=/);
+      await form.locator('.sheet-foot .btn-primary').click();
+      await expect(form).toBeHidden();
+      await expect(open).toBeFocused();
+    }
+    await expect(page).toHaveURL(/\?property_type=warehouse$/);
+    await page.reload();
+    await hydrated(page);
+    if (!desktop) await open.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(option(copy.warehouse)).toHaveAttribute('aria-pressed', 'true');
+    await w.check();
+  });
+}
+
+test('deselecting from an all-selected link keeps keyboard focus on the same type', async ({ page }, info) => {
+  const query = new URLSearchParams();
+  for (const type of PROPERTY_TYPES) query.append('property_type', type);
+  await page.goto(`/properties?${query}`);
+  await hydrated(page);
+  const desktop = info.project.name === 'desktop';
+  if (!desktop) await page.locator('.results-filter-btn').click();
+  const form = desktop ? page.locator('.results-side') : page.getByRole('dialog');
+  const group = form.getByRole('group', { name: 'Property type', exact: true });
+  const toggle = group.locator('button[aria-expanded]');
+  const warehouse = group.getByRole('button', { name: 'Warehouse', exact: true });
+  await expect(toggle).toHaveCount(0);
+  await expect(warehouse).toHaveAttribute('aria-pressed', 'true');
+  await warehouse.press('Space');
+  await expect(warehouse).toBeFocused();
+  await expect(warehouse).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.press('Enter');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(warehouse).toHaveCount(0);
+  await expect(group.locator('button[aria-pressed="true"]')).toHaveCount(PROPERTY_TYPES.length - 1);
 });
