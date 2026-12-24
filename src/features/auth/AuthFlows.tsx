@@ -213,6 +213,13 @@ function supabaseMessage(error: { message?: string; code?: string; status?: numb
   return error?.message || t.errAuthOff;
 }
 
+/** Saves a new password for the signed-in user. Returns the error text, or null. */
+async function savePassword(password: string, t: Strings): Promise<string | null> {
+  const sb = await supabase();
+  const { error } = (await sb?.auth.updateUser({ password })) ?? { error: { message: 'auth unavailable' } };
+  return error ? supabaseMessage(error, t) : null;
+}
+
 function useResend(seconds = 30) {
   const [left, setLeft] = useState(0);
   useEffect(() => {
@@ -684,9 +691,8 @@ function Login({ locale, t }: { locale: Locale; t: Strings }) {
         t={t}
         submitLabel={t.save}
         onSave={async (pw) => {
-          const sb = await supabase();
-          const { error } = (await sb?.auth.updateUser({ password: pw })) ?? { error: { message: 'auth unavailable' } };
-          if (error) return supabaseMessage(error, t);
+          const failed = await savePassword(pw, t);
+          if (failed) return failed;
           if (id) recordMethod(id.kind === 'phone' ? 'phone_password' : 'email_password', id);
           await finish(locale, nextParam());
           return null;
@@ -845,9 +851,8 @@ function Register({ locale, t }: { locale: Locale; t: Strings }) {
         t={t}
         submitLabel={t.save}
         onSave={async (pw) => {
-          const sb = await supabase();
-          const { error } = (await sb?.auth.updateUser({ password: pw })) ?? { error: { message: 'auth unavailable' } };
-          if (error) return supabaseMessage(error, t);
+          const failed = await savePassword(pw, t);
+          if (failed) return failed;
           await finish(locale, nextParam() ?? localizePath('/account', locale));
           return null;
         }}
@@ -955,9 +960,8 @@ function Reset({ locale, t }: { locale: Locale; t: Strings }) {
         t={t}
         submitLabel={t.save}
         onSave={async (pw) => {
-          const sb = await supabase();
-          const { error } = (await sb?.auth.updateUser({ password: pw })) ?? { error: { message: 'auth unavailable' } };
-          if (error) return supabaseMessage(error, t);
+          const failed = await savePassword(pw, t);
+          if (failed) return failed;
           try {
             sessionStorage.removeItem('passwordResetFlow');
           } catch {
