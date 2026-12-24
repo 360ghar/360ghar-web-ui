@@ -16,6 +16,7 @@
  */
 import { api, call } from '@/lib/api/client';
 import { ApiError, networkError } from '@/lib/api/errors';
+import { collectPages } from '@/lib/api/pages';
 import type { operations } from '@/lib/api/schema';
 import type {
   DeveloperDetail,
@@ -97,21 +98,9 @@ export async function projectsPage(f: ProjectFilters, cursor: string | null, lim
  * page 1 — today the sitemap, which lists the project detail pages. Those pages
  * are indexable and no other enumerator exists: the backend has no export route,
  * so the list API is paged.
- *
- * The ceiling is deliberate and generous: 200 pages of 100 rows is 20,000
- * projects, above the ~14,000 the NCR registers hold. A register that outgrows
- * it needs a backend export, not a longer walk.
  */
-export async function allProjects(limit: number = PAGE.projects, maxPages = 50): Promise<ProjectSummary[]> {
-  const out: ProjectSummary[] = [];
-  let cursor: string | null = null;
-  for (let i = 0; i < maxPages; i += 1) {
-    const page = await projectsPage({}, cursor, limit);
-    out.push(...page.items);
-    if (!page.has_more || !page.next_cursor) break;
-    cursor = page.next_cursor;
-  }
-  return out;
+export function allProjects(): Promise<ProjectSummary[]> {
+  return collectPages((cursor) => projectsPage({}, cursor, 100));
 }
 
 export function project(slug: string): Promise<ProjectDetail> {

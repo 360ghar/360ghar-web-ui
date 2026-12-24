@@ -20,10 +20,6 @@ const FIXED: SitemapEntry[] = [
   { path: '/builder-reputation-score', changefreq: 'monthly', priority: '0.6' },
 ];
 
-/** Rows per page and the page ceiling for the two detail enumerations (see `allProjects`). */
-const SITEMAP_LIMIT = 100;
-const SITEMAP_MAX_PAGES = 200;
-
 /**
  * The whole project list, cached: a crawler asks for the sitemap far more often
  * than the register changes, and the walk is many requests.
@@ -34,7 +30,7 @@ const SITEMAP_MAX_PAGES = 200;
  * sitemap for the whole six hours, while the builder list beside it recovered on
  * the next request.
  */
-const everyProject = () => safe(() => memo('datahub-sitemap-projects', 6 * 3600_000, () => allProjects(SITEMAP_LIMIT, SITEMAP_MAX_PAGES)));
+const everyProject = () => safe(() => memo('datahub-sitemap-projects', 6 * 3600_000, () => allProjects()));
 
 /**
  * Every builder, cached for the same reason as the projects: the sitemap lists one detail
