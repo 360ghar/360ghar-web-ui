@@ -34,8 +34,9 @@ export const favouriteSession = () => account.signal;
 /**
  * Hearts toggled by the user on this page: a late server snapshot must not undo them.
  * `saved` is what the server last accepted: a failed toggle goes back to it, not to an unanswered toggle.
+ * Until the list has loaded or a toggle was accepted it is a guess (`known` false), and the list corrects it.
  */
-type Toggle = { on: boolean; saved: boolean; failed?: boolean };
+type Toggle = { on: boolean; saved: boolean; known: boolean; failed?: boolean };
 const mutated = new Map<number, Toggle>();
 
 // Another account signed in, or the session ended: the last account's hearts are not theirs.
@@ -72,8 +73,12 @@ export function loadFavourites(): Promise<void> {
       const ids = homes.map((p) => p.id);
       useFavourites.setState((s) => {
         const liked = new Set([...s.liked, ...ids]);
-        for (const [id, { on }] of mutated) {
-          if (on) liked.add(id);
+        for (const [id, toggle] of mutated) {
+          if (!toggle.known) {
+            Object.assign(toggle, { saved: ids.includes(id), known: true });
+            if (toggle.failed) toggle.on = toggle.saved;
+          }
+          if (toggle.on) liked.add(id);
           else liked.delete(id);
         }
         return { liked, loaded: true };
@@ -88,8 +93,9 @@ export function loadFavourites(): Promise<void> {
 
 export async function toggleFavourite(id: number, on: boolean): Promise<void> {
   const { signal } = account;
-  const { set, liked } = useFavourites.getState();
-  const operation: Toggle = { on, saved: mutated.get(id)?.saved ?? liked.has(id) };
+  const { set, liked, loaded } = useFavourites.getState();
+  const last = mutated.get(id);
+  const operation: Toggle = { on, saved: last?.saved ?? liked.has(id), known: last?.known ?? loaded };
   const revert = (toggle: Toggle) => {
     Object.assign(toggle, { on: toggle.saved, failed: true });
     set(id, toggle.saved);
@@ -100,7 +106,7 @@ export async function toggleFavourite(id: number, on: boolean): Promise<void> {
     await call(api.POST('/api/v1/swipes', { signal, body: { property_id: id, is_liked: on } }));
     const latest = mutated.get(id);
     if (signal.aborted || !latest) return;
-    latest.saved = on;
+    Object.assign(latest, { saved: on, known: true });
     // An older toggle was answered after a newer one had failed.
     if (latest.failed) revert(latest);
   } catch (error) {

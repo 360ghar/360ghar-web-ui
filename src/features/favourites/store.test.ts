@@ -92,6 +92,36 @@ describe('two toggles that both fail', () => {
   });
 });
 
+describe('a toggle before the liked list has loaded', () => {
+  it('goes back to what the server holds, wherever the list arrives between the answers', async () => {
+    const { loadFavourites, toggleFavourite, useFavourites } = await load();
+    const user = { user: { id: 'a' } };
+    const toggles = fc.array(fc.tuple(fc.boolean(), fc.boolean()), { minLength: 1, maxLength: 5 });
+    await fc.assert(
+      fc.asyncProperty(fc.boolean(), toggles, fc.nat({ max: 5 }), async (held, clicks, at) => {
+        // A new sign-in: no list, no toggles.
+        listener!({ status: 'anon', session: null }, { session: user });
+        const answers: ((r: Response) => void)[] = [];
+        vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => answers.push(resolve))));
+        const list = loadFavourites();
+        await vi.waitFor(() => expect(answers).toHaveLength(1), { interval: 1 });
+        const saves = clicks.map(([on]) => toggleFavourite(9, on).catch(() => undefined));
+        await vi.waitFor(() => expect(answers).toHaveLength(clicks.length + 1), { interval: 1 });
+        for (const [i, [, ok]] of [...clicks, [true, true]].entries()) {
+          if (i === Math.min(at, clicks.length)) {
+            answers[0]!(json(page(held ? [9] : [], null)));
+            await list;
+          }
+          if (i === clicks.length) break;
+          answers[i + 1]!(ok ? json({}) : new Response(null, { status: 500 }));
+          await saves[i];
+        }
+        expect(useFavourites.getState().liked.has(9)).toBe(clicks.findLast(([, ok]) => ok)?.[0] ?? held);
+      }),
+    );
+  });
+});
+
 describe('account change', () => {
   it('drops the hearts of the last account when another one signs in or the session ends', async () => {
     const { useFavourites } = await load('anon');
