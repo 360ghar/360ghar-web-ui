@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { jobPosting, mailtoFor, OPEN_ROLES, openingBySlug, OPENINGS } from './data';
 
 describe('careers data', () => {
-  it('has the 5 old slugs; the developer role is closed', () => {
+  it('keeps all five listings and shows only the two open roles', () => {
     expect(OPENINGS.map((o) => o.slug)).toEqual(['content-creator-internship', 'real-estate-agent', 'founders-office-intern', 'ai-generalist-intern', 'software-developer-intern']);
-    expect(OPEN_ROLES.map((o) => o.slug)).not.toContain('software-developer-intern');
-    expect(OPEN_ROLES.map((o) => o.slug)).toContain('ai-generalist-intern');
+    expect(OPEN_ROLES.map((o) => o.slug)).toEqual(['content-creator-internship', 'real-estate-agent']);
     expect(openingBySlug('nope')).toBeNull();
   });
 
