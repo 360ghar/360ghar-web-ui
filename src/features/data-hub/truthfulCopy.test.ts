@@ -31,7 +31,7 @@ const read = (path: string) => readFileSync(path, 'utf8');
  * key fails to compile instead of silently comparing `undefined`.
  */
 type ProjectsLocale = {
-  page: { project: { lead: string; nearbyLead: string }; watchlist: { lead: string } };
+  page: { project: { lead: string }; watchlist: { lead: string } };
   seo: {
     projectDetail: { titleTemplate: string; descriptionTemplate: string };
     mapDiscovery: { description: string };
@@ -77,7 +77,6 @@ describe('copy does not promise a RERA price', () => {
   it('keeps the project detail lead, meta and watchlist lead off cost and price', () => {
     const surfaces = [
       en.page.project.lead,
-      en.page.project.nearbyLead,
       en.page.watchlist.lead,
       en.seo.projectDetail.titleTemplate,
       en.seo.projectDetail.descriptionTemplate,
@@ -216,9 +215,7 @@ describe('every HRERA link points at the real host', () => {
 });
 
 describe('the project text module keeps the corrected leads', () => {
-  it('names the district rather than a distance for nearby projects', () => {
-    expect(en.page.project.nearbyLead).toMatch(/same district/i);
-    expect(hi.page.project.nearbyLead).toMatch(/उसी ज़िले/);
+  it('names the nearby list without a distance', () => {
     expect(projectText('en').nearbyTitle).toBe('Nearby projects');
   });
 });

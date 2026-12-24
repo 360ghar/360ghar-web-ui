@@ -96,7 +96,6 @@ export function landingCopy(l: Landing, facet: Facet | undefined, locale: Locale
       city,
       searchAction: hi ? (l.intent === 'buy' ? 'घर खरीदते समय' : l.intent === 'rent' ? 'घर किराये पर लेते समय' : 'PG खोजते समय') : (l.intent === 'buy' ? 'buying' : l.intent === 'rent' ? 'renting' : 'looking for'),
       hindiAction: l.intent === 'buy' ? 'kharidne' : 'kiraye par lene',
-      hindiBuyRent: l.intent === 'buy' ? 'kharidne' : 'kiraye',
       hindiDocSuffix: t(l.intent === 'buy' ? 'landing:landingFaqs.q4DocBuy' : 'landing:landingFaqs.q4DocRent'),
       feeIntent: l.intent === 'buy' ? 'buying' : 'renting',
     };

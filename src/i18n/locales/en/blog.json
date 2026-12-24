@@ -1,47 +1,20 @@
 {
-  "blogClassic": {
-    "title": "Real Estate Guides for Gurugram and Delhi NCR",
-    "baseTitle": "Real Estate Blog | 360Ghar Insights",
-    "baseDescription": "Guides and insights on buying, renting, PGs, investment trends, locality deep-dives, and market updates across Gurugram and Delhi NCR.",
-    "collectionName": "Real Estate Articles"
-  },
   "featuredGuides": {
     "marketReports": {
       "title": "Market reports",
-      "description": "Track Gurugram buying, renting, and locality trends before you shortlist.",
       "guideLabel": "Gurugram Real Estate Guide",
       "investmentLabel": "Property Investment in Gurugram"
     },
     "localityResearch": {
       "title": "Locality research",
-      "description": "Move from broad city search into locality-level intelligence and price context.",
       "directoryLabel": "Localities Directory",
       "searchLabel": "Properties Search"
     },
     "planningTools": {
       "title": "Planning tools",
-      "description": "Use calculators and checklists while reading guides so decisions stay grounded.",
       "emiLabel": "EMI Calculator",
       "checklistLabel": "Property document prompts"
     }
-  },
-  "classicSection": {
-    "loading": "Loading posts...",
-    "searchLabel": "Search: {{query}}",
-    "retry": "Retry"
-  },
-  "blogDetails": {
-    "loading": "Loading article...",
-    "errorTitle": "Failed to Load Article",
-    "tryAgain": "Try Again",
-    "notFoundTitle": "Article Not Found",
-    "notFoundDesc": "The article you are looking for does not exist."
-  },
-  "blogShowcase": {
-    "title": "Showcase your talent with our portfolio"
-  },
-  "blogKeyword": {
-    "label": "Keyword: "
   },
   "blogClassicPage": {
     "baseTitle": "Real Estate Blog | 360Ghar Insights",

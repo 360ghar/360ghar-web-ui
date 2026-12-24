@@ -22,27 +22,9 @@
     "title": "{{title}} | 360Ghar",
     "description": "{{title}} page for 360Ghar."
   },
-  "notFound": {
-    "title": "404 Not Found | 360Ghar",
-    "description": "The page you are looking for does not exist."
-  },
   "properties": {
     "title": "Property Listings in Gurugram | 360Ghar",
     "description": "Browse current property listings in Gurugram and use available filters. Details and availability can change; confirm important facts with the relevant parties."
-  },
-  "propertyDetails": {
-    "fallbackTitle": "Property Details | 360Ghar"
-  },
-  "propertySidebar": {
-    "title": "Properties with Filter Sidebar | 360Ghar",
-    "description": "Search property listings in Gurugram with the available filters. Check each listing for its current details."
-  },
-  "postProperty": {
-    "title": "Post a Property | 360Ghar",
-    "description": "Request assistance to post your property on 360Ghar."
-  },
-  "virtualTour": {
-    "fallbackTitle": "360° Virtual Tour | 360Ghar"
   },
   "referAndEarn": {
     "title": "Refer & Earn | Earn up to ₹10,000 with 360Ghar Referral Program",
@@ -65,7 +47,6 @@
     "description": "See information about roles at 360Ghar. Check each opening for current status, location and application details."
   },
   "careerDetails": {
-    "notFoundTitle": "Career Not Found | 360Ghar",
     "titleTemplate": "{{title}} at 360Ghar | Internships",
     "descriptionTemplate": "Details for the {{title}} role at 360Ghar in {{location}}. Check this page for current status and application steps."
   },
@@ -77,20 +58,9 @@
     "title": "Listing Service Information Under Review | 360Ghar",
     "description": "Claims about fees, privacy and listing services are withheld while current terms and supporting evidence are reviewed."
   },
-  "nriPropertyGuide": {
-    "title": "NRI Property Guide Under Review | 360Ghar",
-    "description": "Legal, tax and remittance guidance is withheld while official sources and current rules are reviewed."
-  },
   "securityDepositGuide": {
     "title": "Security Deposit Guide Under Review | 360Ghar",
     "description": "Legal guidance is withheld while current laws, state rules and official sources are reviewed."
-  },
-  "localitiesDirectory": {
-    "title": "Selected Locality Pages in Gurugram | 360Ghar",
-    "description": "Browse selected locality pages. Details and property availability vary by place; check the source and date for each claim."
-  },
-  "societyLanding": {
-    "notFoundTitle": "Society Not Found | 360Ghar"
   },
   "stampDuty": {
     "title": "Stamp Duty Estimate Under Review | 360Ghar",
@@ -150,28 +120,15 @@
   "zoneCheckerDetail": {
     "titleTemplate": "Zoning Record Under Review | 360Ghar"
   },
-  "addListing": {
-    "title": "Add Listing | 360Ghar",
-    "description": "Add a new property listing."
-  },
-  "localityTemplate": {
-    "title": "{{localityName}}, {{city}} Property Listings | 360Ghar",
-    "description": "Browse property listings for {{localityName}}, {{city}}. Availability and page information vary by place; confirm current details."
-  },
   "fakeListingChecker": {
-    "title": "Listing Link Safety Check | 360Ghar",
-    "description": "Review basic URL patterns. This tool does not open the page or verify a listing, property, owner, price or documents."
+    "title": "Listing Link Safety Check | 360Ghar"
   },
   "cityHub": {
     "titleTemplate": "Property Listings in {{city}} | 360Ghar",
     "descriptionTemplate": "Browse current listings for {{city}}. Availability varies; check each listing for its details and status."
   },
   "nearOffice": {
-    "titleTemplate": "Property Listings near {{name}}, {{city}} | 360Ghar",
-    "descriptionTemplate": "Browse current listings near {{name}} in {{city}}. Availability and location details vary; confirm them before deciding."
-  },
-  "blog": {
-    "fallbackTitle": "Real Estate Blog 2026 | Vastu, Property Calculators & Buying Guide | 360Ghar"
+    "titleTemplate": "Property Listings near {{name}}, {{city}} | 360Ghar"
   },
   "truth": {
     "99acres": {

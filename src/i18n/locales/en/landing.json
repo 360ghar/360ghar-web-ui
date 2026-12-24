@@ -15,16 +15,6 @@
     "descAmenity": "Amenity: {{amenityPretty}}.",
     "descSuffix": "Review the details shown on each listing and ask about anything you need to confirm."
   },
-  "priceOverview": {
-    "heading": "{{city}} {{facet}} listings",
-    "body": "Compare current listings for {{facetLower}} {{preposition}} {{city}}. Prices and property details vary; confirm the details that matter to you."
-  },
-  "why360Ghar": {
-    "heading": "Why 360Ghar?"
-  },
-  "faq": {
-    "heading": "Frequently Asked Questions"
-  },
   "landingFaqs": {
     "q1": "How can I compare {{facetLower}} listings in {{city}}?",
     "a1": "For {{facetLower}} in {{city}}, compare the prices and details shown on current listings. Information can vary by property, so confirm the details that matter to you before deciding.",
@@ -59,18 +49,5 @@
     "a5": "For {{bhkPrefix}}{{facetTextLower}} in {{city}}, use the site's contact options to ask what assistance is available for your search.",
     "q6": "Which {{facetTextLower}} in {{city}} have {{amenityPretty}}?",
     "a6": "Use the amenity filter to find {{bhkPrefix}}{{facetTextLower}} listings that show {{amenityPretty}} in {{city}}. Check the details and confirm the amenity before arranging a visit."
-  },
-  "relatedSearches": {
-    "heading": "Related Searches",
-    "label": "{{facet}} for {{intentLabel}} in {{city}}"
-  },
-  "localities": {
-    "heading": "Popular Localities in {{city}}",
-    "description": "Explore property listings and area information for {{city}}. Listing availability and details can change.",
-    "circleRates": "Circle Rates",
-    "builderReputation": "Builder Reputation"
-  },
-  "facetPopularSearches": {
-    "heading": "Popular searches"
   }
 }

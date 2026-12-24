@@ -34,10 +34,7 @@
     "project": {
       "lead": "Registration, land, units and documents, as filed with the authority. A section the filing does not state is left out.",
       "missing": "We have no project record at this link. It may have been removed, or the address may be mistyped.",
-      "fallbackHeading": "Project record",
-      "byDeveloper": ", developed by {{developer}}",
-      "nearbyLead": "Other projects on our records in the same district.",
-      "related": "Other data for this project"
+      "byDeveloper": ", developed by {{developer}}"
     },
     "marketPulse": {
       "heading": "Market pulse",
@@ -51,8 +48,7 @@
     },
     "microMarket": {
       "lead": "Projects and the stage mix of this micro-market, from the 360Ghar data hub.",
-      "missing": "We have no micro-market record at this link. It may have been renamed, or the address may be mistyped.",
-      "fallbackHeading": "Micro-market record"
+      "missing": "We have no micro-market record at this link. It may have been renamed, or the address may be mistyped."
     },
     "watchlist": {
       "heading": "Projects you are watching",

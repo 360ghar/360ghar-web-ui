@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 const faqCopy = (locale: 'en' | 'hi') => {
   const messages = JSON.parse(readFileSync(`src/i18n/locales/${locale}/home.json`, 'utf8')) as {
-    faq: Record<string, string>;
     structuredFaq: Record<string, string>;
   };
-  return [...Object.values(messages.faq), ...Object.values(messages.structuredFaq)].join('\n');
+  return Object.values(messages.structuredFaq).join('\n');
 };
 
 const visibleHomeCopy = (locale: 'en' | 'hi') => {
@@ -18,14 +17,9 @@ const visibleHomeCopy = (locale: 'en' | 'hi') => {
       countLead: string;
       countFallback: string;
       howTitle: string;
-      ownersBody: string;
       ownersCta: string;
       explore: { localities: string };
     };
-  };
-  const common = JSON.parse(readFileSync(`src/i18n/locales/${locale}/common.json`, 'utf8')) as {
-    cta: { description: string };
-    newsletter: { description: string };
   };
   const { footer, home } = messages;
   return [
@@ -35,27 +29,17 @@ const visibleHomeCopy = (locale: 'en' | 'hi') => {
     home.countLead,
     home.countFallback,
     home.howTitle,
-    home.ownersBody,
     home.ownersCta,
     home.explore.localities,
-    common.cta.description,
-    common.newsletter.description,
   ].join('\n');
 };
 
 const homeMetaCopy = (locale: 'en' | 'hi') => {
-  const home = JSON.parse(readFileSync(`src/i18n/locales/${locale}/home.json`, 'utf8')) as {
-    seo: { title: string; description: string };
-    about: { title: string };
-  };
   const seo = JSON.parse(readFileSync(`src/i18n/locales/${locale}/seo.json`, 'utf8')) as {
     home: { title: string; description: string };
     about: { title: string; description: string };
   };
   return [
-    home.seo.title,
-    home.seo.description,
-    home.about.title,
     seo.home.title,
     seo.home.description,
     seo.about.title,

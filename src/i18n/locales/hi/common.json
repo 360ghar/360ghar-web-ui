@@ -1,101 +1,9 @@
 {
-  "common": {
-    "tryAgain": "पुनः प्रयास करें",
-    "loading": "लोड हो रहा है..."
-  },
-  "fakeListingChecker": {
-    "heroTitle": "प्रॉपर्टी लिस्टिंग का URL जाँचें",
-    "heroDesc": "यह टूल केवल कुछ URL पैटर्न जाँचता है। यह लिस्टिंग पेज नहीं खोलता और प्रॉपर्टी, मालिक, कीमत या दस्तावेज़ की पुष्टि नहीं करता।",
-    "inputPlaceholder": "https://example.com/listing",
-    "analyzing": "URL जाँचा जा रहा है...",
-    "checkListing": "URL जाँचें",
-    "highRisk": "इस URL की समीक्षा करें",
-    "mediumRisk": "यह पता जाँचें",
-    "lowRisk": "कोई सूचीबद्ध पैटर्न नहीं मिला",
-    "knownIssues": "URL पैटर्न",
-    "redFlagsTitle": "इन विवरणों की अलग से जाँच करें",
-    "redFlag1": "मूल लिस्टिंग सेवा पर मौजूदा विवरण देखें",
-    "redFlag2": "प्रॉपर्टी का पता जाकर जाँचें",
-    "redFlag3": "पुष्टि करें कि विक्रेता को प्रॉपर्टी देने का अधिकार है",
-    "redFlag4": "प्रॉपर्टी के मौजूदा दस्तावेज़ देखें",
-    "redFlag5": "संबंधित पक्षों से कीमत और शर्तों की पुष्टि करें",
-    "redFlag6": "भुगतान से पहले प्राप्तकर्ता की पुष्टि करें",
-    "preferVerified": "विवरण की अलग से जाँच करें",
-    "preferVerifiedDesc": "यह URL जाँच लिस्टिंग या प्रॉपर्टी की पुष्टि नहीं करती।",
-    "browseVerifiedProperties": "प्रॉपर्टी लिस्टिंग देखें",
-    "urlNotKnown": "पहचाना हुआ डोमेन नहीं मिला",
-    "urlNotKnownDesc": "यह डोमेन टूल की सूची में नहीं है। इससे URL सुरक्षित साबित नहीं होता।",
-    "browseVerifiedListings": "प्रॉपर्टी लिस्टिंग देखें",
-    "whyVerifiedTitle": "यह URL जाँच क्या देखती है",
-    "physicalVerification": "डोमेन मिलान",
-    "physicalVerificationDesc": "जाँचता है कि URL होस्ट टूल की सूची के डोमेन से मेल खाता है या नहीं। यह प्रॉपर्टी सत्यापित नहीं करता।",
-    "virtualTours": "URL पैटर्न",
-    "virtualToursDesc": "HTTP, छोटे लिंक, IP पते, एन्कोड किए गए अक्षर और मिलते-जुलते डोमेन देखता है।",
-    "noSpamCalls": "पेज की जाँच नहीं",
-    "noSpamCallsDesc": "चेकर लिस्टिंग नहीं खोलता और विक्रेता की जाँच नहीं करता।",
-    "relatedToolsHeading": "संबंधित टूल्स",
-    "relatedVastuChecker": "वास्तु चेकर",
-    "relatedEmiCalculator": "EMI कैलकुलेटर",
-    "relatedDocumentChecklist": "दस्तावेज़ चेकलिस्ट",
-    "relatedVerifiedProperties": "प्रॉपर्टी लिस्टिंग"
-  },
   "nav": {
     "home": "होम",
-    "properties": "संपत्तियां",
     "localities": "लोकेलिटीज",
-    "vastuChecker": "वास्तु चेकर",
-    "designBlueprint": "डिज़ाइन ब्लूप्रिंट",
-    "dataHub": "डेटा हब",
-    "circleRates": "सर्कल रेट्स",
-    "reraProjects": "RERA प्रोजेक्ट",
-    "bankAuctions": "नीलामी लिस्टिंग",
-    "verifyOwnership": "जमाबंदी रिकॉर्ड खोज",
-    "zoneChecker": "ज़ोनिंग डेटा",
-    "regulatoryUpdates": "नियामक रिकॉर्ड",
-    "builderReputation": "बिल्डर डेटा",
-    "postProperty": "प्रॉपर्टी पोस्ट करें",
-    "virtualTours": "वर्चुअल टूर",
-    "mapSearch": "मैप सर्च",
-    "aiAssistant": "AI सहायक",
-    "referAndEarn": "रेफर करें और कमाएं",
-    "blog": "ब्लॉग",
-    "aboutUs": "हमारे बारे में",
-    "faq": "अक्सर पूछे जाने वाले सवाल",
-    "emiCalculator": "EMI कैलकुलेटर",
-    "loanEligibility": "लोन पात्रता",
-    "areaConverter": "एरिया कनवर्टर",
     "propertyChecklist": "प्रॉपर्टी दस्तावेज़ संकेत",
-    "rentReceipt": "किराया रसीद",
-    "policies": "नीतियां",
-    "aiDesignStudio": "AI डिज़ाइन स्टूडियो",
-    "contact": "संपर्क",
-    "more": "और"
-  },
-  "header": {
-    "signIn": "साइन इन",
-    "favorites": "पसंदीदा",
-    "logout": "लॉग आउट",
-    "postProperty": "प्रॉपर्टी पोस्ट करें"
-  },
-  "breadcrumb": {
-    "home": "होम"
-  },
-  "offCanvas": {
-    "location": "गुरुग्राम, हरियाणा भारत, 122001",
-    "email": "info@360ghar.com",
-    "panelAriaLabel": "360Ghar मेन्यू पैनल"
-  },
-  "footer": {
-    "listYourProperty": "अपनी प्रॉपर्टी लिस्ट करें",
-    "virtualTours": "360° वर्चुअल टूर",
-    "stampDutyCalculator": "स्टैंप ड्यूटी कैलकुलेटर",
-    "careers": "करियर",
-    "termsOfService": "सेवा की शर्तें",
-    "privacyPolicy": "गोपनीयता नीति"
-  },
-  "mobileMenu": {
-    "signIn": "लॉग इन",
-    "closeMenu": "मेन्यू बंद करें"
+    "contact": "संपर्क"
   },
   "chatbot": {
     "title": "360Ghar AI सहायक",
@@ -104,7 +12,6 @@
     "newConversation": "नई बातचीत शुरू करें",
     "closeChat": "चैट बंद करें",
     "openAssistant": "चैट सहायक खोलें",
-    "closeAssistant": "चैट सहायक बंद करें",
     "placeholder": "कुछ भी पूछें...",
     "typeMessage": "अपना संदेश टाइप करें",
     "sendMessage": "संदेश भेजें",
@@ -113,18 +20,10 @@
     "panelAriaLabel": "360Ghar AI सहायक से चैट करें",
     "welcomeSubtitle": "चैट में प्रॉपर्टी से जुड़े सवाल पूछें। ज़रूरी विवरण संबंधित पक्षों से पुष्टि करें।",
     "quickSearch": "प्रॉपर्टी लिस्टिंग के बारे में पूछें",
-    "quickVisit": "प्रॉपर्टी विज़िट के बारे में पूछें",
-    "quickRent": "किराये की जानकारी पूछें",
-    "quickMaintenance": "मेंटेनेंस के बारे में पूछें",
     "guestSubtitle": "बिना साइन इन किए प्रॉपर्टी से जुड़ा सवाल पूछें।",
-    "tryNow": "अभी आज़माएं",
-    "signInToUnlock": "अनलॉक करने के लिए साइन इन करें",
-    "lockedManageProperties": "प्रॉपर्टी प्रबंधित करें",
-    "lockedCheckRent": "किराया चेक करें",
     "guestBannerText": "बिना साइन इन किए चैट आज़मा सकते हैं। बातचीत का इतिहास देखने के लिए साइन इन करें।",
     "guestBannerCta": "साइन इन करें",
     "errorMessage": "क्षमा करें, कुछ गलत हो गया। कृपया पुनः प्रयास करें।",
-    "widgetError": "यह परिणाम प्रदर्शित नहीं किया जा सका।",
     "typingAriaLabel": "AI सोच रहा है",
     "tools": {
       "checkingProperties": "प्रॉपर्टी जांची जा रही है",
@@ -172,19 +71,10 @@
       "viewAll": "सभी {{count}} प्रॉपर्टी देखें →"
     }
   },
-  "cta": {
-    "title": "हमारे",
-    "newsletter": "न्यूज़लेटर",
-    "description": "360Ghar से प्रॉपर्टी लिस्टिंग और संबंधित टूल के ईमेल अपडेट पाएँ। उपलब्धता और जानकारी बाज़ार और पेज के अनुसार अलग हो सकती है।"
-  },
   "newsletter": {
-    "title": "हमारे न्यूज़लेटर की सदस्यता लें",
-    "description": "प्रॉपर्टी खोज और रियल एस्टेट विषयों पर ईमेल अपडेट के लिए सदस्यता लें। मौजूदा जानकारी और दायरा जानने के लिए हर लिस्टिंग और पेज देखें।",
     "subscribeSuccess": "जुड़ने के लिए धन्यवाद!"
   },
   "contentSeo": {
-    "breadcrumbHome": "होम",
-    "share": "शेयर करें",
     "noResults": "कोई मिलान परिणाम नहीं मिला।",
     "glossaryAzNav": "अक्षर पर जाएं",
     "glossaryAll": "सभी",
@@ -195,10 +85,5 @@
   },
   "offlineIndicator": {
     "message": "आप ऑफ़लाइन हैं। कुछ सुविधाएँ अनुपलब्ध हो सकती हैं।"
-  },
-  "errorBoundary": {
-    "title": "कुछ गलत हो गया",
-    "description": "एक अप्रत्याशित त्रुटि हुई। कृपया पुनः प्रयास करें या होम पेज पर वापस जाएं।",
-    "tryAgain": "पुनः प्रयास करें"
   }
 }

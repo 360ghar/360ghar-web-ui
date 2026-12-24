@@ -1,93 +1,21 @@
 {
   "phone": {
     "label": "Mobile Number",
-    "placeholder": "Enter 10-digit mobile number",
     "helper": "Enter your 10-digit mobile number (e.g., 9876543210)",
-    "required": "Mobile number is required",
     "invalid": "Please enter a valid Indian mobile number starting with 6-9"
   },
-  "fullName": {
-    "label": "Full Name",
-    "placeholder": "Enter your full name",
-    "required": "Full name is required"
-  },
-  "dateOfBirth": {
-    "label": "Date of Birth",
-    "required": "Date of birth is required"
-  },
   "name": {
-    "label": "Full Name",
     "labelYourName": "Your Name",
-    "placeholder": "Enter your full name",
-    "required": "Name is required",
-    "minLength": "Name must be at least 3 characters"
+    "required": "Name is required"
   },
   "email": {
-    "label": "Email",
     "labelYourEmail": "Your Email",
-    "placeholder": "Email",
     "required": "Email is required",
-    "invalid": "Your Email is not valid! Provide valid email",
     "invalidFormat": "Invalid email format"
-  },
-  "password": {
-    "label": "Password",
-    "placeholder": "Enter your password",
-    "required": "Password is required",
-    "minLength": "Password must be at least 8 characters",
-    "strength": {
-      "good": "Good",
-      "strong": "Strong"
-    }
-  },
-  "address": {
-    "label": "Your Address",
-    "placeholder": "Your Address"
   },
   "message": {
     "label": "Your Message",
-    "placeholder": "Write Message..",
     "minLength": "Message must have minimum 5 characters",
     "sendBtn": "Send Message"
-  },
-  "generic": {
-    "required": "This field is required",
-    "and": "and",
-    "termsOfService": "Terms of Service",
-    "privacyPolicy": "Privacy Policy"
-  },
-  "validation": {
-    "displayName": "Display Name",
-    "dob": "Date of Birth"
-  },
-  "google": {
-    "connecting": "Connecting...",
-    "failed": "Google sign-in could not be started. Please try again."
-  },
-  "or": "or",
-  "identifier": {
-    "label": "Email or mobile number",
-    "placeholder": "Enter email or 10-digit mobile number",
-    "required": "Enter your email or mobile number",
-    "invalid": "Enter a valid email or 10-digit mobile number"
-  },
-  "otp": {
-    "label": "Verification code",
-    "placeholder": "Enter 6-digit code",
-    "required": "Enter the 6-digit code",
-    "verify": "Verify"
-  },
-  "lastUsed": {
-    "label": "You last signed in with {{method}}",
-    "google": "Google",
-    "email_password": "email & password",
-    "phone_password": "phone & password",
-    "phone_otp": "phone OTP",
-    "email_otp": "email OTP"
-  },
-  "setPassword": {
-    "heading": "Set a password",
-    "required": "To finish signing in, set a password for your account. This step is required.",
-    "label": "Create password"
   }
 }

@@ -30,7 +30,7 @@ export function translate(locale: Locale, key: string, vars?: Vars): string {
   return fill(text, vars);
 }
 
-/** Bound translator: `const t = useT(locale); t('home:hero.title')`. */
+/** Bound translator: `const t = useT(locale); t('seo:home.title')`. */
 export function getT(locale: Locale) {
   return (key: string, vars?: Vars) => translate(locale, key, vars);
 }

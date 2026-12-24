@@ -81,14 +81,12 @@ export const VASTU_KEYS = [
   'notFloorPlanMsg',
   'notFloorPlanNote',
   'uploadNewImage',
-  'floorPlanAnalysisTitle',
   'plotShape',
   'mainEntrance',
   'kitchen',
   'toilets',
   'staircase',
   'centerBrahmasthan',
-  'detectedRooms',
 ] as const;
 
 export const VASTU_UI = {
@@ -133,7 +131,6 @@ export const VASTU_UI = {
     statAttention: 'Flags for review',
     statDefects: 'Flags returned',
     scanning: 'Reading your plan',
-    zoneLabel: (code: string, name: string, status: string) => `${code}, ${name}: ${status}`,
     notRated: 'Not rated',
   },
   hi: {
@@ -177,7 +174,6 @@ export const VASTU_UI = {
     statAttention: 'समीक्षा के लिए फ़्लैग',
     statDefects: 'मिले हुए फ़्लैग',
     scanning: 'आपका प्लान पढ़ा जा रहा है',
-    zoneLabel: (code: string, name: string, status: string) => `${code}, ${name}: ${status}`,
     notRated: 'रेटिंग नहीं',
   },
 };
