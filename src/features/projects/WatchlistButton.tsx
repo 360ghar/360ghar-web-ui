@@ -13,9 +13,8 @@ import type { Locale } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
 import { toast } from '@/ui/react/Toaster';
-import { addToWatchlist, removeFromWatchlist } from './api';
 import { text } from './text';
-import { loadSaved, savedState, setSaved, subscribeSaved, type SavedState } from './watchlistState';
+import { loadSaved, savedState, subscribeSaved, toggleSaved, type SavedState } from './watchlistState';
 
 export type WatchlistButtonProps = {
   locale: Locale;
@@ -46,15 +45,12 @@ function Button({ locale, projectId }: WatchlistButtonProps) {
       return;
     }
     const next = !on;
-    setSaved(projectId, next);
     setPending(true);
     try {
-      if (next) await addToWatchlist({ project_id: projectId });
-      else await removeFromWatchlist(projectId);
+      await toggleSaved(projectId, next);
       haptic('tap');
       toast(next ? t.wlSaved : t.wlRemoved, 'success');
     } catch (error) {
-      setSaved(projectId, !next);
       toast(describeError(error, locale).title, 'error');
     } finally {
       setPending(false);

@@ -9,7 +9,7 @@
  * answered, `savedState` is `unknown` rather than a state the page cannot know.
  */
 import { initAuth, useAuthStore } from '@/features/auth/store';
-import { watchlist } from './api';
+import { addToWatchlist, removeFromWatchlist, watchlist } from './api';
 
 const saved = new Set<number>();
 const listeners = new Set<() => void>();
@@ -42,7 +42,7 @@ export function setSaved(projectId: number, on: boolean, local = true) {
 }
 
 let loading: Promise<void> | null = null;
-/** Bumped when the account changes: a load started for an older account must not write. */
+/** Bumped when the account changes: a load or a save started for an older account must not write. */
 let generation = 0;
 
 /** Loads the saved ids once per page. A failure leaves every project unsaved. */
@@ -69,6 +69,20 @@ export function loadSaved(): Promise<void> {
     }
   })();
   return loading;
+}
+
+/** Saves or removes a project: the button flips at once, and flips back when the server says no. */
+export async function toggleSaved(projectId: number, on: boolean): Promise<void> {
+  const mine = generation;
+  setSaved(projectId, on);
+  try {
+    if (on) await addToWatchlist({ project_id: projectId });
+    else await removeFromWatchlist(projectId);
+  } catch (error) {
+    // Another account signed in since: its list is not this one's to change.
+    if (mine === generation) setSaved(projectId, !on);
+    throw error;
+  }
 }
 
 // Another account signed in, or the session ended: the last account's list is not theirs.

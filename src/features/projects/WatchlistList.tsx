@@ -18,9 +18,9 @@ import { fmtDate } from '@/features/data-hub/format';
 import { Delayed, Skeleton } from '@/ui/react/Delayed';
 import { StateBlock } from '@/ui/states/StateBlock';
 import { toast } from '@/ui/react/Toaster';
-import { removeFromWatchlist, watchlist } from './api';
+import { watchlist } from './api';
 import { label, text, toneOf } from './text';
-import { setSaved } from './watchlistState';
+import { setSaved, toggleSaved } from './watchlistState';
 import type { WatchlistItem } from './types';
 
 export type WatchlistListProps = { locale: Locale };
@@ -58,17 +58,16 @@ function List({ locale }: WatchlistListProps) {
   }, [query.data]);
 
   const remove = useMutation({
-    mutationFn: (projectId: number) => removeFromWatchlist(projectId),
+    mutationFn: (projectId: number) => toggleSaved(projectId, false),
     onMutate: async (projectId: number) => {
       await client.cancelQueries({ queryKey: KEY });
       const previous = client.getQueryData<WatchlistItem[]>(KEY);
       client.setQueryData<WatchlistItem[]>(KEY, (old) => (old ?? []).filter((item) => item.project_id !== projectId));
-      setSaved(projectId, false);
-      return { previous };
+      return { previous, key: KEY };
     },
-    onError: (error, projectId, context) => {
-      if (context?.previous) client.setQueryData(KEY, context.previous);
-      setSaved(projectId, true);
+    onError: (error, _projectId, context) => {
+      // The list this removal came from. After an account change it is gone from the cache and stays gone.
+      if (context) client.setQueryData<WatchlistItem[]>(context.key, (now) => now && context.previous);
       toast(describeError(error, locale).title, 'error');
     },
     onSuccess: () => toast(t.wlRemoved, 'success'),
