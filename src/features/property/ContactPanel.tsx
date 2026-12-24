@@ -15,6 +15,7 @@ import { useAuth } from '@/features/auth/useAuth';
 import { api, call } from '@/lib/api/client';
 import { ApiError, applyFieldErrors, describeError } from '@/lib/api/errors';
 import type { Property } from '@/lib/api/types';
+import { isoDay, todayIso } from '@/lib/dates';
 import { formatDate, formatDateOnly } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import type { Locale } from '@/lib/i18n/locale';
@@ -28,7 +29,7 @@ import { IslandBoundary } from '@/ui/react/IslandBoundary';
 import { useIsClient } from '@/ui/react/useClient';
 import { Sheet } from '@/ui/react/Sheet';
 import { type Contact, listingContact, phoneLabel, waLink } from './contact';
-import { SLOTS, isoDay, slotLabel, slotOpen } from './slots';
+import { SLOTS, slotLabel, slotOpen } from './slots';
 import { VISIT_WINDOW_DAYS, visitDayFromParam } from './visitDay';
 
 type Props = {
@@ -113,8 +114,6 @@ const T = {
   },
 };
 
-const today = () => isoDay(new Date());
-
 /** The next `n` days from today, for the day buttons: "Today", "Tomorrow", then "Sat" / "4 Oct". */
 function nextDays(n: number, locale: Locale) {
   return Array.from({ length: n }, (_, i) => {
@@ -157,7 +156,7 @@ function VisitForm({ locale, propertyId, onBooked }: { locale: Locale; propertyI
 
   const schema = z
     .object({ date: z.string().min(1, t.errDate), time: z.string().min(1, t.errTime), notes: z.string().max(500).optional() })
-    .refine((v) => v.date >= today(), { path: ['date'], message: t.errDate })
+    .refine((v) => v.date >= todayIso(), { path: ['date'], message: t.errDate })
     .refine((v) => new Date(`${v.date}T${v.time}`) > new Date(), { path: ['time'], message: t.errTime });
 
   const visit = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { date: '', time: '11:00', notes: '' } });

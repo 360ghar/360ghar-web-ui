@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildChips } from './filterChips';
 import { legacySearchRedirect, parseFilters, toApiQuery, toSearchParams } from './filters';
@@ -42,6 +43,37 @@ describe('parseFilters', () => {
     for (const name of Object.getOwnPropertyNames(Object.prototype)) {
       expect(p(`type=${name}&sort_by=${name}&budget=${name}`), name).toEqual(p(''));
     }
+  });
+
+  it('drops a day that is not in the calendar', () => {
+    for (const day of ['2026-02-30', '2026-13-01', '2026-00-10', '0000-01-01']) {
+      expect(p(`available_from=${day}&check_in=${day}&check_out=${day}`), day).toEqual(p(''));
+    }
+    expect(p('available_from=2028-02-29').available_from).toBe('2028-02-29');
+  });
+
+  it('puts a reversed range in order and drops a check-out that is not after the check-in', () => {
+    for (const range of ['price', 'bedrooms', 'bathrooms', 'area', 'floor_number'] as const) {
+      expect(p(`${range}_min=9&${range}_max=2`), range).toMatchObject({ [`${range}_min`]: 2, [`${range}_max`]: 9 });
+    }
+    expect(p('price_min=5&price_max=5')).toMatchObject({ price_min: 5, price_max: 5 });
+    for (const out of ['2026-11-01', '2026-10-30']) expect(p(`check_in=2026-11-01&check_out=${out}`)).toEqual(p('check_in=2026-11-01'));
+  });
+
+  it('sends no reversed range, no impossible day and no half stay, whatever the URL says', () => {
+    const part = (max: number) => fc.nat({ max }).map((n) => String(n).padStart(2, '0'));
+    const day = fc.tuple(fc.constantFrom('0000', '2026', '2028'), part(14), part(33)).map((d) => d.join('-'));
+    const amount = fc.integer({ min: -5, max: 200 }).map(String);
+    const url = fc.record({ price_min: amount, price_max: amount, bedrooms_min: amount, bedrooms_max: amount, bhk: amount, floor_number_min: amount, floor_number_max: amount, available_from: day, check_in: day, check_out: day }, { requiredKeys: [] });
+    fc.assert(
+      fc.property(url, (params) => {
+        const q = toApiQuery(p(new URLSearchParams(params).toString()));
+        for (const range of ['price', 'bedrooms', 'floor_number'] as const) expect(q[`${range}_min`] ?? 0).toBeLessThanOrEqual(q[`${range}_max`] ?? Infinity);
+        for (const d of [q.available_from, q.check_in, q.check_out]) if (d) expect(new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10)).toBe(d);
+        expect(Boolean(q.check_in)).toBe(Boolean(q.check_out));
+        if (q.check_in) expect(q.check_out! > q.check_in).toBe(true);
+      }),
+    );
   });
 
   it('reads every backend move_in value and drops any other', () => {
@@ -91,6 +123,13 @@ describe('round trip', () => {
     expect(q.check_in).toBeUndefined();
     expect(q.check_out).toBeUndefined();
     expect(toApiQuery(p('check_in=2026-11-01&check_out=2026-11-03'))).toMatchObject({ check_in: '2026-11-01', check_out: '2026-11-03' });
+  });
+
+  it('sends an ordered range and a real stay, also while a form or a landing page holds them reversed', () => {
+    const q = toApiQuery({ ...p('check_in=2026-11-03'), check_out: '2026-11-01', price_min: 9_000_000, price_max: 100 });
+    expect(q).toMatchObject({ price_min: 100, price_max: 9_000_000 });
+    expect(q.check_in).toBeUndefined();
+    expect(q.check_out).toBeUndefined();
   });
 
   it('counts active filters', () => {

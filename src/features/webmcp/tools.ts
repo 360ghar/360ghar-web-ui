@@ -19,6 +19,7 @@ import { parseFilters, toApiQuery, toSearchParams } from '@/features/search/filt
 import { summary } from '@/features/tools/emi/math';
 import { api, call } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
+import { isDate, todayIso } from '@/lib/dates';
 import { purposePrice } from '@/lib/format';
 import { localeFromPath, localizePath, type Locale } from '@/lib/i18n/locale';
 
@@ -95,21 +96,6 @@ export async function searchProperties(input: unknown): Promise<ToolResult> {
   }
 }
 
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** Today's date as YYYY-MM-DD in the browser's time zone. */
-function todayLocal(now = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
-}
-
-function validDay(s: string): boolean {
-  const m = DAY.exec(s);
-  if (!m) return false;
-  const d = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
-  return d.getUTCFullYear() === +m[1]! && d.getUTCMonth() === +m[2]! - 1 && d.getUTCDate() === +m[3]!;
-}
-
 /**
  * Prepares a visit request. It does NOT book.
  *
@@ -126,8 +112,8 @@ export async function scheduleVisit(input: unknown): Promise<ToolResult> {
   const id = toNum(i.property_id);
   if (id === undefined || !Number.isInteger(id) || id < 1) return fail('invalid_input', 'property_id must be a positive whole number.');
   const day = typeof i.scheduled_date === 'string' ? i.scheduled_date.trim() : '';
-  if (!validDay(day)) return fail('invalid_input', 'scheduled_date must be a real date in the format YYYY-MM-DD.');
-  if (day < todayLocal()) return fail('invalid_input', 'scheduled_date must be today or a later day.');
+  if (!isDate(day)) return fail('invalid_input', 'scheduled_date must be a real date in the format YYYY-MM-DD.');
+  if (day < todayIso()) return fail('invalid_input', 'scheduled_date must be today or a later day.');
   const notes = typeof i.special_requirements === 'string' ? i.special_requirements.trim().slice(0, 500) : '';
 
   const { origin, locale } = site();

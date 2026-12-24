@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SLOTS, isoDay, slotLabel, slotOpen } from './slots';
+import { isoDay } from '@/lib/dates';
+import { SLOTS, slotLabel, slotOpen } from './slots';
 
 describe('visit slots', () => {
   it('runs 9:00 to 19:00 in half hours', () => {

@@ -9,6 +9,7 @@
  */
 import { FURNISHING_LEVELS, GENDER_PREFERENCES, MOVE_IN_TIMELINES, PROPERTY_TYPES, SHARING_TYPES } from '@/lib/api/enums';
 import type { PropertySearchQuery, PropertyType, SortBy } from '@/lib/api/types';
+import { isDate } from '@/lib/dates';
 import { own } from '@/lib/own';
 
 const COMMERCIAL: PropertyType[] = ['office', 'shop', 'warehouse'];
@@ -179,8 +180,24 @@ const int = (v: string | null | undefined, min?: number, max?: number) => {
 const oneOf = <T extends string>(list: readonly T[], v: string | null | undefined): T | undefined =>
   v && (list as readonly string[]).includes(v) ? (v as T) : undefined;
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const date = (v: string | null) => (v && DATE.test(v) ? v : undefined);
+const date = (v: string | null) => (v && isDate(v) ? v : undefined);
+
+/** Lower and upper bounds. The backend answers 422 when a lower bound is above its upper bound. */
+export const RANGES = [
+  ['price_min', 'price_max'],
+  ['bedrooms_min', 'bedrooms_max'],
+  ['bathrooms_min', 'bathrooms_max'],
+  ['area_min', 'area_max'],
+  ['floor_number_min', 'floor_number_max'],
+] as const;
+
+/** Swaps the bounds of a reversed range, in place. */
+function orderRanges(f: Partial<Filters>) {
+  for (const [min, max] of RANGES) {
+    const [low, high] = [f[min], f[max]];
+    if (low !== undefined && high !== undefined && low > high) [f[min], f[max]] = [high, low];
+  }
+}
 
 /** Reads filters from URL search params (canonical and legacy names). */
 export function parseFilters(sp: URLSearchParams): Filters {
@@ -251,6 +268,7 @@ export function parseFilters(sp: URLSearchParams): Filters {
   f.available_from = date(get('available_from'));
   f.check_in = date(get('check_in'));
   f.check_out = date(get('check_out'));
+  if (f.check_in && f.check_out && f.check_out <= f.check_in) f.check_out = undefined;
   f.guests = int(get('guests'), 1, 20);
 
   const sort = get('sort_by', 'sort');
@@ -258,6 +276,7 @@ export function parseFilters(sp: URLSearchParams): Filters {
   f.sort_by = oneOf(SORTS, sort) ?? (sort ? own(legacySort, sort) : undefined);
   if (f.sort_by === 'distance' && f.lat === undefined) f.sort_by = undefined;
 
+  orderRanges(f);
   return clean(f);
 }
 
@@ -375,8 +394,9 @@ export function toApiQuery(f: Filters, page: { limit?: number; cursor?: string |
     if (v === undefined || (Array.isArray(v) && v.length === 0)) continue;
     Object.assign(picked, { [k]: v });
   }
-  // The backend takes both stay dates or neither (a lone date is a 422).
-  if (!(f.check_in && f.check_out)) {
+  orderRanges(picked);
+  // The backend takes both stay dates, check-out after check-in, or neither (anything else is a 422).
+  if (!(f.check_in && f.check_out && f.check_in < f.check_out)) {
     delete picked.check_in;
     delete picked.check_out;
   }

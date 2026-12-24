@@ -65,3 +65,13 @@ it.each([404, 422, 500])('only fans out for an older API (%i)', async (status) =
   expect(astro.response.status).toBe(200);
   if (status === 500) expect(astro.response.headers.get('Cloudflare-CDN-Cache-Control')).toContain('max-age=60,');
 });
+
+it.each([
+  [{ budget: 'under-50-lakhs' }, 'price_min=9000000', { price_max: '5000000', price_min: null }],
+  [{ bhk: '4-bhk' }, 'bedrooms_max=2', { bedrooms_min: '4', bedrooms_max: null }],
+])('keeps the budget or BHK of the page when the query contradicts it (%o, %s)', async (facet, search, sent) => {
+  const urls = mockListing(3);
+  const astro = { ...context(), url: new URL(`https://360ghar.com/gurgaon/buy/flats?${search}`) } as AstroGlobal;
+  await loadLanding(astro, facet);
+  for (const [name, value] of Object.entries(sent)) expect(urls[0]!.searchParams.get(name), name).toBe(value);
+});

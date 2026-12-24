@@ -20,11 +20,14 @@ export const daysIn = (y: number, m: number) => new Date(y, m, 0).getDate();
 export function isDate(iso: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
   const { y, m, d } = parseIso(iso);
-  return m >= 1 && m <= 12 && d >= 1 && d <= daysIn(y, m);
+  return y >= 1 && m >= 1 && m <= 12 && d >= 1 && d <= daysIn(y, m);
 }
 
+/** The calendar day of a moment in the device time zone. */
+export const isoDay = (at: Date) => formatIso(at.getFullYear(), at.getMonth() + 1, at.getDate());
+
 /** Today in the device time zone. */
-export const todayIso = (now = new Date()) => formatIso(now.getFullYear(), now.getMonth() + 1, now.getDate());
+export const todayIso = (now = new Date()) => isoDay(now);
 
 /** Whole days from one date to another. Negative when `to` is earlier. */
 export function daysBetween(from: string, to: string): number {

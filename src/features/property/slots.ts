@@ -2,6 +2,7 @@
  * Visit times, 9:00 to 19:00 every 30 minutes. Values are "HH:MM"; labels are
  * written by hand (not Intl) so the server and the browser print the same text.
  */
+import { isoDay } from '@/lib/dates';
 import type { Locale } from '@/lib/i18n/locale';
 
 export const SLOTS = Array.from({ length: 21 }, (_, i) => {
@@ -17,8 +18,6 @@ export function slotLabel(slot: string, locale: Locale = 'en'): string {
   if (locale === 'hi') return `${h < 12 ? 'सुबह' : h < 16 ? 'दोपहर' : 'शाम'} ${time}`;
   return `${time} ${h < 12 ? 'am' : 'pm'}`;
 }
-
-export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** A slot is open when the day is after today, or it is today and the slot is at least 30 minutes away. Past days are closed. */
 export const slotOpen = (day: string, slot: string, now: Date = new Date()) => {

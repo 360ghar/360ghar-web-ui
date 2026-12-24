@@ -16,6 +16,7 @@ describe('dates', () => {
     expect(isDate('2023-02-29')).toBe(false);
     expect(isDate('2024-13-01')).toBe(false);
     expect(isDate('2024-1-01')).toBe(false);
+    expect(isDate('0000-01-01')).toBe(false);
   });
   it('gives the local date, not the UTC date', () => {
     expect(todayIso(new Date(2026, 4, 1, 0, 5))).toBe('2026-05-01');

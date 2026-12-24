@@ -4,7 +4,7 @@ import { api, attempt } from '@/lib/api/client';
 import type { LandingCount, PropertyType } from '@/lib/api/types';
 import { cachePage, respond } from '@/lib/cache';
 import { localeFromPath, type Locale } from '@/lib/i18n/locale';
-import { BUDGETS, emptyFilters, parseFilters, type Filters } from '@/features/search/filters';
+import { RANGES, emptyFilters, parseFilters, type Filters } from '@/features/search/filters';
 import { loadFirstPage, loadAmenities, searchCards, type FirstPage } from '@/features/search/load';
 import { landingCopy } from './copy';
 import { amenitySlug, budgetsFor, isIndexable, landingFilters, parseBhk, parseLanding, type Facet, type Landing } from './model';
@@ -38,7 +38,7 @@ export async function loadLanding(astro: AstroGlobal, facetParam: FacetParam): P
     if (n && landing.intent !== 'pg') facet = { kind: 'bhk', bhk: n };
   } else if (landing && facetParam?.budget !== undefined) {
     const key = facetParam.budget.toLowerCase();
-    if (BUDGETS[key] && budgetsFor(landing.intent).includes(key)) facet = { kind: 'budget', key };
+    if (budgetsFor(landing.intent).includes(key)) facet = { kind: 'budget', key };
   } else if (landing && facetParam?.amenity !== undefined) {
     const slug = facetParam.amenity.toLowerCase();
     const hit = (await loadAmenities()).find((a) => amenitySlug(a.title) === slug);
@@ -53,6 +53,10 @@ export async function loadLanding(astro: AstroGlobal, facetParam: FacetParam): P
   const fromUrl = parseFilters(astro.url.searchParams);
   const base = landingFilters(landing, facet);
   const filters: Filters = { ...fromUrl, ...stripEmpty(base), property_type: base.property_type, amenities: [...new Set([...base.amenities, ...fromUrl.amenities])] };
+  // A query bound that contradicts the page's own budget or BHK goes: budget/under-50-lakhs?price_min=9000000.
+  for (const [min, max] of RANGES) {
+    if ((filters[min] ?? 0) > (filters[max] ?? Infinity)) delete filters[base[min] === undefined ? min : max];
+  }
   const first = await loadFirstPage(filters);
   // Cards contain all fields used by the chart, prices and facet counts.
   // Only a partial result needs a larger sample, capped as before at 100.

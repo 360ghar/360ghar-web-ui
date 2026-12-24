@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoDay } from './slots';
+import { isoDay } from '@/lib/dates';
 import { VISIT_WINDOW_DAYS, visitDayFromParam } from './visitDay';
 
 // Tuesday 29 September 2026, 10:00.
