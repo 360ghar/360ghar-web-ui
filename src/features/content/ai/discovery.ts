@@ -47,6 +47,3 @@ export const AI_PAGES: [title: string, path: string][] = [
   ["EMI कैलकुलेटर (Hindi)", "/hi/emi-calculator"],
   ["संपर्क करें (Hindi)", "/hi/contact"],
 ];
-
-export const AI_FEED_DESCRIPTION =
-  'Property search and related tools for Gurugram and selected NCR markets. Listing availability and data coverage vary by market and page.';

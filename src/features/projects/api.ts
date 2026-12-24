@@ -8,59 +8,31 @@
  *
  * Every call goes through the typed client, so a path, a query name or a body is
  * checked against `src/lib/api/schema.d.ts` at build time.
- *
- * The list fetchers — `projectsPage`/`allProjects`, `developersPage`,
- * `microMarkets` — have no page yet: the project and the builder lists are still
- * the older data hub routes. They are this module's surface for those three list
- * routes. Every other fetcher here is called by a page or an island.
  */
 import { api, call } from '@/lib/api/client';
 import { ApiError, networkError } from '@/lib/api/errors';
 import { collectPages } from '@/lib/api/pages';
-import type { operations } from '@/lib/api/schema';
 import type {
   DeveloperDetail,
-  DeveloperPage,
   MapBounds,
   MarketPulse,
-  MicroMarket,
   MicroMarketDetail,
   ProjectDetail,
   ProjectMapPoint,
-  ProjectPage,
   ProjectSummary,
   WatchlistItem,
 } from './types';
 
 export type {
-  BankAccount,
   DeveloperDetail,
-  DeveloperScore,
-  DeveloperSummary,
-  Facility,
-  LandUsage,
   MapBounds,
   MarketPulse,
-  MicroMarket,
   MicroMarketDetail,
-  Noc,
   PricePoint,
-  ProjectCost,
   ProjectDetail,
-  ProjectDocument,
   ProjectFaqItem,
-  ProjectFaqList,
   ProjectMapPoint,
-  ProjectPage,
-  ProjectPerson,
-  ProjectProfile,
-  ProjectProvenance,
-  ProjectSource,
   ProjectSummary,
-  QuarterlyExpenditure,
-  Specification,
-  StatutoryApproval,
-  UnitConfig,
   WatchlistItem,
 } from './types';
 
@@ -75,24 +47,6 @@ export async function safe<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
   }
 }
 
-/** Rows a list asks for per page. The backend caps a page at 100. */
-export const PAGE = { projects: 20, developers: 20 } as const;
-
-type ProjectsQuery = NonNullable<operations['list_projects_api_v1_data_hub_projects_get']['parameters']['query']>;
-type DevelopersQuery = NonNullable<operations['list_developers_api_v1_data_hub_developers_get']['parameters']['query']>;
-
-/** `include_total` is only worth asking for on the first page; later pages carry it from there. */
-const first = (cursor: string | null) => (cursor ? { cursor } : { include_total: true });
-
-/** Filters the project list accepts. They are the route's own query keys, so an unknown name cannot be sent. */
-export type ProjectFilters = Pick<ProjectsQuery, 'q' | 'stage' | 'developer_slug'>;
-/** Filters the developer list accepts. The route has no `is_listed` filter. */
-export type DeveloperFilters = Pick<DevelopersQuery, 'q' | 'order_by'>;
-
-export async function projectsPage(f: ProjectFilters, cursor: string | null, limit: number = PAGE.projects): Promise<ProjectPage> {
-  return call(api.GET('/api/v1/data-hub/projects', { params: { query: { ...f, limit, ...first(cursor) } } }));
-}
-
 /**
  * Every project, page by page, for a caller that needs the whole set rather than
  * page 1 — today the sitemap, which lists the project detail pages. Those pages
@@ -100,23 +54,17 @@ export async function projectsPage(f: ProjectFilters, cursor: string | null, lim
  * so the list API is paged.
  */
 export function allProjects(): Promise<ProjectSummary[]> {
-  return collectPages((cursor) => projectsPage({}, cursor, 100));
+  return collectPages((cursor) =>
+    call(api.GET('/api/v1/data-hub/projects', { params: { query: { limit: 100, ...(cursor ? { cursor } : {}) } } })),
+  );
 }
 
 export function project(slug: string): Promise<ProjectDetail> {
   return call(api.GET('/api/v1/data-hub/projects/{slug}', { params: { path: { slug } } }));
 }
 
-export async function developersPage(f: DeveloperFilters, cursor: string | null): Promise<DeveloperPage> {
-  return call(api.GET('/api/v1/data-hub/developers', { params: { query: { ...f, limit: PAGE.developers, ...first(cursor) } } }));
-}
-
 export function developer(slug: string): Promise<DeveloperDetail> {
   return call(api.GET('/api/v1/data-hub/developers/{slug}', { params: { path: { slug } } }));
-}
-
-export function microMarkets(city?: string): Promise<MicroMarket[]> {
-  return call(api.GET('/api/v1/data-hub/micro-markets', { params: { query: { city: city ?? null } } }));
 }
 
 export function microMarket(city: string, slug: string): Promise<MicroMarketDetail> {

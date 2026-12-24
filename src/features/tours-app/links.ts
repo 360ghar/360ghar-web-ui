@@ -21,7 +21,7 @@ export function createTourUrl(propertyId?: number | null): string {
   return id !== null && Number.isSafeInteger(id) && id > 0 ? `${TOURS_CREATE_BASE}/${id}` : `${TOURS_CREATE_BASE}/new`;
 }
 
-export { readToursStoreLinks, type ToursStoreEnv, type ToursStoreLinks } from './storeLinks';
+export { readToursStoreLinks, type ToursStoreLinks } from './storeLinks';
 
 /** Read once from the two PUBLIC_ vars, named one by one so that Vite inlines only them. A change needs a rebuild. */
 export const TOURS_STORE_LINKS: ToursStoreLinks = readToursStoreLinks({

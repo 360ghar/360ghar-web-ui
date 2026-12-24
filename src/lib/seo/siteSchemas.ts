@@ -22,9 +22,6 @@ export const APP_ID = `${SITE}/#android-app`;
 export const FLATMATES_APP_ID = 'https://flatmates.360ghar.com/#app';
 export const TOURS_APP_ID = 'https://tours.360ghar.com/#app';
 
-/** The Google Play page of 360Ghar (src/lib/apps.ts). */
-export const PLAY_STORE_URL = APPS.ghar360.play;
-
 type Block = Record<string, unknown>;
 
 const uniq = <T>(list: T[]) => [...new Set(list)];

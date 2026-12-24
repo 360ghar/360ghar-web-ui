@@ -22,8 +22,6 @@ export type FurnishingLevel = S['FurnishingLevel'];
 export type SortBy = S['SortBy'];
 /** An amenity of the catalog (`GET /api/v1/amenities`). */
 export type Amenity = S['Amenity'];
-/** An amenity of one listing: `id` is the catalog amenity id, the value `amenity_ids` takes. */
-export type PropertyAmenity = S['PropertyAmenityResponse'];
 export type BlogPost = S['BlogPost'];
 export type AuthGateState = S['AuthGateState'];
 export type SelfUser = S['SelfUser'];

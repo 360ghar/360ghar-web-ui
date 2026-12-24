@@ -4,7 +4,6 @@ import { z } from 'zod';
 export const REVIEW_SOURCE = 'review';
 
 export const ROLES = ['buyer', 'seller', 'tenant', 'landlord'] as const;
-export type Role = (typeof ROLES)[number];
 
 /** The old form's rule (ReviewCapture.jsx): at least 20 characters. */
 export const MIN_TEXT = 20;

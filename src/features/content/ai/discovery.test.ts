@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AI_FEED_DESCRIPTION, AI_PAGES } from './discovery';
+import { buildFeed } from '@/lib/seo/aiDiscovery';
+import { AI_PAGES } from './discovery';
 
 describe('AI DataFeed pages', () => {
   it('does not advertise routes held for source review', () => {
@@ -37,7 +38,8 @@ describe('AI DataFeed pages', () => {
   });
 
   it('does not claim verified listings, universal tours, or market-wide coverage', () => {
-    expect(AI_FEED_DESCRIPTION).not.toMatch(/India's first|verified listings|360° virtual tours/i);
-    expect(AI_FEED_DESCRIPTION).toMatch(/Listing availability and data coverage vary/i);
+    const { description } = buildFeed('2026-12-24');
+    expect(description).not.toMatch(/India's first|verified listings|360° virtual tours/i);
+    expect(description).toMatch(/Listing availability and data coverage vary/i);
   });
 });

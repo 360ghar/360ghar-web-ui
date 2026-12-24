@@ -1,23 +1,4 @@
-/**
- * Hand-cut paper edges.
- *
- * `cutPolygon` returns a CSS `clip-path: polygon(...)` value. Points sit at
- * percentages along each edge, and each point moves inward by a few pixels.
- * The result scales with the element but the wobble stays the same size in
- * pixels, like a sheet cut with scissors. The same seed always gives the same
- * edge, so server and client render the same shape.
- *
- * Content inside a cut sheet needs padding larger than `amp` (see "clear the cut").
- */
-
-type CutOptions = {
-  /** Largest inward offset in px. Default 2. */
-  amp?: number;
-  /** Points on the top and bottom edges. Default 9. */
-  across?: number;
-  /** Points on the left and right edges. Default 5. */
-  down?: number;
-};
+/** Hand-cut paper edges. The same seed always gives the same edge, so server and client render the same shape. */
 
 /** mulberry32: small, fast, deterministic. */
 export function rng(seed: number | string): () => number {
@@ -41,37 +22,6 @@ export function hash(input: string): number {
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
-
-export function cutPolygon(seed: number | string, options: CutOptions = {}): string {
-  const { amp = 2, across = 9, down = 5 } = options;
-  const rand = rng(seed);
-  const off = () => r2(rand() * amp);
-  // Spread points unevenly along an edge, as a hand cut would.
-  const stops = (n: number) => {
-    const out: number[] = [];
-    for (let i = 1; i < n; i += 1) {
-      const jitter = (rand() - 0.5) * (100 / n) * 0.6;
-      out.push(r2((i * 100) / n + jitter));
-    }
-    return out;
-  };
-
-  const pts: string[] = [];
-  // Top edge, left to right. Corners are cut slightly off square.
-  pts.push(`${off()}px ${off()}px`);
-  for (const p of stops(across)) pts.push(`${p}% ${off()}px`);
-  pts.push(`calc(100% - ${off()}px) ${off()}px`);
-  // Right edge, top to bottom.
-  for (const p of stops(down)) pts.push(`calc(100% - ${off()}px) ${p}%`);
-  pts.push(`calc(100% - ${off()}px) calc(100% - ${off()}px)`);
-  // Bottom edge, right to left.
-  for (const p of stops(across).reverse()) pts.push(`${p}% calc(100% - ${off()}px)`);
-  pts.push(`${off()}px calc(100% - ${off()}px)`);
-  // Left edge, bottom to top.
-  for (const p of stops(down).reverse()) pts.push(`${off()}px ${p}%`);
-
-  return `polygon(${pts.join(', ')})`;
-}
 
 /**
  * A torn or cut top edge for a full-width band, as an SVG path in a

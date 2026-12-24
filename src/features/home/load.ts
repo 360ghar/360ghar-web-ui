@@ -8,9 +8,6 @@ import { faqPage } from '@/lib/seo/site';
 import { capped } from './cap';
 import { homeFacts } from './facts';
 
-/** Entries in src/data/localities.json. The home chunk skips the 600 KB index for one number; data.test.ts checks it. */
-export const LOCALITY_TOTAL = 2043;
-
 export type HomeData = Awaited<ReturnType<typeof loadHome>>;
 
 /**
@@ -48,11 +45,6 @@ async function cached<T>(key: string, call: () => Promise<{ data: T; error: null
 }
 
 const page = (r: { data?: PropertyPage | null }) => r.data;
-/** The `total` of a one-row list call, or null when the call failed or the total is missing or zero. */
-export const totalOf = (r: { data?: { total?: number | null } | null }): number | null => {
-  const n = r.data?.total;
-  return typeof n === 'number' && n > 0 ? n : null;
-};
 
 /** The lead home: the first one with a main photo and at least five photos. */
 function pickLead(homes: Property[]) {

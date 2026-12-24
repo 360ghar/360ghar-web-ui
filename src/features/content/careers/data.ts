@@ -132,7 +132,6 @@ export const OPENINGS: Opening[] = [
 export const isOpen = (o: Opening) => o.status !== 'closed';
 export const OPEN_ROLES = OPENINGS.filter(isOpen);
 export const LISTED_ROLES = OPENINGS.filter((o) => isOpen(o) || o.showWhenClosed);
-export const openingBySlug = (slug: string) => OPENINGS.find((o) => o.slug === slug) ?? null;
 
 /** The subject names the role; the body asks the three questions the team screens on. */
 export const mailtoFor = (o: Opening) => {

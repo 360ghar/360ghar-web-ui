@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { API_PAGE_LIMIT, DEFAULT_FETCH_TIMEOUT_MS, PAGINATED_COLLECTION_CACHE_VERSION, PaginationTruncatedError, buildApiCursorUrl, cacheKey, fetchPaginatedCollection, fetchPaginatedCollectionCached, fetchPaginatedCollectionWithFallbacks } from '../data/lib/paginatedApi.mjs';
+import { API_PAGE_LIMIT, DEFAULT_FETCH_TIMEOUT_MS, PAGINATED_COLLECTION_CACHE_VERSION, PaginationTruncatedError, buildApiCursorUrl, cacheKey, fetchPaginatedCollection, fetchPaginatedCollectionCached } from '../data/lib/paginatedApi.mjs';
 
 const page = (payload) => ({ ok: true, json: async () => payload });
 
@@ -176,16 +176,6 @@ describe('paginated API helper', () => {
     expect(attempts).toBe(1);
   });
 
-  it('does not rerun a collection after a truncation error', async () => {
-    let calls = 0;
-    const fetchImpl = async () => {
-      calls += 1;
-      return page({ items: [{ id: calls }], next_cursor: `c${calls}`, has_more: true });
-    };
-    await expect(fetchPaginatedCollectionWithFallbacks({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/x', fetchImpl, pageSizes: [100, 50], maxPages: 1 })).rejects.toBeInstanceOf(PaginationTruncatedError);
-    expect(calls).toBe(1);
-  });
-
   it('misses cache entries written by the previous collection format', async () => {
     const cache = await mkdtemp(path.join(os.tmpdir(), '360ghar-pagination-cache-'));
     const previousCacheDir = process.env.DATA_CACHE_DIR;
@@ -224,19 +214,5 @@ describe('paginated API helper', () => {
 
   it('has a long default timeout for slow API responses', () => {
     expect(DEFAULT_FETCH_TIMEOUT_MS).toBe(120000);
-  });
-
-  it('retries with a smaller page size after a failure', async () => {
-    const calls = [];
-    const fetchImpl = async (url) => {
-      calls.push(url);
-      const limit = Number(new URL(url).searchParams.get('limit'));
-      if (limit === 100) return { ok: false, status: 504, headers: { get: () => '0' } };
-      const cursor = new URL(url).searchParams.get('cursor');
-      return page(cursor ? { items: [{ id: 'blog-3' }], next_cursor: null, has_more: false } : { items: [{ id: 'blog-1' }, { id: 'blog-2' }], next_cursor: 'blog-page-2', has_more: true });
-    };
-    const items = await fetchPaginatedCollectionWithFallbacks({ baseUrl: 'https://api.360ghar.com/api/v1', path: '/blog/posts', fetchImpl, pageSizes: [100, 50] });
-    expect(items.map((i) => i.id)).toEqual(['blog-1', 'blog-2', 'blog-3']);
-    expect(calls).toContain('https://api.360ghar.com/api/v1/blog/posts?limit=50&cursor=blog-page-2');
   });
 });

@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LOCALITY_TOTAL } from '@/features/home/load';
 import { ALL_LOCALITIES, displayName, isGeneratedSeed, isNoindexLocality, isScrapedName, isThinLocality, LISTED_LOCALITIES, localitySlug, nearbyLocalities, resolveLocality } from './data';
 
 describe('locality slugs', () => {
@@ -64,14 +63,6 @@ describe('generated seed names', () => {
 
   it('counts 710 in the data (100 housing board, 100 HUDA, 39 RWA, 156 block, 115 extension, 200 apartment names)', () => {
     expect(ALL_LOCALITIES.filter(isGeneratedSeed)).toHaveLength(710);
-  });
-});
-
-describe('locality count', () => {
-  // The home page links to /localities with this number. That page lists LISTED_LOCALITIES (2,043), so the home
-  // constant should be 2043; until the home owner changes src/features/home/load.ts line 12 (3215), both pass.
-  it('matches the home page constant (all rows or the listed rows)', () => {
-    expect(LISTED_LOCALITIES.length).toBe(LOCALITY_TOTAL);
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APPS } from '../apps';
-import { PLAY_STORE_URL, flatmatesApplicationBlock, siteBlocks, speakableWebPage } from './siteSchemas';
+import { flatmatesApplicationBlock, siteBlocks, speakableWebPage } from './siteSchemas';
 import { validateBlocks } from './validate';
 
 const withContext = (b: object) => ({ '@context': 'https://schema.org', ...b });
@@ -54,8 +54,7 @@ describe('siteBlocks', () => {
     expect(validateBlocks([withContext(flat)], 'flatmates').errors).toEqual([]);
   });
 
-  it('uses only absolute https URLs for the store link and the sameAs list', () => {
-    expect(PLAY_STORE_URL).toMatch(/^https:\/\/play\.google\.com\/store\/apps\/details\?id=/);
+  it('uses only absolute https URLs for the sameAs list', () => {
     for (const u of blocks[0]!.sameAs as string[]) expect(u).toMatch(/^https:\/\//);
   });
 });

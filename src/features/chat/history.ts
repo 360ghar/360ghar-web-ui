@@ -9,7 +9,6 @@ import type { components } from '@/lib/api/schema';
 import type { Message } from './store';
 
 type Schemas = components['schemas'];
-export type ConversationSummary = Schemas['AIConversationSummary'];
 export type ConversationMessageRow = Schemas['ConversationMessageOut'];
 export type ConversationPage = Schemas['CursorPage_AIConversationSummary_'];
 export type ConversationMessagePage = Schemas['CursorPage_ConversationMessageOut_'];

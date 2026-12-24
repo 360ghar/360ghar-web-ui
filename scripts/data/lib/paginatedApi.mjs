@@ -144,20 +144,6 @@ export async function fetchPaginatedCollection({
   throw new PaginationTruncatedError(all, pageCap);
 }
 
-/** Like `fetchPaginatedCollection`, but tries each page size in turn if a walk fails (timeouts). */
-export async function fetchPaginatedCollectionWithFallbacks({ pageSizes = [API_PAGE_LIMIT], ...options }) {
-  let lastError = null;
-  for (const pageSize of pageSizes) {
-    try {
-      return await fetchPaginatedCollection({ ...options, pageSize });
-    } catch (error) {
-      if (error instanceof PaginationTruncatedError) throw error;
-      lastError = error;
-    }
-  }
-  throw lastError;
-}
-
 /** `fetchPaginatedCollection` behind the 12 h disk cache. */
 export async function fetchPaginatedCollectionCached(options) {
   const key = cacheKey(PAGINATED_COLLECTION_CACHE_VERSION, normalizeBaseUrl(options.baseUrl), options.path, JSON.stringify(options.query ?? {}), options.maxPages ?? '');

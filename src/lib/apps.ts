@@ -19,6 +19,3 @@ export const APPS = {
 
 export type AppKey = keyof typeof APPS;
 export const APP_KEYS = Object.keys(APPS) as AppKey[];
-
-/** The Google Play page of the 360Ghar app. */
-export const PLAY_STORE = APPS.ghar360.play;

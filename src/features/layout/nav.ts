@@ -117,5 +117,3 @@ export const SOCIAL = (['instagram', 'facebook', 'x', 'linkedin', 'youtube'] as 
   const l = LINKS.find((x) => x.icon === brand && x.group === 'follow')!;
   return { brand, label: l.platform.replace(' (Twitter)', ''), href: l.url };
 });
-
-export { PLAY_STORE } from '@/lib/apps';

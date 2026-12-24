@@ -1,31 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutBandPath, cutPolygon, rng } from './cut';
-
-describe('cutPolygon', () => {
-  it('is deterministic for a seed', () => {
-    expect(cutPolygon('card-1')).toBe(cutPolygon('card-1'));
-    expect(cutPolygon('card-1')).not.toBe(cutPolygon('card-2'));
-  });
-
-  it('keeps every offset inside the amplitude', () => {
-    const poly = cutPolygon(7, { amp: 3 });
-    const px = [...poly.matchAll(/([\d.]+)px/g)].map((m) => Number(m[1]));
-    expect(px.length).toBeGreaterThan(8);
-    for (const v of px) expect(v).toBeLessThanOrEqual(3);
-  });
-
-  it('keeps percentage stops inside 0-100 and in order on the top edge', () => {
-    const poly = cutPolygon('order', { across: 12 });
-    const top = poly
-      .slice(8, -1)
-      .split(', ')
-      .slice(1, 12)
-      .map((p) => Number(p.split('%')[0]));
-    for (let i = 1; i < top.length; i += 1) expect(top[i]!).toBeGreaterThan(top[i - 1]!);
-    for (const v of top) expect(v).toBeGreaterThan(0);
-    for (const v of top) expect(v).toBeLessThan(100);
-  });
-});
+import { cutBandPath, rng } from './cut';
 
 describe('cutBandPath', () => {
   it('starts and ends on the band floor', () => {
