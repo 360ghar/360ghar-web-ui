@@ -1,10 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { proxyWellKnown } from './well-known';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe('proxyWellKnown', () => {
-  it('passes the upstream status and body through with open CORS and edge cache headers', async () => {
+  it.each([
+    [undefined, 'https://api.360ghar.com'],
+    ['http://localhost:3600', 'http://localhost:3600'],
+  ])('proxies the upstream body and cache headers with API_ORIGIN=%s', async (origin, expected) => {
+    vi.stubEnv('API_ORIGIN', origin);
+    vi.resetModules();
+    const { proxyWellKnown } = await import('./well-known');
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -17,7 +26,7 @@ describe('proxyWellKnown', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=3600');
     expect(res.headers.get('Cloudflare-CDN-Cache-Control')).toBe('public, max-age=3600');
-    expect(fetch).toHaveBeenCalledWith('https://api.360ghar.com/.well-known/assetlinks.json');
+    expect(fetch).toHaveBeenCalledWith(`${expected}/.well-known/assetlinks.json`);
   });
 
   it('answers 502 instead of throwing when the upstream is unreachable', async () => {
