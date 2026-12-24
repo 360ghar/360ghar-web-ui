@@ -5,6 +5,7 @@
  */
 import localityRedirects from '@/data/locality-redirects.json';
 import { localeFromPath, localizePath, stripLocale } from '@/lib/i18n/locale';
+import { own } from '@/lib/own';
 
 const EXACT: Record<string, string> = {
   '/property': '/properties',
@@ -67,7 +68,7 @@ export function legacyRedirect(pathname: string): string | null {
   // City slug: gurugram -> gurgaon.
   if (parts[0] === 'gurugram') parts[0] = 'gurgaon';
   // Landing type aliases at any depth: /:city/:intent/:type[/...]
-  if (parts.length >= 3 && INTENTS.has(parts[1]!) && TYPE_ALIASES[parts[2]!]) parts[2] = TYPE_ALIASES[parts[2]!]!;
+  if (parts.length >= 3 && INTENTS.has(parts[1]!)) parts[2] = own(TYPE_ALIASES, parts[2]!) ?? parts[2]!;
   // PG landings always use "flats".
   if (parts.length >= 3 && parts[1] === 'pg' && parts[2] !== 'flats' && !['budget', 'amenity'].includes(parts[2]!)) {
     if (PG_TYPES.has(parts[2]!)) parts[2] = 'flats';

@@ -4,6 +4,7 @@ import Page from '@/layouts/Page.astro';
 import type { LocalityHome } from '@/lib/api/types';
 import { cachePage, respond } from '@/lib/cache';
 import { localizePath } from '@/lib/i18n/locale';
+import { own } from '@/lib/own';
 import { breadcrumbs, faqPage } from '@/lib/seo/site';
 import CityHub from '@/features/landing/CityHub.astro';
 import { CITY_META, cityFaqs } from '@/features/landing/cities';
@@ -18,7 +19,7 @@ export const prerender = false;
 const locale = Astro.locals.locale;
 const hi = locale === 'hi';
 const city = (Astro.params.city ?? '').toLowerCase();
-const meta = CITY_META[city];
+const meta = own(CITY_META, city);
 let homes: LocalityHome[] = [];
 let failed = false;
 if (meta && CITIES[city]) {

@@ -38,6 +38,12 @@ describe('parseFilters', () => {
     expect(f.check_in).toBeUndefined();
   });
 
+  it('drops the names every object inherits instead of reading them as an alias', () => {
+    for (const name of Object.getOwnPropertyNames(Object.prototype)) {
+      expect(p(`type=${name}&sort_by=${name}&budget=${name}`), name).toEqual(p(''));
+    }
+  });
+
   it('reads every backend move_in value and drops any other', () => {
     for (const v of ['immediate', 'within_1_week', 'within_2_weeks', 'this_month', 'within_1_month', 'next_month', 'within_2_months', 'within_3_months', 'flexible']) expect(p(`move_in=${v}`).move_in).toBe(v);
     // Old flatmates names are not backend values: they are dropped, never read as a real value.

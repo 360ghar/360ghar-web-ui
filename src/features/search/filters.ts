@@ -9,6 +9,7 @@
  */
 import { FURNISHING_LEVELS, GENDER_PREFERENCES, MOVE_IN_TIMELINES, PROPERTY_TYPES, SHARING_TYPES } from '@/lib/api/enums';
 import type { PropertySearchQuery, PropertyType, SortBy } from '@/lib/api/types';
+import { own } from '@/lib/own';
 
 const COMMERCIAL: PropertyType[] = ['office', 'shop', 'warehouse'];
 const SORTS: SortBy[] = ['newest', 'price_low', 'price_high', 'popular', 'distance', 'relevance'];
@@ -144,7 +145,7 @@ function normaliseTypes(values: string[]): PropertyType[] {
     for (const part of v.split(',')) {
       const t = token(part);
       if (!t || t === 'all') continue;
-      const hit = TYPE_ALIASES[t] ?? (PROPERTY_TYPES.includes(t.replace(/ /g, '_') as PropertyType) ? [t.replace(/ /g, '_') as PropertyType] : []);
+      const hit = own(TYPE_ALIASES, t) ?? (PROPERTY_TYPES.includes(t.replace(/ /g, '_') as PropertyType) ? [t.replace(/ /g, '_') as PropertyType] : []);
       for (const x of hit) out.add(x);
     }
   }
@@ -233,7 +234,7 @@ export function parseFilters(sp: URLSearchParams): Filters {
     f.bedrooms_min = bhk;
     f.bedrooms_max = bhk >= 4 ? undefined : bhk;
   }
-  const budget = BUDGETS[(get('budget') ?? '').toLowerCase()];
+  const budget = own(BUDGETS, (get('budget') ?? '').toLowerCase());
   if (budget && f.price_max === undefined) f.price_max = budget.price_max;
 
   f.furnishing = [...new Set(all('furnishing'))].filter((v): v is Filters['furnishing'][number] => (FURNISHING as readonly string[]).includes(v));
@@ -254,7 +255,7 @@ export function parseFilters(sp: URLSearchParams): Filters {
 
   const sort = get('sort_by', 'sort');
   const legacySort: Record<string, SortBy> = { price_asc: 'price_low', price_desc: 'price_high' };
-  f.sort_by = oneOf(SORTS, sort) ?? (sort ? legacySort[sort] : undefined);
+  f.sort_by = oneOf(SORTS, sort) ?? (sort ? own(legacySort, sort) : undefined);
   if (f.sort_by === 'distance' && f.lat === undefined) f.sort_by = undefined;
 
   return clean(f);

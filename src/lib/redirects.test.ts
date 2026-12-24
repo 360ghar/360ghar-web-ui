@@ -25,6 +25,12 @@ describe('legacyRedirect', () => {
     expect(legacyRedirect('/hi/')).toBe('/hi');
   });
 
+  it('leaves a type word that every object inherits alone', () => {
+    expect(legacyRedirect('/gurgaon/buy/constructor')).toBeNull();
+    expect(legacyRedirect('/hi/gurgaon/pg/valueof')).toBeNull();
+    expect(legacyRedirect('/gurgaon/rent/__proto__')).toBeNull();
+  });
+
   it('maps PG types to flats', () => {
     expect(legacyRedirect('/gurgaon/pg/villa')).toBe('/gurgaon/pg/flats');
     expect(legacyRedirect('/gurgaon/pg/apartments')).toBe('/gurgaon/pg/flats');

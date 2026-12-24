@@ -7,6 +7,7 @@ import type { PropertyType } from '@/lib/api/types';
 import { askPrice } from '@/lib/format';
 import { BUDGETS, emptyFilters, type Filters } from '@/features/search/filters';
 import { isPlaceholderPrice, robustRange } from '@/lib/listings/prices';
+import { own } from '@/lib/own';
 
 export const CITIES: Record<string, { name: string; hi: string; lat: number; lng: number }> = {
   gurgaon: { name: 'Gurgaon', hi: 'गुड़गाँव', lat: 28.4595, lng: 77.0266 },
@@ -43,14 +44,14 @@ export type Landing = {
 
 /** Validates path params. Aliases are redirected earlier (lib/redirects.ts). */
 export function parseLanding(city: string, intent: string, type: string): Landing | null {
-  const c = CITIES[city];
+  const c = own(CITIES, city);
   if (!c || !INTENTS.includes(intent as Intent)) return null;
   const i = intent as Intent;
   if (i === 'pg') {
     if (type !== 'flats') return null;
     return { city, cityName: c.name, intent: i, typeSegment: 'flats', type: 'pg', path: `/${city}/pg/flats` };
   }
-  const t = TYPE_SEGMENTS[type];
+  const t = own(TYPE_SEGMENTS, type);
   if (!t) return null;
   return { city, cityName: c.name, intent: i, typeSegment: type, type: t, path: `/${city}/${i}/${type}` };
 }

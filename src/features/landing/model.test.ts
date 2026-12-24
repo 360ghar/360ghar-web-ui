@@ -10,6 +10,8 @@ describe('landing model', () => {
     expect(parseLanding('mumbai', 'buy', 'flats')).toBeNull();
     expect(parseLanding('gurgaon', 'lease', 'flats')).toBeNull();
     expect(parseLanding('gurgaon', 'buy', 'castles')).toBeNull();
+    expect(parseLanding('constructor', 'buy', 'flats')).toBeNull();
+    expect(parseLanding('gurgaon', 'buy', 'constructor')).toBeNull();
   });
 
   it('builds filters for facets', () => {
