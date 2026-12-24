@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildChips } from './filterChips';
 import { emptyFilters, parseFilters, splitLandingFilters, toSearchParams } from './filters';
 import { mapStatus } from './PaperMap';
+import SearchResults from './SearchResults';
 import { PlacesInput, suggestionPlacement } from './PlacesInput';
 
 describe('landing filters', () => {
@@ -52,4 +53,23 @@ it('only claims partial map coverage when a marker can actually be displayed', (
   expect(mapStatus('en', 'error', 3, 0)).toBe('None of these homes has a map location.');
   expect(mapStatus('en', 'error', 3, 1)).toContain('Showing homes from the list');
   expect(mapStatus('hi', 'error', 2, 0)).toBe('इनमें से किसी घर की मैप लोकेशन नहीं है।');
+});
+
+describe('empty property results', () => {
+  const initialPage = { items: [], total: 0, has_more: false, next_cursor: null, limit: 12 };
+
+  for (const locale of ['en', 'hi'] as const) {
+    it(`avoids a self-link with no inventory but preserves recovery options for filtered results (${locale})`, () => {
+      const href = locale === 'hi' ? '/hi/properties' : '/properties';
+      const render = (query: string) => renderToStaticMarkup(
+        <SearchResults locale={locale} initialFilters={parseFilters(new URLSearchParams(query))} initialPage={initialPage} amenities={[]} />,
+      );
+      for (const query of ['', 'sort_by=newest', 'sort_by=price_high']) {
+        expect(render(query)).not.toContain(`href="${href}"`);
+      }
+      for (const query of ['purpose=rent', 'q=park', 'bedrooms_min=2', 'price_max=10000']) {
+        expect(render(query)).toContain(`href="${href}"`);
+      }
+    });
+  }
 });
