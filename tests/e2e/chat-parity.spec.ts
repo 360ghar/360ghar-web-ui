@@ -473,6 +473,37 @@ test.describe('conversation continuity and privacy', () => {
     await expect(host.locator('.chat-user')).toHaveText(['नमस्ते']);
   });
 
+  /** Holds every request that matches until `release` runs. */
+  async function hold(page: Page, url: RegExp) {
+    let release!: () => void;
+    const open = new Promise<void>((resolve) => (release = resolve));
+    await page.route(url, async (route) => {
+      await open;
+      await route.fallback();
+    });
+    return release;
+  }
+
+  test('an old conversation that arrives after Back does not replace what was sent meanwhile', async ({ page }) => {
+    await signedIn(page);
+    await mockHistory(page);
+    await mockSignedInChat(page);
+    const release = await hold(page, /\/messages\/page/);
+    await page.goto('/about-us');
+    await hydrated(page);
+    const host = await openChat(page);
+    await host.getByRole('button', { name: 'Past conversations' }).click();
+    await host.getByRole('button', { name: /^2 BHK in Sector 57 / }).click();
+    await host.getByRole('button', { name: 'Back to chat' }).click();
+    await ask(page, host, 'my new question');
+    await expect(host.locator('.chat-md').last()).toContainText('ok');
+    const late = page.waitForResponse(/\/messages\/page/);
+    release();
+    await (await late).finished();
+    await page.waitForTimeout(300);
+    await expect(host.locator('.chat-user')).toHaveText(['my new question']);
+  });
+
   test('a guest request never carries conversation_id', async ({ page }) => {
     // Even with an id left in storage, the public endpoint gets only the message.
     await page.addInitScript(() => localStorage.setItem('360ghar:chat-v2', JSON.stringify({ state: { messages: [], conversationId: 77, owner: null }, version: 0 })));

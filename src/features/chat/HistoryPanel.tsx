@@ -92,13 +92,17 @@ function HistoryView({ locale, onOpened }: Props) {
     // The newest page opens first; the panel offers the older ones.
     mutationFn: async (id: number) => {
       const page = await fetchConversationMessages(id, null);
-      return { id, rows: page.items, cursor: page.has_more ? page.next_cursor : null };
-    },
-    onSuccess: ({ id, rows, cursor }) => {
-      useChat.getState().openConversation(id, mapMessages(rows), { rows, cursor });
-      onOpened();
+      return { rows: page.items, cursor: page.has_more ? page.next_cursor : null };
     },
   });
+  const openChat = (id: number) =>
+    open.mutate(id, {
+      // Here, not on the mutation: after Back or a sign-out this panel is gone, and the late rows must not replace the chat.
+      onSuccess: ({ rows, cursor }) => {
+        useChat.getState().openConversation(id, mapMessages(rows), { rows, cursor });
+        onOpened();
+      },
+    });
 
   const remove = useMutation({
     mutationFn: deleteConversation,
@@ -174,7 +178,7 @@ function HistoryView({ locale, onOpened }: Props) {
                   className="chat-hist-open"
                   aria-disabled={open.isPending || undefined}
                   aria-busy={(open.isPending && open.variables === r.id) || undefined}
-                  onClick={() => !open.isPending && open.mutate(r.id)}
+                  onClick={() => !open.isPending && openChat(r.id)}
                 >
                   <span className="chat-hist-title">{title}</span>
                   <span className="chat-muted tabular">{meta}</span>
