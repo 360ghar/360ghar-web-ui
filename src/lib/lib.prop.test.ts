@@ -60,7 +60,7 @@ describe('calendar dates', () => {
     for (let y = 1900; y <= 2100; y++) {
       const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
       const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-      for (let m = 0; m <= 13; m++) for (let d = 0; d <= 32; d++) if (isDate(`${y}-${pad(m)}-${pad(d)}`) !== (d >= 1 && d <= (days[m - 1] ?? 0))) wrong += 1;
+      for (let m = 0; m <= 99; m++) for (let d = 0; d <= 99; d++) if (isDate(`${y}-${pad(m)}-${pad(d)}`) !== (d >= 1 && d <= (days[m - 1] ?? 0))) wrong += 1;
     }
     expect(wrong).toBe(0);
   });
