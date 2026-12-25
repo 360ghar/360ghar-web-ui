@@ -15,7 +15,7 @@ Marketing screens (home hero, states, footer) use cut paper with hand-cut edges 
 | Group | Tokens | Rule |
 |---|---|---|
 | Kesar | `kesar-50` to `kesar-950`; `kesar-500` = `#ff6b00` | Paper layers. Far layers lighter, near layers darker. Do not use `kesar-500` for text. |
-| Diorama | `dio-sky`, `dio-cloud`, `dio-tower`, `dio-block`, `dio-metro`, `dio-street`, `dio-kerb` | Home scene only. Far layers are cool sage and teal, near layers are warm clay and brown. The train and the kite keep `kesar-500` and `kesar-600` as the one bright accent. |
+| Diorama | `dio-cloud`, `dio-tower`, `dio-block`, `dio-metro`, `dio-street`, `dio-kerb` | Home scene only. Far layers are cool sage and teal, near layers are warm clay and brown. The train and the kite keep `kesar-500` and `kesar-600` as the one bright accent. |
 | Ink | `ink-950` #0f1d19, `ink-800`, `ink-600` #3c5148, `ink-400` #7d9389, `ink-200`, `ink-100` | Text. Green-neutral. `ink-600` is the lowest text contrast (8.5:1 on white, 7.4:1 on mist-100). `ink-400` is for field borders (3.3:1). |
 | Mist | `mist-50` #f5f9f7, `mist-100`, `mist-200`, `mist-300` | Sage surfaces (from the hero sky): section bands, hover fills, answer slips, the footer. Replaces `kesar-50/100` as a neutral surface. |
 | Pine | `pine-700`, `pine-800` #1f4a41, `pine-900` | The only dark: active states, toast, chat, compare tray, the Owners band, chart series. |

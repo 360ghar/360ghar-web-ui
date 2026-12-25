@@ -42,7 +42,6 @@
 
   /* Diorama: the home scene. Far layers are cool and pale, near layers warm and deep.
      Only the train (kesar-500) and the kite stay bright. */
-  --color-dio-sky: #cbddd6;
   --color-dio-cloud: #f2f7f4;
   --color-dio-tower: #8fb0a6;
   --color-dio-tower-far: #a9c4bb;
