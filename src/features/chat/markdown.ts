@@ -5,13 +5,17 @@
  */
 import { escapeHtml } from '@/lib/escape';
 
+const MARK = { strong: '**', em: '*', code: '`' };
+
 function inline(s: string): string {
   return s
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
-    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/(?![/\\]))[^\s)]*)\)/g, (_, text: string, href: string) => {
-      const external = href.startsWith('http') && !href.startsWith('https://360ghar.com');
+    .replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/(?![/\\]))[^\s)]*)\)/g, (_, text: string, to: string) => {
+      // A `*` or a backtick in an address is part of it: undo the formatting that the steps above put there.
+      const href = to.replace(/<\/?(strong|em|code)>/g, (_tag, name: keyof typeof MARK) => MARK[name]);
+      const external = href.startsWith('http') && !/^https:\/\/360ghar\.com(?:[/?#]|$)/.test(href);
       return `<a href="${href}"${external ? ' rel="noopener noreferrer" target="_blank"' : ''}>${text}</a>`;
     });
 }

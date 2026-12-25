@@ -62,11 +62,11 @@ const storedChat = z.object({
   messages: z.array(z.unknown()).catch([]),
   conversationId: z.number().int().nullable().catch(null),
   owner: z.string().nullable().catch(null),
-});
+}).catch({ messages: [], conversationId: null, owner: null });
 
 /** Saved chat state of any older or damaged shape -> a valid one. Messages that do not fit `Message` are dropped. */
 export function restore(saved: unknown): Pick<ChatState, 'messages' | 'conversationId' | 'owner'> {
-  const chat = storedChat.parse(saved && typeof saved === 'object' ? saved : {});
+  const chat = storedChat.parse(saved);
   const messages = chat.messages.flatMap((m) => {
     const r = storedMessage.safeParse(m);
     return r.success ? [r.data as Message] : [];
