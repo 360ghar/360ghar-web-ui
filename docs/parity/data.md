@@ -141,6 +141,5 @@ Correction to D1 finding 8: it said 457 (and elsewhere 139) scraped rows have a 
 
 ## Not fixed here (files outside the ownership)
 
-- `src/features/home/load.ts` line 12: `LOCALITY_TOTAL = 3215`, used at `HomePage.astro:228` (`c.allPlaces(num(localityTotal))`) and in `facts.ts` ("N locality and project pages"). The link goes to `/localities`, which now lists 2,043. Change to 2043 (`data.test.ts` here accepts either number). `src/features/home/facts.test.ts` has 3215 as test input only.
 - `src/features/property/nearby.ts` `localityPath()`: looks up the listing's locality name in `localities-index.json` and links `/locality/{slug}-gurgaon`. It can return a thin row only when a listing's locality is named exactly like a scraped or seed row (checked on 2026-09-29 against the first 100 live listings, 13 localities: no match). A thin match should return null (use `isThinLocality` on the index entry).
 - `tests/e2e/places.spec.ts` line 10 and `tests/e2e/core.spec.ts` line 78 say "all 3,215 places" in comments only.

@@ -59,7 +59,7 @@ Removed: "The iPhone app is coming soon." (en and hi). Only source was v1 `AppDo
 | App: "Suggestions of homes like the ones you like" | sourced: `app_messages.dart` `similar_properties_desc`, `features/swipes`; API `GET /properties/recommendations` |
 | App: "360° tours for the homes that have one" | sourced: `360-ghar-app/lib/core/utils/tour_url.dart`, `features/tour`. True, and honest: 1 of 109 listings has one (A5) |
 | App: "Alerts for new homes and price drops" | sourced: `app_messages.dart` `push_notifications_desc` ("new properties"), `price_drop_alerts_desc` |
-| App: Google Play link, QR | sourced: `features/layout/nav.ts` PLAY_STORE; QR decodes to it |
+| App: Google Play link, QR | sourced: `APPS.ghar360.play` in `src/lib/apps.ts`; QR decodes to it |
 | AI: "Search works without an account. Visits and rent tools ask you to sign in" | sourced: `features/content/ai/mcp.ts` (`open` flags), `AiAgentPage.astro` |
 | AI: MCP address and prompts | sourced: `mcp.ts` MCP_URL; prompts from v1 `AIAgentData.jsx` and `AiAgentPage.astro`, each maps to a tool in `mcp.ts` |
 | Enquiry: "We come to your door, photograph the home, check the details and the location, and publish your listing. No upfront listing fee." | sourced: v1 `home:message.desc`, v2 `site:home.ownersBody`, `structuredFaq.a2/a5`. "studio-quality", "360°" and "(limited time)" removed |

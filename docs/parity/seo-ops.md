@@ -33,7 +33,7 @@ Decisions:
 - KnowledgePanel is not a schema.org type. The old Organization-typed copy shared `@id` with nothing and duplicated the Organization. Its fields `knowsAbout`, `contactPoint` and the extra `alternateName` / `sameAs` values are merged into the Organization block. The validator rejects the type name.
 - Speakable: the old site used a bare `SpeakableSpecification` block (invalid at top level) with `.speakable-summary` and `.speakable-highlights`. Those classes do not exist in v2. `Seo.astro` has a new opt-in prop `speakable: string[]` that emits a `WebPage` with `speakable`. `Content.astro` now sets it (see C7).
 - Person: only real v1 data (`authors['saksham-mittal']`: name, title, bio, LinkedIn, credentials). The old image `/assets/images/thumbs/team1.webp` is not in `public/`, so no image. The old `sameAs` had the company Twitter under a person, dropped.
-- MobileApplication: only the Play Store URL exists (`PLAY_STORE` in `nav.ts`). No App Store URL, so no iOS block.
+- MobileApplication: both store URLs come from `APPS.ghar360` in `src/lib/apps.ts`; an app with a null `ios` there is described as Android only.
 - Person and MobileApplication reference the Organization by `@id`. The Organization references the founder by `@id`.
 
 ## C3 Duplicate routes to 301
