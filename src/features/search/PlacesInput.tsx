@@ -220,6 +220,8 @@ export function PlacesInput({
         }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
+            // Chrome empties a search field on Escape, and an empty field opens the popular areas: keep the words.
+            e.preventDefault();
             window.clearTimeout(timer.current);
             seq.current++;
             setOpen(false);
