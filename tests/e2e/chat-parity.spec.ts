@@ -459,6 +459,20 @@ test.describe('conversation continuity and privacy', () => {
     expect(bodies[1]).toEqual({ message: 'fresh start', conversation_id: null });
   });
 
+  test('Enter that picks a word while typing Hindi does not send', async ({ page }) => {
+    await mockGuestChat(page, [], 'ok');
+    await page.goto('/about-us');
+    await hydrated(page);
+    const host = await openChat(page);
+    const input = host.getByLabel('Type your message');
+    await input.fill('नमस्ते');
+    await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+    await expect(input).toHaveValue('नमस्ते');
+    await expect(host.locator('.chat-user')).toHaveCount(0);
+    await input.press('Enter');
+    await expect(host.locator('.chat-user')).toHaveText(['नमस्ते']);
+  });
+
   test('a guest request never carries conversation_id', async ({ page }) => {
     // Even with an id left in storage, the public endpoint gets only the message.
     await page.addInitScript(() => localStorage.setItem('360ghar:chat-v2', JSON.stringify({ state: { messages: [], conversationId: 77, owner: null }, version: 0 })));
