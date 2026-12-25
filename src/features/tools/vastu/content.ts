@@ -91,7 +91,6 @@ export const VASTU_KEYS = [
 
 export const VASTU_UI = {
   en: {
-    choose: 'Choose image',
     change: 'Choose another image',
     dirs: { up: 'Top', right: 'Right', down: 'Bottom', left: 'Left', unknown: 'Not sure' },
     planLabel: (d: string) => `North arrow: ${d}`,
@@ -130,11 +129,9 @@ export const VASTU_UI = {
     statGood: 'No tool flags',
     statAttention: 'Flags for review',
     statDefects: 'Flags returned',
-    scanning: 'Reading your plan',
     notRated: 'Not rated',
   },
   hi: {
-    choose: 'इमेज चुनें',
     change: 'दूसरी इमेज चुनें',
     dirs: { up: 'ऊपर', right: 'दाएँ', down: 'नीचे', left: 'बाएँ', unknown: 'पता नहीं' },
     planLabel: (d: string) => `उत्तर का तीर: ${d}`,
@@ -173,7 +170,6 @@ export const VASTU_UI = {
     statGood: 'टूल ने कोई फ़्लैग नहीं दिया',
     statAttention: 'समीक्षा के लिए फ़्लैग',
     statDefects: 'मिले हुए फ़्लैग',
-    scanning: 'आपका प्लान पढ़ा जा रहा है',
     notRated: 'रेटिंग नहीं',
   },
 };

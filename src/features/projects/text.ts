@@ -12,20 +12,16 @@ import { formatNum } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
 
 const en = {
-  home: 'Home',
-  more: 'More local data',
   faq: 'Questions people ask',
   retry: 'Try again',
   source: 'Source',
   openSource: 'Open the source',
-  browse: 'Browse homes',
   yes: 'Yes',
   no: 'No',
   unknown: 'Not stated',
   none: 'Not stated',
   down: { title: 'We could not load this data', body: 'Our server did not answer. Try again in a minute.' },
   nf: { project: 'No project at this link', developer: 'No developer at this link', market: 'No micro-market at this link' },
-  count: (n: number, one: string, many: string) => `${formatNum(n, 'en')} ${n === 1 ? one : many}`,
 
   // Project hero
   reraNumber: 'RERA number',
@@ -47,7 +43,6 @@ const en = {
   unverified: 'Sources not yet verified',
   noPrice: 'Not published',
   acres: 'acres',
-  sqft: 'sq ft',
   sqm: 'sq m',
   perSqft: 'per sq ft',
   portalId: 'Portal project ID',
@@ -116,7 +111,6 @@ const en = {
   colProvider: 'Agency',
   colApproved: 'Approved',
   colReference: 'Reference',
-  colName: 'Name',
   colPan: 'PAN (last 4)',
   colBank: 'Bank',
   colBranch: 'Branch',
@@ -249,20 +243,16 @@ const en = {
 type Text = typeof en;
 
 const hi: Text = {
-  home: 'होम',
-  more: 'और स्थानीय आँकड़े',
   faq: 'अक्सर पूछे जाने वाले सवाल',
   retry: 'दोबारा कोशिश करें',
   source: 'स्रोत',
   openSource: 'स्रोत खोलें',
-  browse: 'घर देखें',
   yes: 'हाँ',
   no: 'नहीं',
   unknown: 'दर्ज नहीं',
   none: 'दर्ज नहीं',
   down: { title: 'ये आँकड़े लोड नहीं हो सके', body: 'हमारे सर्वर ने जवाब नहीं दिया। एक मिनट बाद कोशिश करें।' },
   nf: { project: 'इस लिंक पर कोई प्रोजेक्ट नहीं', developer: 'इस लिंक पर कोई डेवलपर नहीं', market: 'इस लिंक पर कोई माइक्रो-मार्केट नहीं' },
-  count: (n, one, many) => `${formatNum(n, 'hi')} ${n === 1 ? one : many}`,
 
   reraNumber: 'RERA नंबर',
   developer: 'डेवलपर',
@@ -283,7 +273,6 @@ const hi: Text = {
   unverified: 'स्रोत अभी सत्यापित नहीं',
   noPrice: 'प्रकाशित नहीं',
   acres: 'एकड़',
-  sqft: 'वर्ग फ़ुट',
   sqm: 'वर्ग मी',
   perSqft: 'प्रति वर्ग फ़ुट',
   portalId: 'पोर्टल प्रोजेक्ट आईडी',
@@ -351,7 +340,6 @@ const hi: Text = {
   colProvider: 'एजेंसी',
   colApproved: 'मंज़ूर',
   colReference: 'संदर्भ',
-  colName: 'नाम',
   colPan: 'PAN (आखिरी 4)',
   colBank: 'बैंक',
   colBranch: 'शाखा',
