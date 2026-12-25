@@ -180,6 +180,9 @@ const int = (v: string | null | undefined, min?: number, max?: number) => {
 const oneOf = <T extends string>(list: readonly T[], v: string | null | undefined): T | undefined =>
   v && (list as readonly string[]).includes(v) ? (v as T) : undefined;
 
+/** The first `max` characters. Never half of an emoji: encodeURIComponent throws on one, and the search request fails. */
+const cut = (v: string, max: number) => v.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+
 const date = (v: string | null) => (v && isDate(v) ? v : undefined);
 
 /** Lower and upper bounds. The backend answers 422 when a lower bound is above its upper bound. */
@@ -223,7 +226,7 @@ export function parseFilters(sp: URLSearchParams): Filters {
   f.property_type = types;
 
   const q = get('q', 'searchKeyword', 'search');
-  if (q) f.q = q.slice(0, 200);
+  if (q) f.q = cut(q, 200);
   const lat = num(get('lat', 'latitude'), -90, 90);
   const lng = num(get('lng', 'longitude'), -180, 180);
   if (lat !== undefined && lng !== undefined) {
@@ -231,7 +234,7 @@ export function parseFilters(sp: URLSearchParams): Filters {
     f.lng = lng;
     f.radius = int(get('radius', 'radius_km'), 1, 100) ?? 10;
     const place = get('place');
-    if (place) f.place = place.slice(0, 120);
+    if (place) f.place = cut(place, 120);
   }
   const city = get('city');
   if (city) f.city = city;
@@ -447,7 +450,7 @@ export function withArea(f: Filters, text: string, field: 'q' | 'locality' = 'q'
   delete next.radius;
   delete next.locality;
   delete next.q;
-  const value = text.trim().slice(0, 200);
+  const value = cut(text.trim(), 200);
   if (value) next[field] = value;
   if (next.sort_by === 'distance' || (next.sort_by === 'relevance' && !next.q)) delete next.sort_by;
   return next;
