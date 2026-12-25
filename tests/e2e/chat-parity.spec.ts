@@ -531,6 +531,27 @@ test.describe('conversation continuity and privacy', () => {
     await expect(host.locator('.chat-user')).toHaveText(['question of the second']);
   });
 
+  test('a message sent before the session is known goes out as the signed-in person', async ({ page }) => {
+    await signedIn(page);
+    await mockHistory(page);
+    const bodies = await mockSignedInChat(page);
+    let guest = 0;
+    await page.route(/\/api\/v1\/agent\/chat-public/, (route) => {
+      guest += 1;
+      return route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse([['done', { response_text: 'guest' }]]) });
+    });
+    // The session is read by the auth library, which loads late here.
+    const release = await hold(page, /@supabase|supabase-js/);
+    await page.goto('/about-us');
+    const host = await openChat(page);
+    await ask(page, host, 'hello');
+    await page.waitForTimeout(300);
+    release();
+    await expect(host.locator('.chat-md').last()).toContainText('ok');
+    expect(guest).toBe(0);
+    expect(bodies).toEqual([{ message: 'hello', conversation_id: null }]);
+  });
+
   test('a guest request never carries conversation_id', async ({ page }) => {
     // Even with an id left in storage, the public endpoint gets only the message.
     await page.addInitScript(() => localStorage.setItem('360ghar:chat-v2', JSON.stringify({ state: { messages: [], conversationId: 77, owner: null }, version: 0 })));

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { initAuth, useAuthStore } from '@/features/auth/store';
 import { useAuth } from '@/features/auth/useAuth';
 import { currentToken } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
@@ -143,8 +144,10 @@ export default function ChatPanel({ locale, strings, onClose }: Props) {
     setBusy(true);
     abort.current = new AbortController();
     try {
-      const token = authed ? await currentToken() : null;
-      const req = chatRequest(token, message, conversationId);
+      // A message typed before the session is known waits for it: a signed-in person must not be answered as a guest.
+      if (authStatus === 'unknown') await initAuth();
+      const token = useAuthStore.getState().status === 'authed' ? await currentToken() : null;
+      const req = chatRequest(token, message, useChat.getState().conversationId);
       for await (const ev of streamChat(req.path, req.body, abort.current.signal)) {
         applyEvent(botId, ev, t('errorMessage'));
       }
