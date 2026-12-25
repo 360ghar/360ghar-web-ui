@@ -298,6 +298,30 @@ test('signed in: photos upload, reorder, change cover and remove', async ({ page
   await w.check();
 });
 
+test('a listing cannot be sent while its photos upload', async ({ page }) => {
+  await signedIn(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/api\/v1\/upload\/batch/, async (route) => {
+    await held;
+    await route.fulfill({ json: { items: [{ index: 0, filename: 'a.png', status: 'uploaded', result: { public_url: photo(1) }, error: null }] } });
+  });
+  await page.goto('/post-property');
+  await hydrated(page);
+  await toPhotos(page);
+  // Reach the last step once, so the step bar leads there while the photo is on its way.
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Step 6 of 6')).toBeVisible();
+  await page.locator('.post-nav').getByRole('button', { name: 'Back' }).click();
+  await page.locator('input[type=file]').setInputFiles([{ name: 'a.png', ...png }]);
+  await page.locator('.post-bar button').last().click();
+  const send = page.locator('.post-nav .btn-primary');
+  await expect(page.getByText('Step 6 of 6')).toBeVisible();
+  await expect(send).toBeDisabled();
+  release();
+  await expect(send).toBeEnabled();
+});
+
 test('the step bar opens earlier steps, and tips jump to their step', async ({ page }) => {
   const w = watch(page);
   await backendDown(page);

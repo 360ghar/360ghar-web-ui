@@ -883,6 +883,7 @@ function Wizard({ locale }: { locale: Locale }) {
                 <button
                   type="button"
                   className="underline"
+                  disabled={uploading}
                   onClick={() => {
                     form.reset(EMPTY);
                     setWriterDraft(null);
@@ -1274,7 +1275,7 @@ function Wizard({ locale }: { locale: Locale }) {
                 <Icon name="arrow-right" size={18} />
               </button>
             ) : (
-              <button key="submit" type="submit" className="btn btn-primary" disabled={form.formState.isSubmitting}>
+              <button key="submit" type="submit" className="btn btn-primary" disabled={uploading || form.formState.isSubmitting}>
                 {form.formState.isSubmitting ? t.submitting : status === 'anon' ? t.signInToPost : editId ? t.save : t.submit}
               </button>
             )}
