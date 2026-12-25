@@ -25,7 +25,7 @@ const SERIES = 5;
 
 type Row = { period: string; unitType: string; value: number; source: string };
 
-export function PriceHistoryChart({ locale, points }: PriceHistoryChartProps) {
+export default function PriceHistoryChart({ locale, points }: PriceHistoryChartProps) {
   const t = text(locale);
   const rows: Row[] = (points ?? [])
     .filter((p) => typeof p.price_per_sqft === 'number' && p.price_per_sqft > 0)
@@ -192,5 +192,3 @@ export function PriceHistoryChart({ locale, points }: PriceHistoryChartProps) {
     </section>
   );
 }
-
-export default PriceHistoryChart;

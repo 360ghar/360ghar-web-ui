@@ -172,12 +172,10 @@ function List({ locale }: WatchlistListProps) {
   );
 }
 
-export function WatchlistList(props: WatchlistListProps) {
+export default function WatchlistList(props: WatchlistListProps) {
   return (
     <Island locale={props.locale}>
       <List {...props} />
     </Island>
   );
 }
-
-export default WatchlistList;

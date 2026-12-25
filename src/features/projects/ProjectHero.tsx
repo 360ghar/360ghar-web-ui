@@ -13,7 +13,7 @@ import type { ProjectSummary } from './types';
 
 export type ProjectHeroProps = { locale: Locale; project: ProjectSummary };
 
-export function ProjectHero({ locale, project: p }: ProjectHeroProps) {
+export default function ProjectHero({ locale, project: p }: ProjectHeroProps) {
   const t = text(locale);
   const stage = label(t.stageNames, p.stage);
   const updated = fmtDate(p.updated_at, locale, 'long');
@@ -110,5 +110,3 @@ export function ProjectHero({ locale, project: p }: ProjectHeroProps) {
     </section>
   );
 }
-
-export default ProjectHero;

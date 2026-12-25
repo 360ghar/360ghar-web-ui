@@ -202,7 +202,7 @@ function Overlay({ locale, points, bounds }: MapDiscoveryProps & { bounds: MapBo
 }
 
 /** A crash hides the overlay; the page around it keeps working. */
-export function MapDiscovery(props: MapDiscoveryProps) {
+export default function MapDiscovery(props: MapDiscoveryProps) {
   const box = props.bounds ?? boxOf(props.points ?? []);
   if (!box) {
     return (
@@ -217,5 +217,3 @@ export function MapDiscovery(props: MapDiscoveryProps) {
     </QueryProvider>
   );
 }
-
-export default MapDiscovery;

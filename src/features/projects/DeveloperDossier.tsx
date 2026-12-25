@@ -29,7 +29,7 @@ export function safeHttpUrl(raw: string | null | undefined): string | null {
   }
 }
 
-export function DeveloperDossier({ locale, developer: d }: DeveloperDossierProps) {
+export default function DeveloperDossier({ locale, developer: d }: DeveloperDossierProps) {
   const t = text(locale);
   const score = d.score ?? null;
   const total = score?.total_score ?? d.total_score ?? null;
@@ -174,5 +174,3 @@ export function DeveloperDossier({ locale, developer: d }: DeveloperDossierProps
     </div>
   );
 }
-
-export default DeveloperDossier;

@@ -10,7 +10,7 @@ import type { ProjectFaqItem } from './types';
 
 export type ProjectFaqProps = { locale: Locale; items: ProjectFaqItem[]; headingId?: string };
 
-export function ProjectFaq({ locale, items, headingId = 'pj-faq' }: ProjectFaqProps) {
+export default function ProjectFaq({ locale, items, headingId = 'pj-faq' }: ProjectFaqProps) {
   const t = text(locale);
   const list = (items ?? []).filter((i) => i && (i.question || i.answer));
   if (list.length === 0) return null;
@@ -36,5 +36,3 @@ export function ProjectFaq({ locale, items, headingId = 'pj-faq' }: ProjectFaqPr
     </section>
   );
 }
-
-export default ProjectFaq;

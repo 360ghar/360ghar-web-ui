@@ -20,7 +20,7 @@ export type MarketPulsePanelProps = { locale: Locale; rows: MarketPulse[] };
 
 const DASH = '—';
 
-export function MarketPulsePanel({ locale, rows }: MarketPulsePanelProps) {
+export default function MarketPulsePanel({ locale, rows }: MarketPulsePanelProps) {
   const t = text(locale);
   const list = (rows ?? []).filter(Boolean);
   if (list.length === 0) return null;
@@ -101,5 +101,3 @@ export function MarketPulsePanel({ locale, rows }: MarketPulsePanelProps) {
     </section>
   );
 }
-
-export default MarketPulsePanel;

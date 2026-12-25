@@ -75,12 +75,10 @@ function Button({ locale, projectId }: WatchlistButtonProps) {
 }
 
 /** A crash hides the button; the rest of the page keeps working. */
-export function WatchlistButton(props: WatchlistButtonProps) {
+export default function WatchlistButton(props: WatchlistButtonProps) {
   return (
     <IslandBoundary locale={props.locale} fallback={null}>
       <Button {...props} />
     </IslandBoundary>
   );
 }
-
-export default WatchlistButton;

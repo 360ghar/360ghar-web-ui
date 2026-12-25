@@ -11,7 +11,7 @@ import type { MicroMarketDetail } from './types';
 
 export type MicroMarketPanelProps = { locale: Locale; market: MicroMarketDetail };
 
-export function MicroMarketPanel({ locale, market: m }: MicroMarketPanelProps) {
+export default function MicroMarketPanel({ locale, market: m }: MicroMarketPanelProps) {
   const t = text(locale);
   // `stage_breakdown` is a map of stage name to project count, not a list of rows.
   const stages = Object.entries(m.stage_breakdown ?? {}).filter(([stage]) => Boolean(stage));
@@ -77,5 +77,3 @@ export function MicroMarketPanel({ locale, market: m }: MicroMarketPanelProps) {
     </div>
   );
 }
-
-export default MicroMarketPanel;

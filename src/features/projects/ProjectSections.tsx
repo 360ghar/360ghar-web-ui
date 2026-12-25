@@ -78,7 +78,7 @@ function DataTable({ caption, head, rows }: { caption: string; head: string[]; r
   );
 }
 
-export function ProjectSections({ locale, project: p }: ProjectSectionsProps) {
+export default function ProjectSections({ locale, project: p }: ProjectSectionsProps) {
   const t = text(locale);
   const s = (v: string | number | null | undefined): string => (v === null || v === undefined || v === '' ? DASH : String(v));
   const num = (v: number | null | undefined, opts?: Intl.NumberFormatOptions): string => (v === null || v === undefined ? DASH : formatNum(v, locale, opts));
@@ -369,5 +369,3 @@ export function ProjectSections({ locale, project: p }: ProjectSectionsProps) {
     </div>
   );
 }
-
-export default ProjectSections;
