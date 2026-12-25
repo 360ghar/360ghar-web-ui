@@ -21,7 +21,7 @@ type IcsVisit = {
 const icsTime = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
 /** Text values: backslash, semicolon, comma and new lines are escaped. */
-export const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+export const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n');
 
 /** Lines longer than 75 octets are folded (CRLF + space), never inside a character. */
 export function fold(line: string): string {

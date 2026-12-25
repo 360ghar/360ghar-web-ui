@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fold, icsText, visitIcs } from './ics';
 
@@ -46,5 +47,32 @@ describe('fold', () => {
     const folded = fold(long);
     for (const line of folded.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(folded.replace(/\r\n /g, '')).toBe(long);
+  });
+});
+
+describe('any title and address', () => {
+  const text = fc.array(fc.oneof(fc.constantFrom('\r', '\n', '\r\n', ',', ';', '\\', '\\n', ':', 'क', '😀', 'END:VEVENT'), fc.string({ unit: 'grapheme', maxLength: 20 })), { maxLength: 12 }).map((a) => a.join(''));
+  /** Reads the file as a calendar does: unfold the lines, then undo the escapes. */
+  const read = (ics: string, name: string) =>
+    ics
+      .replace(/\r\n /g, '')
+      .split('\r\n')
+      .find((l) => l.startsWith(`${name}:`))
+      ?.slice(name.length + 1)
+      .replace(/\\([\\;,n])/g, (_, c: string) => (c === 'n' ? '\n' : c));
+
+  it('comes back whole, in lines of at most 75 bytes, with no line of its own', () => {
+    return fc.assert(
+      fc.property(text, text, (title, address) => {
+        const ics = visitIcs({ ...v, title, address });
+        for (const line of ics.split('\r\n')) {
+          expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+          expect(line).not.toMatch(/[\r\n]/);
+        }
+        const plain = (s: string) => s.replace(/\r\n?/g, '\n');
+        expect(read(ics, 'SUMMARY')).toBe(plain(`360Ghar visit: ${title}`));
+        expect(read(ics, 'LOCATION')).toBe(address ? plain(address) : undefined);
+      }),
+    );
   });
 });
