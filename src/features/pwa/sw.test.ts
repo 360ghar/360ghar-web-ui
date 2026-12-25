@@ -43,7 +43,16 @@ function load(prefix = source) {
     skipWaiting: async () => void (state.skipped = true),
     clients: {
       claim: async () => void (state.claimed = true),
-      matchAll: async () => [{ url: 'https://360ghar.com/a', navigate: async (u: string) => void navigated.push(u) }],
+      matchAll: async () => [
+        {
+          url: 'https://360ghar.com/a',
+          // As in a browser: the new page waits for `activate` to end, so this never settles before it does.
+          navigate: (u: string) => {
+            navigated.push(u);
+            return new Promise(() => {});
+          },
+        },
+      ],
     },
     registration: { unregister: async () => void (state.unregistered = true) },
   };

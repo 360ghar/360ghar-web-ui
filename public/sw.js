@@ -292,11 +292,10 @@ self.addEventListener('activate', function (event) {
       if (legacy) {
         const tabs = await self.clients.matchAll({ type: 'window' });
         for (const tab of tabs) {
-          try {
-            await tab.navigate(tab.url);
-          } catch (e) {
+          // Not awaited: the new page waits for this event to end, so waiting here for the page would freeze the tab.
+          tab.navigate(tab.url).catch(function () {
             // The tab closed or is not controlled: nothing to reload.
-          }
+          });
         }
       }
       if (KILL_SWITCH) await self.registration.unregister();
