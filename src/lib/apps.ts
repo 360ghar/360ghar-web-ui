@@ -7,7 +7,6 @@ export const APPS = {
     name: '360Ghar',
     play: 'https://play.google.com/store/apps/details?id=com.the360ghar.ghar360',
     ios: 'https://apps.apple.com/in/app/360-ghar/id6794866216' as string | null,
-    bundleId: 'com.the360ghar.ghar360',
   },
   flatmates: {
     name: '360 Flatmates',
