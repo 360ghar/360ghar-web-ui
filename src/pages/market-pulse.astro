@@ -1,6 +1,7 @@
 ---
 /** /market-pulse: every city's latest reading from the data hub. */
-import { allMarketPulse, safe } from '@/features/projects/api';
+import { safe } from '@/features/data-hub/api';
+import { allMarketPulse } from '@/features/projects/api';
 import MarketPulsePage from '@/features/projects/MarketPulsePage.astro';
 import { settleList } from '@/features/data-hub/route';
 

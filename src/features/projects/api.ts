@@ -2,15 +2,13 @@
  * Project intelligence API: fetchers for `/api/v1/data-hub` (projects, developers,
  * micro-markets, market pulse, the map, and the watchlist).
  *
- * The same fetchers run on the server (page 1, wrapped in `safe`) and in islands,
- * so both render the same data. `safe` and `Loaded` follow `data-hub/api.ts`, and a
- * `Loaded` from here passes straight to `stateOf`/`settle` in `data-hub/route.ts`.
+ * The same fetchers run on the server (page 1, wrapped in `safe` from
+ * `data-hub/api.ts`) and in islands, so both render the same data.
  *
  * Every call goes through the typed client, so a path, a query name or a body is
  * checked against `src/lib/api/schema.d.ts` at build time.
  */
 import { api, call } from '@/lib/api/client';
-import { ApiError, networkError } from '@/lib/api/errors';
 import { collectPages } from '@/lib/api/pages';
 import type {
   DeveloperDetail,
@@ -22,30 +20,6 @@ import type {
   ProjectSummary,
   WatchlistItem,
 } from './types';
-
-export type {
-  DeveloperDetail,
-  MapBounds,
-  MarketPulse,
-  MicroMarketDetail,
-  PricePoint,
-  ProjectDetail,
-  ProjectFaqItem,
-  ProjectMapPoint,
-  ProjectSummary,
-  WatchlistItem,
-} from './types';
-
-export type Loaded<T> = { data: T; error: null } | { data: null; error: ApiError };
-
-/** Server helper: runs a fetcher and never throws. */
-export async function safe<T>(fn: () => Promise<T>): Promise<Loaded<T>> {
-  try {
-    return { data: await fn(), error: null };
-  } catch (error) {
-    return { data: null, error: error instanceof ApiError ? error : networkError(error) };
-  }
-}
 
 /**
  * Every project, page by page, for a caller that needs the whole set rather than

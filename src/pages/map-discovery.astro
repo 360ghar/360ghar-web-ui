@@ -4,7 +4,8 @@
  * overlay. The window is `DEFAULT_BOUNDS` until the overlay sends its own box
  * back (see the note on MapDiscovery).
  */
-import { DEFAULT_BOUNDS, mapProjects, safe } from '@/features/projects/api';
+import { safe } from '@/features/data-hub/api';
+import { DEFAULT_BOUNDS, mapProjects } from '@/features/projects/api';
 import MapDiscoveryPage from '@/features/projects/MapDiscoveryPage.astro';
 import { settleList } from '@/features/data-hub/route';
 

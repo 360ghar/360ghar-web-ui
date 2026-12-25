@@ -1,7 +1,8 @@
 ---
 /** /micro-markets/[city]/[slug]: one micro-market from GET /data-hub/micro-markets/{city}/{slug}. */
 import { getT } from '@/i18n';
-import { microMarket, safe } from '@/features/projects/api';
+import { safe } from '@/features/data-hub/api';
+import { microMarket } from '@/features/projects/api';
 import MicroMarketPage from '@/features/projects/MicroMarketPage.astro';
 import DetailState from '@/features/data-hub/DetailState.astro';
 import { settle, stateOf, validSlug } from '@/features/data-hub/route';
