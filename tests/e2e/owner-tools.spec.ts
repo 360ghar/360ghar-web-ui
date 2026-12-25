@@ -187,4 +187,40 @@ test.describe('with the flag', () => {
     await expect(page.getByLabel('Description')).toHaveValue('A second-floor home with parking.');
     await expect(page.getByLabel('Suggested title')).toHaveCount(0);
   });
+
+  test('listing writer: a draft of other photos is not kept, and a late draft is dropped', async ({ page }) => {
+    let n = 0;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/api\/v1\/ai\/listing-draft/, async (route) => {
+      n += 1;
+      if (n === 2) await held;
+      await route.fulfill({ json: { title: `Draft ${n}`, description: 'A home with parking.', rooms: [], flags: [] } });
+    });
+    await withPhotos(page);
+    const next = page.getByRole('button', { name: 'Continue' });
+    const back = page.locator('.post-nav').getByRole('button', { name: 'Back' });
+    const write = page.getByRole('button', { name: 'Write it with AI' });
+    const draft = page.getByLabel('Suggested title');
+    await next.click();
+    await write.click();
+    await expect(draft).toHaveValue('Draft 1');
+    // The draft is kept across steps, until the photos change.
+    await back.click();
+    await next.click();
+    await expect(draft).toHaveValue('Draft 1');
+    await back.click();
+    await page.getByRole('button', { name: /^Remove/ }).first().click();
+    await next.click();
+    await expect(draft).toHaveCount(0);
+    // The person leaves the step before the second draft arrives.
+    await write.click();
+    await back.click();
+    const late = page.waitForResponse(/listing-draft/);
+    release();
+    await (await late).finished();
+    await next.click();
+    await expect(write).toBeVisible();
+    await expect(draft).toHaveCount(0);
+  });
 });

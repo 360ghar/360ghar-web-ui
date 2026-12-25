@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import localityRedirects from '@/data/locality-redirects.json';
 import { ANALYTICS_MAX_WAIT_MS, ANALYTICS_QUIET_MS, scheduleAnalyticsStart } from './analytics/scheduler';
-import { landing } from './customerTouch';
+import { captureLanding, clearSessionTouch, landing, recordSession } from './customerTouch';
 import { daysBetween, isDate, isoDay } from './dates';
 import { escapeHtml, escapeXml } from './escape';
 import { localeFromPath, localizePath, stripLocale } from './i18n/locale';
@@ -17,6 +17,7 @@ const badText = fc.array(fc.oneof(fc.integer({ min: 0, max: 0xffff }).map((n) =>
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
@@ -172,6 +173,68 @@ describe('campaign labels', () => {
       { numRuns: 500 },
     );
   });
+});
+
+describe('the campaign report', () => {
+  const step = fc.oneof(
+    fc.record({ do: fc.constant('land' as const), campaign: fc.constantFrom('', 'winter', 'monsoon') }),
+    fc.record({ do: fc.constant('report' as const), account: fc.constantFrom('a', 'b'), answer: fc.constantFrom('taken', 'taken', 'refused', 'offline') }),
+    fc.record({ do: fc.constant('wait' as const), minutes: fc.constantFrom(1, 14, 31) }),
+    fc.record({ do: fc.constant('sign out' as const) }),
+  );
+  const MINUTES = 60_000;
+
+  it('reaches the server once per account and campaign, again after a failure, and never after 30 minutes', () =>
+    fc.assert(
+      fc.asyncProperty(fc.array(step, { maxLength: 25 }), async (steps) => {
+        vi.useFakeTimers({ now: 1_800_000_000_000 });
+        const saved = new Map<string, string>();
+        vi.stubEnv('PROD', true);
+        vi.stubGlobal('window', {});
+        vi.stubGlobal('navigator', {});
+        vi.stubGlobal('document', { referrer: '' });
+        vi.stubGlobal('performance', { getEntriesByType: () => [] });
+        vi.stubGlobal('sessionStorage', {
+          getItem: (key: string) => saved.get(key) ?? null,
+          setItem: (key: string, value: string) => saved.set(key, value),
+          removeItem: (key: string) => saved.delete(key),
+        });
+        clearSessionTouch();
+        // What the page should know: the campaign still to report, and what the server took last.
+        let waiting: { campaign: string; until: number } | null = null;
+        let taken: { account: string; campaign: string; until: number } | null = null;
+        for (const s of steps) {
+          const now = Date.now();
+          if (waiting && waiting.until <= now) waiting = null;
+          if (taken && taken.until <= now) taken = null;
+          if (s.do === 'land') {
+            vi.stubGlobal('location', { href: `https://360ghar.com/${s.campaign && `?utm_campaign=${s.campaign}`}`, origin: 'https://360ghar.com' });
+            captureLanding();
+            if (s.campaign) waiting = { campaign: s.campaign, until: now + 30 * MINUTES };
+          } else if (s.do === 'report') {
+            const sent: (string | undefined)[] = [];
+            await recordSession(s.account, async (tags) => {
+              sent.push(tags.campaign);
+              if (s.answer === 'offline') throw new Error('offline');
+              return { response: new Response(null, { status: s.answer === 'taken' ? 204 : 500 }) };
+            });
+            const known = taken?.account === s.account && (!waiting || waiting.campaign === taken.campaign);
+            expect(sent).toEqual(known ? [] : [waiting?.campaign]);
+            if (!known && s.answer === 'taken') taken = { account: s.account, campaign: waiting?.campaign ?? '', until: now + 30 * MINUTES };
+            if (known || s.answer === 'taken') waiting = null;
+          } else if (s.do === 'wait') await vi.advanceTimersByTimeAsync(s.minutes * MINUTES);
+          else {
+            clearSessionTouch();
+            waiting = taken = null;
+            expect(saved.size).toBe(0);
+          }
+        }
+        // With no more visits, nothing stays in the tab.
+        await vi.advanceTimersByTimeAsync(31 * MINUTES);
+        expect(saved.size).toBe(0);
+      }),
+      { numRuns: 200 },
+    ));
 });
 
 describe('app link files', () => {
