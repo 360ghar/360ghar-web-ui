@@ -5,7 +5,7 @@
  */
 let n = 0;
 
-export function paperUid(prefix = 'pa'): string {
+export function paperUid(): string {
   n = (n + 1) % 1_000_000;
-  return `${prefix}${n.toString(36)}`;
+  return `pa${n.toString(36)}`;
 }

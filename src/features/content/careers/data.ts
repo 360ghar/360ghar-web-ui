@@ -19,7 +19,6 @@ export type Opening = {
   postedDate: string;
   status?: 'closed';
   showWhenClosed?: boolean;
-  closedDate?: string;
 };
 
 export const OPENINGS: Opening[] = [
@@ -125,7 +124,6 @@ export const OPENINGS: Opening[] = [
     duration: '2-6 months (extendable based on performance)',
     postedDate: '2026-06-15',
     status: 'closed',
-    closedDate: '2026-08-05',
   },
 ];
 

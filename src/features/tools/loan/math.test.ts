@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_INCOME_SHARE, estimateLoanScenario } from './math';
+import { estimateLoanScenario } from './math';
 
 const base = { income: 50_000, emis: 0, expenses: 0, rate: 8.5, tenure: 20 };
 
 describe('estimateLoanScenario', () => {
-  it('uses one explicit illustrative default share across income levels and accepts an override', () => {
-    expect(DEFAULT_INCOME_SHARE).toBe(0.5);
+  it('uses one explicit illustrative share across income levels', () => {
     expect(estimateLoanScenario({ ...base, income: 100_000 }).incomeShare).toBe(0.5);
     expect(estimateLoanScenario({ ...base, income: 200_001 }).incomeShare).toBe(0.5);
-    expect(estimateLoanScenario(base, 0.4).incomeShare).toBe(0.4);
   });
 
   it('turns the assumed EMI capacity into a loan scenario amount', () => {
@@ -31,10 +29,5 @@ describe('estimateLoanScenario', () => {
 
   it('handles a zero rate', () => {
     expect(estimateLoanScenario({ ...base, rate: 0, tenure: 10 }).maxLoan).toBe(25_000 * 120);
-  });
-
-  it('clamps the scenario assumption to an income share between zero and one', () => {
-    expect(estimateLoanScenario(base, -0.1).incomeShare).toBe(0);
-    expect(estimateLoanScenario(base, 1.1).incomeShare).toBe(1);
   });
 });

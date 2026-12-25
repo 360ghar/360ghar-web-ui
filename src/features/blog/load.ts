@@ -31,8 +31,8 @@ const postsRequest = (q: BlogQuery, cursor?: string | null, limit = 12) =>
     },
   });
 
-export function fetchPosts(q: BlogQuery, cursor?: string | null, limit = 12): Promise<BlogPostPage> {
-  return call(postsRequest(q, cursor, limit));
+export function fetchPosts(q: BlogQuery, cursor?: string | null): Promise<BlogPostPage> {
+  return call(postsRequest(q, cursor, 12));
 }
 
 async function loadPosts(q: BlogQuery, cursor?: string, limit = 12): Promise<{ page: BlogPostPage | null; error: ApiError | null }> {
