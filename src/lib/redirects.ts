@@ -7,7 +7,7 @@ import localityRedirects from '@/data/locality-redirects.json';
 import { localeFromPath, localizePath, stripLocale } from '@/lib/i18n/locale';
 import { own } from '@/lib/own';
 
-const EXACT: Record<string, string> = {
+export const EXACT: Record<string, string> = {
   '/property': '/properties',
   '/projects': '/project',
   '/truth': '/vs',

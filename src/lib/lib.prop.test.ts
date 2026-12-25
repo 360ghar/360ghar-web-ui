@@ -8,7 +8,7 @@ import { daysBetween, isDate, isoDay } from './dates';
 import { escapeHtml, escapeXml } from './escape';
 import { localeFromPath, localizePath, stripLocale } from './i18n/locale';
 import { normalizeMobile, tenDigits, toE164 } from './phone';
-import { TYPE_ALIASES, legacyRedirect } from './redirects';
+import { EXACT, TYPE_ALIASES, legacyRedirect } from './redirects';
 import { proxyWellKnown } from './well-known';
 
 /** Any text, with lone surrogate halves and control characters. */
@@ -135,6 +135,18 @@ describe('old addresses', () => {
       }),
       { numRuns: 2000 },
     );
+  });
+
+  it('send every old page address and every city and type word to its new page in one hop, in both languages', () => {
+    const old = Object.keys(EXACT);
+    for (const type of Object.keys(TYPE_ALIASES)) for (const city of ['gurugram', 'gurgaon']) for (const intent of ['buy', 'rent', 'pg']) for (const facet of ['', '/2-bhk']) old.push(`/${city}/${intent}/${type}${facet}`);
+    const wrong = old
+      .flatMap((path) => [path, `${path}/`, `/hi${path}`, `/hi${path}/`])
+      .filter((from) => {
+        const to = legacyRedirect(from);
+        return to === null || legacyRedirect(to) !== null;
+      });
+    expect(wrong).toEqual([]);
   });
 
   it('send every scraped locality to its real page in one hop, in both languages', () => {
