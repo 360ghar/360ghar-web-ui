@@ -14,7 +14,7 @@ Defects found only by the browser QA and fixed: chat panel never opened (client 
 
 Decisions taken by the owner (2026-09-29): about 1,172 scraped or invented locality pages are noindexed, delisted and (289 scraped ones) 301'd to their twin; home claims stay as they are; `sharp` added as a dev dependency; QA reuses the dev server on 4321.
 
-Not verified (needs a production build or a device): service worker install/offline/kill switch (`SW_E2E=1` tests), iOS installed-app sign-in, Google Maps rendering (key expired, paper-map fallback shown), signed-in `/account` visuals, Safari.
+Not verified (needs a device): iOS installed-app sign-in, Google Maps rendering (key expired, paper-map fallback shown), signed-in `/account` visuals, Safari.
 
 Open items for the owner:
 - Site-wide Organization/WebSite/MobileApplication JSON-LD still say "India's first AI + VR real estate platform" (legacy, unbackable).

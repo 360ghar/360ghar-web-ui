@@ -2,14 +2,15 @@
  * Client parity (agent E): saved location and fallback notice, the offline
  * notice and page, the service worker, haptics, and the assigned agent card.
  *
- * Written without a browser run: the QA phase runs it and fixes what fails.
  * The service worker tests need a PRODUCTION build (the page registers /sw.js
- * only there). Run them with SW_E2E=1 and BASE_URL pointing at the built site,
- * for example a local Netlify preview. Without SW_E2E they are skipped, and one
- * test checks that the dev server registers no worker.
+ * only there). Run them with SW_E2E=1 and BASE_URL pointing at the built site
+ * (`pnpm build && pnpm preview`), as the checks job in CI does. Without SW_E2E
+ * they are skipped, and one test checks that the dev server registers no worker.
  *
  * Every write is mocked. No test sends anything to the real API.
  */
+import { createServer, request as httpRequest } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { axe, hydrated, signedIn, watch } from './helpers';
 
@@ -311,6 +312,33 @@ const cacheContents = (page: Page) =>
   });
 const registrations = (page: Page) => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
 
+/**
+ * Serves the site on its own port, with /sw.js replaced while `script` is set. The browser fetches a worker update
+ * itself, and Playwright cannot route that request, so the update tests change the file on a server instead.
+ */
+async function withWorkerScript(base: string, run: (origin: string, sw: { script: string | null }) => Promise<void>) {
+  const sw = { script: null as string | null };
+  const server = createServer((req, res) => {
+    if (req.url === '/sw.js' && sw.script !== null) {
+      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }).end(sw.script);
+      return;
+    }
+    const upstream = httpRequest(new URL(req.url!, base), { method: req.method, headers: req.headers }, (r) => {
+      res.writeHead(r.statusCode!, r.headers);
+      r.pipe(res);
+    });
+    upstream.on('error', () => res.destroy());
+    req.pipe(upstream);
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  try {
+    await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, sw);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
 test.describe('service worker (development server)', () => {
   test.skip(SW_E2E, 'Production build only: see the other group');
   test('the dev server registers no worker', async ({ page }) => {
@@ -347,8 +375,7 @@ test.describe('service worker (production build, SW_E2E=1)', () => {
     await page.goto('/properties');
     await expect(page.getByRole('heading', { level: 1, name: 'You are offline' })).toBeVisible();
     await axe(page);
-    await context.setOffline(false);
-    await page.reload();
+    await context.setOffline(false); // The offline page reloads itself on the `online` event.
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('You are offline');
   });
 
@@ -356,13 +383,13 @@ test.describe('service worker (production build, SW_E2E=1)', () => {
     await page.goto('/');
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();
-    await page.goto('/properties');
+    await page.goto('/about-us'); // Prerendered, so it is a 200 without a backend.
     await hydrated(page);
     await page.evaluate(() => fetch('/api/v1/amenities').catch(() => null));
     const caches = await cacheContents(page);
     expect(caches[OFFLINE_CACHE]).toEqual(['/offline.html']);
     // Background writes: poll until both visited pages have landed in the runtime cache.
-    await expect.poll(async () => (await cacheContents(page))[RUNTIME_CACHE], { timeout: 15_000 }).toEqual(expect.arrayContaining(['/', '/properties']));
+    await expect.poll(async () => (await cacheContents(page))[RUNTIME_CACHE], { timeout: 15_000 }).toEqual(expect.arrayContaining(['/', '/about-us']));
     // Re-read after the poll: writes that landed while waiting must not carry the API answer.
     expect(Object.values(await cacheContents(page)).flat()).not.toContain('/api/v1/amenities');
     await context.setOffline(true);
@@ -370,43 +397,44 @@ test.describe('service worker (production build, SW_E2E=1)', () => {
     expect(result).toBe('failed');
   });
 
-  test('migration: an old-style worker and its caches are replaced, and open tabs reload once', async ({ page }) => {
+  test('migration: an old-style worker and its caches are replaced, and open tabs reload once', async ({ page, baseURL }) => {
     const OLD = `
       self.addEventListener('install', () => self.skipWaiting());
       self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
       self.addEventListener('fetch', (e) => { if (e.request.mode === 'navigate') e.respondWith(caches.match('/index.html').then((r) => r || fetch(e.request))); });`;
-    const oldWorker = (route: import('@playwright/test').Route) => route.fulfill({ contentType: 'text/javascript', body: OLD });
-    await page.route('**/sw.js', oldWorker);
-    await page.goto('/');
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.evaluate(async () => {
-      for (const name of ['workbox-precache-v2-https://360ghar.com/', 'api-cache', 'image-cache', 'font-cache']) await (await caches.open(name)).put('/index.html', new Response('OLD SITE'));
-    });
-    expect((await cacheContents(page))['api-cache']).toEqual(['/index.html']);
+    await withWorkerScript(baseURL!, async (origin, sw) => {
+      sw.script = OLD;
+      await page.goto(origin);
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+      await page.evaluate(async () => {
+        for (const name of ['workbox-precache-v2-https://360ghar.com/', 'api-cache', 'image-cache', 'font-cache']) await (await caches.open(name)).put('/index.html', new Response('OLD SITE'));
+      });
+      expect((await cacheContents(page))['api-cache']).toEqual(['/index.html']);
 
-    // Ship the real worker: the old one updates to it.
-    await page.unroute('**/sw.js', oldWorker);
-    const reloaded = page.waitForEvent('load', { timeout: 30_000 });
-    await page.evaluate(async () => void (await navigator.serviceWorker.getRegistration())?.update());
-    await reloaded; // legacy caches found: open tabs reload once
-    await expect.poll(async () => Object.keys(await cacheContents(page)).sort(), { timeout: 30_000 }).toEqual([OFFLINE_CACHE, RUNTIME_CACHE]);
-    expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('body')).not.toContainText('OLD SITE');
+      // Ship the real worker: the old one updates to it.
+      sw.script = null;
+      const reloaded = page.waitForEvent('load', { timeout: 30_000 });
+      await page.evaluate(async () => void (await navigator.serviceWorker.getRegistration())?.update());
+      await reloaded; // legacy caches found: open tabs reload once
+      await expect.poll(async () => Object.keys(await cacheContents(page)).sort(), { timeout: 30_000 }).toEqual([OFFLINE_CACHE, RUNTIME_CACHE]);
+      expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('body')).not.toContainText('OLD SITE');
+    });
   });
 
-  test('kill switch: with KILL_SWITCH true the worker deletes every cache and unregisters', async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    expect(Object.keys(await cacheContents(page)).sort()).toEqual([OFFLINE_CACHE]);
-    await page.route('**/sw.js', async (route) => {
-      const real = await (await route.fetch()).text();
-      expect(real).toContain('const KILL_SWITCH = false;');
-      await route.fulfill({ contentType: 'text/javascript', body: real.replace('const KILL_SWITCH = false;', 'const KILL_SWITCH = true;') });
+  test('kill switch: with KILL_SWITCH true the worker deletes every cache and unregisters', async ({ page, baseURL, request }) => {
+    const real = await (await request.get('/sw.js')).text();
+    expect(real).toContain('const KILL_SWITCH = false;');
+    await withWorkerScript(baseURL!, async (origin, sw) => {
+      await page.goto(origin);
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+      expect(Object.keys(await cacheContents(page))).toContain(OFFLINE_CACHE);
+      sw.script = real.replace('const KILL_SWITCH = false;', 'const KILL_SWITCH = true;');
+      await page.evaluate(async () => void (await navigator.serviceWorker.getRegistration())?.update());
+      await expect.poll(() => registrations(page), { timeout: 30_000 }).toBe(0);
+      expect(await cacheContents(page)).toEqual({});
     });
-    await page.evaluate(async () => void (await navigator.serviceWorker.getRegistration())?.update());
-    await expect.poll(() => registrations(page), { timeout: 30_000 }).toBe(0);
-    expect(await cacheContents(page)).toEqual({});
   });
 });
 

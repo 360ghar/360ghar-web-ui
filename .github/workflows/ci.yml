@@ -68,6 +68,21 @@ jobs:
       - name: Check Worker and asset limits
         run: node scripts/check-worker-build.mjs
 
+      # The service worker registers only in a production build, so these specs run here and not on the dev server.
+      - name: Install Chrome for the service worker tests
+        if: ${{ vars.E2E_DISABLED != 'true' }}
+        run: pnpm exec playwright install --with-deps chrome
+
+      - name: Service worker (production build)
+        if: ${{ vars.E2E_DISABLED != 'true' }}
+        env:
+          SW_E2E: '1'
+          BASE_URL: http://127.0.0.1:4322
+        run: |
+          pnpm preview --host 127.0.0.1 --port 4322 > "$RUNNER_TEMP/preview.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fsS -o /dev/null "$BASE_URL/about-us" && break; sleep 2; done
+          pnpm exec playwright test tests/e2e/parity-client.spec.ts -g 'production build' --project=phone --output="$RUNNER_TEMP/pw-output" || { cat "$RUNNER_TEMP/preview.log"; exit 1; }
+
   e2e:
     name: Playwright (shard ${{ matrix.shard }}/${{ strategy.job-total }})
     # Runs in parallel with the checks job: the e2e shards are the long pole,
