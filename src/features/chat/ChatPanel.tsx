@@ -145,7 +145,11 @@ export default function ChatPanel({ locale, strings, onClose }: Props) {
     abort.current = new AbortController();
     try {
       // A message typed before the session is known waits for it: a signed-in person must not be answered as a guest.
-      if (authStatus === 'unknown') await initAuth();
+      if (authStatus === 'unknown') {
+        // The saved conversation is not on screen yet, so the message starts a new one, as in AskPanel.
+        useChat.setState({ conversationId: null });
+        await initAuth();
+      }
       const token = useAuthStore.getState().status === 'authed' ? await currentToken() : null;
       const req = chatRequest(token, message, useChat.getState().conversationId);
       for await (const ev of streamChat(req.path, req.body, abort.current.signal)) {

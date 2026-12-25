@@ -552,6 +552,32 @@ test.describe('conversation continuity and privacy', () => {
     expect(bodies).toEqual([{ message: 'hello', conversation_id: null }]);
   });
 
+  test('a message sent before the session is known starts a new conversation: the saved one is not on screen', async ({ page }) => {
+    await signedIn(page);
+    await mockHistory(page);
+    const bodies = await mockSignedInChat(page);
+    await page.addInitScript(() => localStorage.setItem('360ghar:chat-v2', JSON.stringify({ state: { messages: [], conversationId: 1, owner: '00000000-0000-4000-8000-000000000001' }, version: 2 })));
+    // The first message fails, so the server names no conversation. The next one must not fall back to the saved one either.
+    await page.route(/\/api\/v1\/agent\/chat$/, (route) => {
+      bodies.push(route.request().postDataJSON());
+      return route.fulfill({ status: 500, json: { error: { code: 'SERVER', message: 'Broken' } } });
+    }, { times: 1 });
+    const release = await hold(page, /@supabase|supabase-js/);
+    await page.goto('/about-us');
+    const host = await openChat(page);
+    await ask(page, host, 'hello');
+    await page.waitForTimeout(300);
+    release();
+    await expect(host.getByRole('button', { name: 'Past conversations' })).toBeEnabled();
+    await ask(page, host, 'hello again');
+    await expect(host.locator('.chat-md').last()).toContainText('ok');
+    expect(bodies).toEqual([
+      { message: 'hello', conversation_id: null },
+      { message: 'hello again', conversation_id: null },
+    ]);
+    await expect(host.locator('.chat-user')).toHaveText(['hello', 'hello again']);
+  });
+
   test('a guest request never carries conversation_id', async ({ page }) => {
     // Even with an id left in storage, the public endpoint gets only the message.
     await page.addInitScript(() => localStorage.setItem('360ghar:chat-v2', JSON.stringify({ state: { messages: [], conversationId: 77, owner: null }, version: 0 })));
