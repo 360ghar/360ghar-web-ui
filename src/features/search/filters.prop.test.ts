@@ -1,7 +1,7 @@
 /** Property tests for the search filters: whatever a URL holds, the page gets a valid search. */
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { FURNISHING_LEVELS, PROPERTY_TYPES } from '@/lib/api/enums';
+import { FURNISHING_LEVELS, GENDER_PREFERENCES, PROPERTY_TYPES, SHARING_TYPES } from '@/lib/api/enums';
 import { BUDGETS, isSharedHousing, legacySearchRedirect, parseFilters, toApiQuery, toSearchParams, withArea, withPropertyTypes, withPurpose } from './filters';
 
 /** Long text with an emoji near the cut points (120 and 200 characters). */
@@ -19,7 +19,13 @@ const key = fc.constantFrom(
   'bedrooms_max', 'bathrooms_min', 'bathrooms_max', 'area_min', 'area_max', 'bhk', 'budget', 'furnishing', 'amenities', 'amenity', 'features', 'parking_spaces_min', 'floor_number_min', 'floor_number_max', 'age_max',
   'has_lift', 'gender_preference', 'sharing_type', 'move_in', 'available_from', 'check_in', 'check_out', 'guests', 'sort_by', 'sort', 'page', 'utm_source',
 );
-const params = fc.array(fc.tuple(key, value), { maxLength: 14 }).map((p) => new URLSearchParams(p));
+/** Real values of the filters a form shows only for some types or purposes. Random pairs almost never hit them. */
+const conditional = fc.oneof(
+  fc.tuple(fc.constant('sharing_type'), fc.constantFrom<string>(...SHARING_TYPES)),
+  fc.tuple(fc.constant('gender_preference'), fc.constantFrom<string>(...GENDER_PREFERENCES)),
+  fc.constantFrom<[string, string]>(['purpose', 'short_stay'], ['property_type', 'pg'], ['property_type', 'flatmate'], ['check_in', '2026-12-24'], ['check_out', '2026-12-30'], ['guests', '2']),
+);
+const params = fc.array(fc.oneof({ weight: 3, arbitrary: fc.tuple(key, value) }, conditional), { maxLength: 14 }).map((p) => new URLSearchParams(p));
 
 describe('search filters', () => {
   it('survive the trip to the address bar and back', () => {
@@ -60,6 +66,7 @@ describe('search filters', () => {
       fc.property(params, fc.constantFrom('buy' as const, 'rent' as const, 'short_stay' as const, undefined), fc.subarray([...PROPERTY_TYPES]), (sp, purpose, types) => {
         const f = parseFilters(sp);
         const g = withPurpose(f, purpose);
+        expect(g.purpose).toBe(purpose);
         if (purpose !== f.purpose) {
           expect(g.price_min ?? g.price_max).toBeUndefined();
           if (purpose !== 'short_stay') expect(g.check_in ?? g.check_out ?? g.guests).toBeUndefined();
