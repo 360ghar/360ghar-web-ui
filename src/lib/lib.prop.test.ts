@@ -162,12 +162,12 @@ describe('old addresses', () => {
 });
 
 describe('campaign labels', () => {
-  const value = fc.oneof(anyText, fc.stringMatching(/^[A-Za-z0-9_-]{1,70}$/), fc.constantFrom('diwali-2026-12-24', 'summer-2026-02-30', 'chatgpt.com', 'call-9810467231', 'a@b.co', 'https://x.y/?t=1'));
+  const value = fc.oneof(anyText, fc.stringMatching(/^[A-Za-z0-9_-]{1,70}$/), fc.stringMatching(/^[A-Za-z][A-Za-z_-]{60,70}$/), fc.constantFrom('diwali-2026-12-24', 'summer-2026-02-30', 'chatgpt.com', 'call-9810467231', 'a@b.co', 'https://x.y/?t=1'));
   const url = fc
     .tuple(fc.webPath(), fc.dictionary(fc.constantFrom('utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'ref', 'q', 'access_token', 'gclid'), value))
     .map(([path, q]) => new URL(`${path || '/'}?${new URLSearchParams(q)}`.replace(/^\/+/, '/'), 'https://360ghar.com'));
 
-  it('hold short labels only: no phone number, address, link or token, whatever the URL says', () => {
+  it('are slugs of at most 64 characters with fewer than 7 digits, or a campaign that ends in a real day', () => {
     const ours = new Set(['Google Ads', 'google.com', 'google.co.in', 'bing.com', 'instagram.com', 'facebook.com', 'whatsapp.com', 't.co']);
     return fc.assert(
       fc.property(url, fc.oneof(fc.constant(''), fc.webUrl()), (u, referrer) => {
