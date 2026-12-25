@@ -11,7 +11,7 @@ export const realEstateStructuredData = {
     '@type': ['RealEstateAgent', 'Organization'],
     '@id': 'https://360ghar.com/#organization',
     name: '360Ghar',
-    alternateName: ['360 Ghar', '360Ghar.com', 'Three Sixty Ghar', '३६०घर', '360 Ghar Hindi'],
+    alternateName: ['360 Ghar', '360Ghar.com', 'Three Sixty Ghar', '३६०घर', '360 Ghar Hindi', '360Ghar', '360Ghar Real Estate'],
     legalName: '360 Ghar',
     inLanguage: ['en-IN', 'hi-IN'],
     description: '360Ghar is a real estate platform for property search in Gurugram, India.',
@@ -71,6 +71,29 @@ export const realEstateStructuredData = {
         { '@type': 'Offer', itemOffered: { '@type': 'Service', name: '360° Virtual Property Tours', description: 'Some property listings include a 360° virtual tour.' } },
       ],
     },
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: siteMetadata.organization.telephone,
+      contactType: 'customer service',
+      areaServed: 'IN',
+      availableLanguage: ['English', 'Hindi'],
+    },
+    knowsAbout: [
+      'Real Estate in Gurugram',
+      'Property Buying in Delhi NCR',
+      'Rental Properties India',
+      'PG Accommodation Gurugram',
+      'Virtual Property Tours',
+      'Real Estate Technology',
+      'Indian Property Market',
+      'गुड़गाँव में संपत्ति',
+      'Gurgaon mein property',
+      'मकान खरीदना',
+      'किराये पर मकान',
+      'Flat rent Gurgaon',
+      'DLF Gurgaon real estate',
+      'Property listings India',
+    ],
   },
 
   // Website schema for search engines
@@ -142,42 +165,8 @@ export const realEstateStructuredData = {
     areaServed: 'Gurgaon, Haryana, India',
   },
 
-  // Knowledge Panel data for AI/LLM responses
-  knowledgePanel: {
-    alternateName: ['360Ghar', '360 Ghar', '360Ghar Real Estate'],
-    sameAs: [
-      'https://www.facebook.com/360ghar',
-      'https://www.instagram.com/360ghar',
-      'https://www.linkedin.com/company/360ghar',
-    ],
-    contactPoint: {
-      '@type': 'ContactPoint',
-      telephone: siteMetadata.organization.telephone,
-      contactType: 'customer service',
-      areaServed: 'IN',
-      availableLanguage: ['English', 'Hindi'],
-    },
-    knowsAbout: [
-      'Real Estate in Gurugram',
-      'Property Buying in Delhi NCR',
-      'Rental Properties India',
-      'PG Accommodation Gurugram',
-      'Virtual Property Tours',
-      'Real Estate Technology',
-      'Indian Property Market',
-      'गुड़गाँव में संपत्ति',
-      'Gurgaon mein property',
-      'मकान खरीदना',
-      'किराये पर मकान',
-      'Flat rent Gurgaon',
-      'DLF Gurgaon real estate',
-      'Property listings India',
-    ],
-  },
-
   // Mobile Application schema for Property Management features
   mobileApplication: {
-    '@type': 'MobileApplication',
     name: '360Ghar - Property Management & Search',
     applicationCategory: 'BusinessApplication',
     inLanguage: ['en-IN', 'hi-IN'],

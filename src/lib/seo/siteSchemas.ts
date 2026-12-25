@@ -3,7 +3,7 @@
  * Old site: Organization, WebSite, LocalBusiness, KnowledgePanel, MobileApplication,
  * Person, Speakable. Differences here:
  * - "KnowledgePanel" is not a schema.org type. Its useful fields (knowsAbout,
- *   contactPoint, extra alternate names) are merged into the Organization block.
+ *   contactPoint, extra alternate names) are in the Organization block.
  * - Speakable is only valid inside a WebPage (`speakable` property), and the old
  *   selectors (.speakable-summary, .speakable-highlights) do not exist in v2.
  *   `speakableWebPage()` is opt-in and takes selectors the caller has checked.
@@ -24,17 +24,10 @@ export const TOURS_APP_ID = 'https://tours.360ghar.com/#app';
 
 type Block = Record<string, unknown>;
 
-const uniq = <T>(list: T[]) => [...new Set(list)];
-
 export function organizationBlock(): Block {
-  const panel = old.knowledgePanel;
   return {
     ...old.organization,
-    alternateName: uniq([...old.organization.alternateName, ...panel.alternateName]),
-    contactPoint: panel.contactPoint,
-    knowsAbout: panel.knowsAbout,
     founder: { '@id': FOUNDER_ID },
-    sameAs: uniq([...old.organization.sameAs, ...panel.sameAs]),
     owns: [
       { '@type': 'MobileApplication', '@id': FLATMATES_APP_ID, name: APPS.flatmates.name, url: 'https://flatmates.360ghar.com', publisher: { '@id': ORGANIZATION_ID } },
       { '@type': 'SoftwareApplication', '@id': TOURS_APP_ID, name: '360 Tours', url: 'https://tours.360ghar.com', publisher: { '@id': ORGANIZATION_ID } },
