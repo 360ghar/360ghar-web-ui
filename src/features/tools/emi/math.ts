@@ -7,8 +7,8 @@ export function emi(principal: number, annualRate: number, months: number): numb
   if (!(principal > 0) || !(months > 0)) return 0;
   const r = annualRate / 12 / 100;
   if (r <= 0) return principal / months;
-  const f = (1 + r) ** months;
-  return (principal * r * f) / (f - 1);
+  // The same formula as P·r / (1 − (1+r)^−n), written so that a rate near zero keeps its digits (a plain power gives 0/0).
+  return (principal * r) / -Math.expm1(-months * Math.log1p(r));
 }
 
 type EmiSummary = { emi: number; months: number; totalPayment: number; totalInterest: number };
