@@ -504,6 +504,33 @@ test.describe('conversation continuity and privacy', () => {
     await expect(host.locator('.chat-user')).toHaveText(['my new question']);
   });
 
+  test('an older page that arrives late is not put into another conversation', async ({ page }) => {
+    await signedIn(page);
+    await mockHistory(page);
+    const rows = (id: number, text: string, cursor: string | null) => ({ ...messagesBody, items: [{ id, role: 'user', content: text, created_at: stamp }], next_cursor: cursor, has_more: cursor !== null });
+    await page.route(/conversations\/\d+\/messages\/page/, (route) => {
+      const url = new URL(route.request().url());
+      const second = url.pathname.includes('/2/');
+      if (url.searchParams.has('cursor')) return route.fulfill({ json: rows(1, 'older question of the first', null) });
+      return route.fulfill({ json: second ? rows(20, 'question of the first', 'c1') : rows(30, 'question of the second', 'c2') });
+    });
+    const release = await hold(page, /messages\/page.*cursor=/);
+    await page.goto('/about-us');
+    await hydrated(page);
+    const host = await openChat(page);
+    await host.getByRole('button', { name: 'Past conversations' }).click();
+    await host.getByRole('button', { name: /^2 BHK in Sector 57 / }).click();
+    await host.getByRole('button', { name: 'Show earlier messages' }).click();
+    await host.getByRole('button', { name: 'Past conversations' }).click();
+    await host.getByRole('button', { name: /^Untitled conversation / }).click();
+    await expect(host.locator('.chat-user')).toHaveText(['question of the second']);
+    const late = page.waitForResponse(/messages\/page.*cursor=/);
+    release();
+    await (await late).finished();
+    await expect(host.getByRole('button', { name: 'Show earlier messages' })).toBeEnabled();
+    await expect(host.locator('.chat-user')).toHaveText(['question of the second']);
+  });
+
   test('a guest request never carries conversation_id', async ({ page }) => {
     // Even with an id left in storage, the public endpoint gets only the message.
     await page.addInitScript(() => localStorage.setItem('360ghar:chat-v2', JSON.stringify({ state: { messages: [], conversationId: 77, owner: null }, version: 0 })));

@@ -112,6 +112,8 @@ export default function ChatPanel({ locale, strings, onClose }: Props) {
     setEarlierState('loading');
     try {
       const page = await fetchConversationMessages(id, earlier.cursor);
+      // Another conversation opened, or this one ended, while the page loaded: the rows are not for the one on screen.
+      if (useChat.getState().earlier !== earlier) return setEarlierState('idle');
       if (list.current) keepScroll.current = { height: list.current.scrollHeight, top: list.current.scrollTop };
       useChat.getState().prependEarlier(page.items, page.has_more ? page.next_cursor : null);
       setEarlierState('idle');
