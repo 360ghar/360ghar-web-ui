@@ -6,7 +6,8 @@
 import { apiUrl, authedFetch } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
-import { parseFilters, toSearchParams } from './filters';
+import type { PropertyType } from '@/lib/api/types';
+import { isSharedHousing, parseFilters, toSearchParams } from './filters';
 
 /** Four words or more is a sentence; a sector or a society name is not. */
 export const isSentence = (text: string) => text.trim().split(/\s+/).filter(Boolean).length >= 4;
@@ -34,6 +35,8 @@ export async function sentenceHref(sentence: string, locale: Locale, base: Recor
     for (const [k, v] of Object.entries(base)) {
       // PG is a rent listing: a sentence that moves to buy or short stay drops the inherited PG type.
       if (k === 'property_type' && v === 'pg' && (params.get('purpose') ?? 'rent') !== 'rent') continue;
+      // The other way round: a sentence that asks for a PG or a flatmate leaves the inherited buy tab.
+      if (k === 'purpose' && v !== 'rent' && isSharedHousing(params.getAll('property_type') as PropertyType[])) continue;
       if (!params.has(k)) params.set(k, v);
     }
     return params;

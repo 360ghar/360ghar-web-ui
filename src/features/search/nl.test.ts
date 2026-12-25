@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/api/client', () => ({ apiUrl: (p: string) => `https://api.test${p}`, authedFetch: vi.fn() }));
@@ -54,5 +55,26 @@ describe('sentenceHref', () => {
       expect(r.ai).toBe(false);
       expect(r.href).toBe('/hi/properties?q=flat+near+the+metro+in+gurugram');
     }
+  });
+});
+
+describe('sentence search', () => {
+  const answer = fc.record(
+    { purpose: fc.constantFrom('buy', 'rent', 'short_stay'), property_type: fc.subarray(['pg', 'apartment', 'flatmate'], { minLength: 1 }), bedrooms_min: fc.integer({ min: 1, max: 5 }) },
+    { requiredKeys: [] },
+  );
+  const base = fc.constantFrom<Record<string, string>>({}, { purpose: 'buy' }, { purpose: 'rent' }, { purpose: 'rent', property_type: 'pg' });
+
+  it('follows the sentence before the tab, and never looks for a PG to buy unless the sentence says so', () => {
+    return fc.assert(
+      fc.asyncProperty(answer, base, async (filters, chosen) => {
+        vi.mocked(authedFetch).mockResolvedValueOnce(new Response(JSON.stringify({ filters })));
+        const got = new URL((await sentenceHref('a place near the metro', 'en', chosen)).href, 'https://x').searchParams;
+        if (filters.purpose) expect(got.get('purpose')).toBe(filters.purpose);
+        if (filters.property_type) expect(got.getAll('property_type')).toEqual(filters.property_type);
+        if (!filters.purpose && got.getAll('property_type').some((t) => t !== 'apartment')) expect(got.get('purpose')).not.toBe('buy');
+        if (!filters.property_type && got.has('property_type')) expect(got.get('purpose')).toBe('rent');
+      }),
+    );
   });
 });
