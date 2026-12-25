@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import zlib from 'node:zlib';
-import { buildCanonicalId, cityLabel, mergeEntityRecords, normalizeName, slugifyEntity } from '../data/lib/entities.mjs';
+import { buildCanonicalId, mergeEntityRecords, normalizeName, slugifyEntity } from '../data/lib/entities.mjs';
 import { decodeNameFromUrl, detectCity, fixtureName, ingest, isPlaceholderName, isSearchResultName, rowsFromSitemap, seedRows, SOURCE_URLS, sitemapText } from '../data/ingest-entities.mjs';
 
 // Ported from the old site's scripts/__tests__/entity-normalization.test.mjs.
@@ -55,28 +55,18 @@ describe('entity normalisation', () => {
 });
 
 describe('merge output (v2 changes)', () => {
-  it('uses the city of the row in copy and in the canonical url', () => {
+  it('uses the city of the row in the canonical url', () => {
     const [row] = mergeEntityRecords([{ name: 'Dwarka', city: 'Delhi', entityType: 'locality' }], { today: '2026-01-01' });
     expect(row.city).toBe('delhi');
     expect(row.canonicalUrl).toBe('/locality/dwarka-delhi');
-    expect(row.seo.title).toBe('Dwarka Delhi | properties | 360Ghar');
-    expect(row.seo.keywords).toBe('Dwarka Delhi, Dwarka properties, Dwarka real estate');
-    expect(row.description).toContain('Dwarka, Delhi.');
-    expect(row.contentBlocks.overview).toContain('in Delhi');
     expect(row.lastVerifiedAt).toBe('2026-01-01');
   });
 
-  it('keeps the old Gurgaon copy exactly', () => {
+  it('uses Gurgaon for a row without a city', () => {
     const [row] = mergeEntityRecords([{ name: 'Sector 57', entityType: 'sector', lastVerifiedAt: '2026-06-22' }]);
     expect(row.city).toBe('Gurgaon');
-    expect(row.seo.title).toBe('Sector 57 Gurgaon | properties | 360Ghar');
-    expect(row.seo.keywords).toBe('Sector 57 Gurgaon, Sector 57 Gurugram, Sector 57 properties, Sector 57 real estate');
     expect(row.canonicalUrl).toBe('/locality/sector-57-gurgaon');
     expect(row.type).toBe('Sector');
-  });
-
-  it('cityLabel names all five cities', () => {
-    expect(['gurugram', 'delhi', 'noida', 'faridabad', 'ghaziabad'].map(cityLabel)).toEqual(['Gurgaon', 'Delhi', 'Noida', 'Faridabad', 'Ghaziabad']);
   });
 });
 

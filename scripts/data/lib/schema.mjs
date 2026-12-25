@@ -45,8 +45,6 @@ export function checkLocalities(rows) {
     if (r.parentLocality !== undefined && typeof r.parentLocality !== 'string') bad('parent', `${at}: parentLocality must be a string`);
     if (r.geo != null && !(isObj(r.geo) && Number.isFinite(r.geo.lat) && Number.isFinite(r.geo.lng))) bad('geo', `${at}: geo must be null or {lat, lng}`);
     if (r.lastVerifiedAt !== undefined && !DATE.test(String(r.lastVerifiedAt))) bad('date', `${at}: lastVerifiedAt is not YYYY-MM-DD`);
-    if (r.seo !== undefined && !(isObj(r.seo) && ['title', 'description', 'keywords'].every((k) => r.seo[k] === undefined || typeof r.seo[k] === 'string'))) bad('seo', `${at}: seo must hold strings`);
-    if (r.contentBlocks !== undefined && !(isObj(r.contentBlocks) && (r.contentBlocks.nearby === undefined || (Array.isArray(r.contentBlocks.nearby) && r.contentBlocks.nearby.every(isStr))))) bad('blocks', `${at}: contentBlocks.nearby must be a list of strings`);
     const key = `${r.slug}-${citySlug(r.city)}`;
     if (full.has(key)) bad('dup', `${at}: duplicate URL slug "${key}"`);
     full.add(key);

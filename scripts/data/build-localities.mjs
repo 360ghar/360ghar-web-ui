@@ -29,8 +29,8 @@ import { outDir, parseArgs, readJson, srcData, writeJson } from './lib/cli.mjs';
 import { isPlaceholderName } from './ingest-entities.mjs';
 
 /** The row shape of src/data/localities.json (key order included). */
-export const toLocality = ({ name, slug, city, entityType, aliases, parentLocality, geo, lastVerifiedAt, seo, description, contentBlocks, type }) => ({
-  name, slug, city, entityType, aliases, parentLocality, geo, lastVerifiedAt, seo, description, contentBlocks, type,
+export const toLocality = ({ name, slug, city, entityType, aliases, parentLocality, geo, lastVerifiedAt, type }) => ({
+  name, slug, city, entityType, aliases, parentLocality, geo, lastVerifiedAt, type,
 });
 
 /** The row shape of src/data/localities-index.json, sorted by name. */

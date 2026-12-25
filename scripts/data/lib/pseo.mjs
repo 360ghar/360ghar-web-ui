@@ -187,7 +187,6 @@ export function checkLocalityPages(deps) {
       generatedSeeds: generated.length,
       digitOnlyNames: digitsOnly.length,
       withParent: list.filter((l) => l.parentLocality).length,
-      withNearby: list.filter((l) => l.contentBlocks?.nearby?.length).length,
     },
     examples: { scraped: scraped.slice(0, 5).map((l) => l.slug), generated: generated.slice(0, 5).map((l) => l.slug), twins: twins.slice(0, 5).map((g) => g.map((l) => l.slug)) },
   };

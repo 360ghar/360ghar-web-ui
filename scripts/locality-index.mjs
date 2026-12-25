@@ -3,8 +3,8 @@ import { listingMatch, localitySlug } from '../src/features/localities/slugs.ts'
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// Keep the editorial copy out of the intent route's server graph. Generate from
-// the same file as the overview on every build, including Vitest and dev.
+// Each route gets only the rows and fields it needs. Generated from
+// localities.json on every build, including Vitest and dev.
 export function localityIndex() {
   const pilot = 'virtual:locality-pilot';
   const id = 'virtual:locality-index';
@@ -37,18 +37,16 @@ export function localityIndex() {
           if (!ids.has(key)) ids.set(key, groups.push(indices) - 1);
           return ids.get(key);
         };
-        const places = rows.map(({ name, slug, city, entityType, type, aliases, contentBlocks, parentLocality }) => {
-          const nearby = new Set((contentBlocks?.nearby ?? []).map((n) => n.toLowerCase()));
+        const places = rows.map(({ name, slug, city, entityType, type, aliases, parentLocality }) => {
           const prefix = name.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
           const usePrefix = prefix.includes(' ') && !/^\d/.test(prefix);
-          const direct = [], siblings = [], similar = [];
+          const siblings = [], similar = [];
           for (let i = 0; i < rows.length; i++) {
             if (rows[i].city !== city) continue;
-            if (nearby.has(names[i])) direct.push(i);
             if (parentLocality && rows[i].parentLocality === parentLocality) siblings.push(i);
             if (usePrefix && (names[i] === prefix || names[i].startsWith(prefix + ' '))) similar.push(i);
           }
-          return { name, slug, city, entityType, type, aliases, neighbors: [group(direct), group(siblings), group(similar)] };
+          return { name, slug, city, entityType, type, aliases, neighbors: [group(siblings), group(similar)] };
         });
         return 'export default JSON.parse(' + JSON.stringify(JSON.stringify({ places, groups })) + ')';
       }

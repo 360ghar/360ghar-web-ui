@@ -57,9 +57,9 @@ export const landmarksFor = (l: Locality) => LANDMARKS.get(l.slug) ?? LANDMARKS.
 export const POPULAR = ['dlf-phase-1', 'dlf-phase-2', 'dlf-phase-3', 'dlf-phase-4', 'dlf-phase-5', 'golf-course-road', 'sohna-road', 'sushant-lok-1', 'sector-56', 'palam-vihar', 'mg-road', 'sector-49'];
 
 /**
- * Up to `n` related entities in the same city: listed neighbours first, then
- * the same parent, then names that share the first two words (other DLF
- * phases), then a short list of popular localities.
+ * Up to `n` related entities in the same city: the same parent first, then
+ * names that share the first two words (other DLF phases), then a short list
+ * of popular localities.
  */
 export function nearbyLocalities(l: Locality, n = 8): Locality[] {
   const out: Locality[] = [];

@@ -1,13 +1,11 @@
 /**
  * Entity normalisation for the locality pipeline. Port of the old site's
  * scripts/lib/entityNormalization.mjs. Same ids, slugs and collision rules, so
- * the output matches src/data/localities.json. Two fixes: the copy uses the
- * entity's own city (not "Gurgaon" for every row) and `canonicalUrl` uses the
+ * the output matches src/data/localities.json. One fix: `canonicalUrl` uses the
  * v2 slug format `{slug}-{city}`.
  */
 
 const CITY_ALIASES = { gurugram: 'gurgaon' };
-const CITY_LABEL = { gurgaon: 'Gurgaon', delhi: 'Delhi', noida: 'Noida', faridabad: 'Faridabad', ghaziabad: 'Ghaziabad' };
 
 export const ENTITY_TYPES = ['sector', 'locality', 'phase', 'road', 'village', 'colony', 'township', 'society', 'apartment', 'project', 'commercial', 'industrial'];
 
@@ -40,12 +38,6 @@ export function normalizeCity(city) {
   return CITY_ALIASES[normalized] || normalized || 'gurgaon';
 }
 
-/** Display name of a city ("gurugram" -> "Gurgaon", "delhi" -> "Delhi"). */
-export const cityLabel = (city) => {
-  const c = normalizeCity(city);
-  return CITY_LABEL[c] ?? c.replace(/\b[a-z]/g, (m) => m.toUpperCase());
-};
-
 /** City part of a locality URL: "{slug}-{city}". Same rule as `citySlug` in src/features/localities/data.ts. */
 export const citySlug = (city) => {
   const c = String(city || '').trim().toLowerCase();
@@ -72,17 +64,6 @@ export function inferEntityType(name) {
   if (/\bmarket\b|\bcommercial\b|\bmall\b/.test(n)) return 'commercial';
   if (/\bresidency\b|\bheights\b|\btowers\b|\benclave\b|\bgardens\b|\bgreens\b|\bcourt\b|\bsociety\b|\bhome(s)?\b|\bvilla(s)?\b/.test(n)) return 'society';
   return 'locality';
-}
-
-function buildSeo(entity) {
-  const city = cityLabel(entity.city);
-  const label = entity.name;
-  const entityWord = entity.entityType === 'society' || entity.entityType === 'apartment' ? 'apartments and societies' : 'properties';
-  return {
-    title: `${label} ${city} | ${entityWord} | 360Ghar`,
-    description: `Explore verified real estate in ${label}, ${city}. Check prices, listings, locality insights, and 360Ghar virtual tours.`,
-    keywords: [`${label} ${city}`, ...(city === 'Gurgaon' ? [`${label} Gurugram`] : []), `${label} properties`, `${label} real estate`].join(', '),
-  };
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -143,25 +124,14 @@ export function mergeEntityRecords(records, opts = {}) {
     if (record.lastVerifiedAt && record.lastVerifiedAt > existing.lastVerifiedAt) existing.lastVerifiedAt = record.lastVerifiedAt;
   }
 
-  const merged = [...groups.values()].map((entity, idx) => {
-    const city = cityLabel(entity.city);
-    return {
-      ...entity,
-      numericId: idx + 1,
-      aliases: [...entity.aliases].sort(),
-      sourceCoverage: [...entity.sourceCoverage].sort(),
-      sourceUrls: [...entity.sourceUrls].sort(),
-      seo: buildSeo(entity),
-      description: `Find verified properties, pricing trends, and locality insights in ${entity.name}, ${city}.`,
-      contentBlocks: {
-        overview: `${entity.name} is a prominent ${entity.entityType} in ${city} with active demand from buyers, tenants, and investors.`,
-        connectivity: `Compare access to metro corridors, Golf Course Road, Sohna Road, and Dwarka Expressway from ${entity.name}.`,
-        marketSignals: `Track supply, demand, and listing activity in ${entity.name} on 360Ghar.`,
-        nearby: [],
-      },
-      type: entity.entityType.charAt(0).toUpperCase() + entity.entityType.slice(1),
-    };
-  });
+  const merged = [...groups.values()].map((entity, idx) => ({
+    ...entity,
+    numericId: idx + 1,
+    aliases: [...entity.aliases].sort(),
+    sourceCoverage: [...entity.sourceCoverage].sort(),
+    sourceUrls: [...entity.sourceUrls].sort(),
+    type: entity.entityType.charAt(0).toUpperCase() + entity.entityType.slice(1),
+  }));
 
   // The first entity with a slug keeps it. Later ones get "-{type}", then "-{type}-{n}".
   const usedSlugs = new Set();
