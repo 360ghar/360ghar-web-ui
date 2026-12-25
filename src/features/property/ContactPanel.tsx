@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { useAuthStore } from '@/features/auth/store';
+import { initAuth, useAuthStore } from '@/features/auth/store';
 import { useAuth } from '@/features/auth/useAuth';
 import { api, call } from '@/lib/api/client';
 import { ApiError, applyFieldErrors, describeError } from '@/lib/api/errors';
@@ -176,7 +176,9 @@ function VisitForm({ locale, propertyId, onBooked }: { locale: Locale; propertyI
   }, [visit]);
 
   const onVisit = visit.handleSubmit(async (v) => {
-    if (status !== 'authed') return goSignIn(locale);
+    // Submitted before the session is known: wait for it, or a signed-in person is sent to sign in.
+    if (status === 'unknown') await initAuth();
+    if (useAuthStore.getState().status !== 'authed') return goSignIn(locale);
     const at = new Date(`${v.date}T${v.time}`);
     try {
       await call(api.POST('/api/v1/visits', { body: { property_id: propertyId, scheduled_date: at.toISOString(), special_requirements: v.notes || null } }));

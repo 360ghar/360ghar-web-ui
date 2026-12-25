@@ -357,9 +357,38 @@ test('property: price per sq ft against the locality, from real listings', async
   await w.check();
 });
 
+test('property: a visit asked for before the session is known waits for it, and does not go to sign in', async ({ page }, info) => {
+  await signedIn(page);
+  let sent = 0;
+  await page.route(/\/api\/v1\/visits$/, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent += 1;
+    await route.fulfill({ status: 201, json: { id: 1, property_id: 182, scheduled_date: route.request().postDataJSON().scheduled_date, status: 'requested' } });
+  });
+  // The session is read by the auth library, which loads late here.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/@supabase|supabase-js/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto(SALE);
+  await ready(page, '#prop-book');
+  let form = page.locator('#prop-book');
+  if (info.project.name !== 'desktop') {
+    await form.getByRole('button', { name: 'Book a visit' }).click();
+    form = page.getByRole('dialog', { name: 'Book a visit' });
+  }
+  await form.getByRole('button', { name: /^Tomorrow/ }).click();
+  await form.getByRole('button', { name: 'Request this visit' }).click();
+  await page.waitForTimeout(300);
+  expect(new URL(page.url()).pathname).toBe('/property/182');
+  release();
+  await expect(form.getByRole('status')).toContainText('Visit requested for');
+  expect(sent).toBe(1);
+});
+
 test('property: book a visit with the day buttons (POST mocked)', async ({ page }, info) => {
-  // Open: passes with the real Supabase keys; with the fake CI project the form shows no confirmation.
-  test.skip((process.env.PUBLIC_SUPABASE_URL ?? '').includes('ci-test'), 'fake CI Supabase project: confirmation not shown, set the repo variables');
   const w = watch(page);
   await signedIn(page);
   let body: { property_id?: number; scheduled_date?: string } = {};
