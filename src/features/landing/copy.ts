@@ -115,7 +115,7 @@ export function landingCopy(l: Landing, facet: Facet | undefined, locale: Locale
       budgetSuffixDetail: budget,
       hindiAction: l.intent === 'buy' ? 'kharidne ke liye' : 'kiraye par',
       verb: l.intent === 'buy' ? 'buy' : 'rent',
-      amenityPretty: facet?.kind === 'amenity' ? facet.title : '',
+      ...(facet?.kind === 'amenity' && { amenityPretty: facet.title }),
     };
     const list = [
       { q: t('landing:facetFaqs.q1', vars), a: t('landing:facetFaqs.a1', vars) },
