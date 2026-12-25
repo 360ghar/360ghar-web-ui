@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { COMPARE_KEY, COMPARE_MAX, restoreCompare, savedCompare } from './compare';
 
@@ -12,6 +13,19 @@ describe('restoreCompare', () => {
 
   it('turns a damaged or old entry into an empty list', () => {
     for (const bad of [undefined, null, 'x', 5, [], { ids: 'x' }, { ids: { 0: 1 } }, {}]) expect(restoreCompare(bad)).toEqual({ ids: [] });
+  });
+
+  it('reads any stored value as at most four different homes, and reads its own answer unchanged', () => {
+    const ids = fc.array(fc.oneof(fc.integer({ min: -2, max: 6 }), fc.jsonValue()), { maxLength: 9 });
+    return fc.assert(
+      fc.property(fc.oneof(fc.jsonValue(), fc.record({ ids })), (saved) => {
+        const got = restoreCompare(saved);
+        expect(got.ids.length).toBeLessThanOrEqual(COMPARE_MAX);
+        expect(new Set(got.ids).size).toBe(got.ids.length);
+        expect(got.ids.every((id) => Number.isInteger(id) && id > 0)).toBe(true);
+        expect(restoreCompare(got)).toEqual(got);
+      }),
+    );
   });
 });
 

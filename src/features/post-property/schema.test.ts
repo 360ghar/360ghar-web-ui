@@ -172,3 +172,37 @@ describe('toCard (live preview)', () => {
     expect(toCard({ purpose: 'rent', property_type: 'room', monthly_rent: 'abc' }, 0)?.base_price).toBe(0);
   });
 });
+
+describe('every form that passes the check', () => {
+  const amount = fc.oneof(fc.constant(''), fc.integer({ min: 0, max: 99_999 }).map(String), fc.double({ min: 0, max: PRICE_MAX, noNaN: true }));
+  const count = fc.oneof(fc.constant(''), fc.integer({ min: 0, max: 12 }).map(String));
+  const form = fc.record({
+    purpose: fc.constantFrom('buy', 'rent', 'short_stay'),
+    property_type: fc.constantFrom('apartment', 'plot', 'pg', 'flatmate', 'office'),
+    sale_price: amount, monthly_rent: amount, daily_rate: amount, security_deposit: amount, maintenance_charges: amount, setup_cost: amount, other_charges: amount,
+    bedrooms: count, bathrooms: count, floor_number: count, total_floors: count, windows_count: count, max_occupancy: count,
+    furnishing_level: fc.constantFrom('', 'furnished'), sharing_type: fc.constantFrom('', 'single'),
+    description: fc.constantFrom('', 'A quiet home'), locality: fc.constantFrom('', 'Sector 85'), pincode: fc.constantFrom('', '122001'), available_from: fc.constantFrom('', '2026-12-24'),
+    images: fc.constantFrom([], ['https://res.cloudinary.com/a.jpg']),
+  });
+
+  it('is sent with the values the backend needs: no empty text, no price of another purpose, no required field cleared', () => {
+    return fc.assert(
+      fc.property(form, (f) => {
+        const r = formSchema.safeParse({ ...base, ...f });
+        fc.pre(r.success);
+        const create = toPayload(r.data!);
+        for (const v of Object.values(create)) expect([undefined, null, ''].includes(v as never)).toBe(false);
+        expect(create.base_price).toBeGreaterThan(0);
+        expect(create.monthly_rent).toBe(f.purpose === 'rent' ? create.base_price : undefined);
+        expect(create.daily_rate).toBe(f.purpose === 'short_stay' ? create.base_price : undefined);
+        const update = toUpdatePayload(r.data!);
+        for (const k of ['title', 'property_type', 'purpose', 'base_price', 'amenity_ids', 'image_urls'] as const) expect(update[k] ?? null).not.toBeNull();
+        if (f.purpose === 'rent') expect(update.monthly_rent).toBeGreaterThan(0);
+        // An emptied field is cleared, a filled one is sent as in a new listing.
+        for (const k of ['description', 'locality', 'pincode', 'available_from', 'security_deposit', 'bathrooms'] as const) expect(update[k]).toBe(create[k] ?? null);
+        expect('owner_contact' in update || 'owner_name' in update).toBe(false);
+      }),
+    );
+  });
+});

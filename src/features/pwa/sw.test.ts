@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 
 /**
@@ -210,6 +211,22 @@ describe('sw.js helpers', () => {
     expect(sw.requestKey(nav('https://360ghar.com/hi/property/182?src=share'))).toBe('/hi/property/182?src=share');
     expect(sw.requestKey(nav('https://360ghar.com/'))).toBe('/');
     expect(sw.requestKey(nav('https://res.cloudinary.com/demo/image/upload/pic.jpg', { mode: 'no-cors', destination: 'image' }))).toBe('https://res.cloudinary.com/demo/image/upload/pic.jpg');
+  });
+
+  it('gives two pages one cache key only when their address differs by tracking labels', () => {
+    const tracking = ['utm_source', 'utm_campaign', 'fbclid', 'gclid'].filter((k) => sw.isTrackingParam(k));
+    const pair = fc.tuple(fc.constantFrom('q', 'property_type', 'a&b', 'a=b', ...tracking), fc.constantFrom('', 'rent', 'x&purpose=rent', 'a=b', '1,2', '%26', 'क', '+ '));
+    const pairs = fc.array(pair, { maxLength: 4 });
+    const seen = (p: [string, string][]) => JSON.stringify(p.filter(([k]) => !tracking.includes(k)));
+    return fc.assert(
+      fc.property(pairs, fc.constantFrom('other', 'shorter', 'labels'), pairs, fc.array(fc.tuple(fc.constantFrom(...tracking), fc.string()), { maxLength: 2 }), (a, how, other, labels) => {
+        const b = how === 'other' ? other : how === 'shorter' ? a.slice(1) : [...a, ...labels];
+        const key = (p: [string, string][]) => sw.requestKey(nav(`https://360ghar.com/properties?${new URLSearchParams(p)}`));
+        expect(key(a) === key(b)).toBe(seen(a) === seen(b));
+        expect(key(a)).not.toMatch(/utm_|clid/);
+      }),
+      { numRuns: 500 },
+    );
   });
 
   it('drops the oldest keys beyond the cap', () => {
