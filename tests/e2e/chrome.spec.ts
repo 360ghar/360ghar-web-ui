@@ -33,8 +33,10 @@ test('header: desktop menus open, close and navigate', async ({ page }) => {
   await dataHub.click();
   const panel = page.locator('[data-menu][open] [data-menu-panel]');
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.menu-item')).toHaveCount(11);
-  await expect(panel.getByRole('link', { name: /Circle rates.*under review/ })).toBeVisible();
+  await expect(panel.locator('.menu-item')).toHaveCount(6);
+  // A page that only says "under review" is not in the menu; the footer has it.
+  await expect(panel.getByRole('link', { name: /under review/ })).toHaveCount(0);
+  await expect(panel.getByRole('link', { name: /Market pulse/ })).toBeVisible();
   // The menu vignette is a cached file (src/pages/art); it loads when the menu opens.
   await expect(panel.locator('img.menu-art')).toBeVisible();
   await expect.poll(() => panel.locator('img.menu-art').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
@@ -199,7 +201,7 @@ test('chrome: Hindi labels, menus and the language switch', async ({ page }) => 
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi-IN');
   if (wide(page)) {
     await page.locator('[data-menu] summary', { hasText: 'डेटा हब' }).click();
-    await expect(page.locator('[data-menu][open]').getByRole('link', { name: /सर्कल रेट.*समीक्षा/ })).toBeVisible();
+    await expect(page.locator('[data-menu][open]').getByRole('link', { name: /समीक्षा/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.getByRole('link', { name: 'English' }).first().click();
   } else {

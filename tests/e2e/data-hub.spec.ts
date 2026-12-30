@@ -165,7 +165,7 @@ const cutElements = (page: Page) =>
       .map((el) => `${el.tagName}.${el.className}`),
   );
 
-for (const path of ['/rera-projects', '/builder-reputation', '/market-pulse']) {
+for (const path of ['/rera-projects', '/builder-reputation', '/market-pulse', '/map-discovery']) {
   test(`${path}: nothing is cut at the right edge`, async ({ page }) => {
     await open(page, path);
     await expect(page.locator('.dh-rows > li, .dh-table tbody tr').first()).toBeVisible();
