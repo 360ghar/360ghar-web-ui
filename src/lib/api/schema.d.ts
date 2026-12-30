@@ -316,8 +316,7 @@ export interface paths {
          *       ``missing_fields``: profile fields still required (if applicable)
          *
          *     The ``app`` query param selects which app's onboarding check to run
-         *     (defaults to ``flatmates``).  New apps register their check via
-         *     :func:`register_app_onboarding_check` during startup.
+         *     (defaults to ``flatmates``).
          */
         get: operations["get_auth_state_api_v1_users_me_auth_state_get"];
         put?: never;
@@ -516,26 +515,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update notifications
-         * @description Compatibility endpoint for the stays app. Same body and response as PUT /users/notification-settings.
-         */
-        put: operations["update_notifications_compat_api_v1_users_notifications_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/users/privacy-settings": {
         parameters: {
             query?: never;
@@ -553,26 +532,6 @@ export interface paths {
          * @description Update the current user's privacy settings. Keys not sent keep their stored value.
          */
         put: operations["update_privacy_settings_api_v1_users_privacy_settings_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/privacy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update privacy
-         * @description Compatibility endpoint for the stays and flatmates apps. Same typed body as PUT /users/privacy-settings.
-         */
-        put: operations["update_privacy_compat_api_v1_users_privacy_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -773,27 +732,6 @@ export interface paths {
          * @description Public counts by purpose and type, including city aliases. Absent groups have zero homes.
          */
         get: operations["get_landing_counts_api_v1_properties_landing_counts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/properties/semantic-search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Semantic property search
-         * @description Perform semantic (vector-powered) property search.
-         *     Combines vector similarity with traditional filters and returns relevance scores.
-         */
-        get: operations["semantic_property_search_api_v1_properties_semantic_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1052,30 +990,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bookings/{booking_id}/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List booking chat messages
-         * @description Messages in the booking chat, newest first. Only the guest and the host.
-         */
-        get: operations["list_messages_api_v1_bookings__booking_id__messages_get"];
-        put?: never;
-        /**
-         * Send a booking chat message
-         * @description Send a message in the booking chat. Only the guest and the host.
-         */
-        post: operations["send_message_api_v1_bookings__booking_id__messages_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/bookings": {
         parameters: {
             query?: never;
@@ -1094,46 +1008,6 @@ export interface paths {
          * @description Create booking. A repeated Idempotency-Key from the same caller returns the first booking.
          */
         post: operations["create_new_booking_api_v1_bookings_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bookings/upcoming": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List upcoming bookings
-         * @description List upcoming bookings.
-         */
-        get: operations["get_upcoming_bookings_api_v1_bookings_upcoming_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/bookings/past": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List past bookings
-         * @description List past bookings.
-         */
-        get: operations["get_past_bookings_api_v1_bookings_past_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1319,26 +1193,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/swipes/undo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Undo last swipe
-         * @description Undo the last swipe for the user. Returns 204, or 404 when there is nothing to undo.
-         */
-        delete: operations["undo_last_swipe_endpoint_api_v1_swipes_undo_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/swipes/{swipe_id}/toggle": {
         parameters: {
             query?: never;
@@ -1352,26 +1206,6 @@ export interface paths {
          * @description Toggle the like status of one of the user's swipes. Other users' swipes return 404.
          */
         put: operations["toggle_swipe_like_api_v1_swipes__swipe_id__toggle_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/swipes/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get swipe statistics
-         * @description Get user's swipe statistics
-         */
-        get: operations["get_user_swipe_statistics_api_v1_swipes_stats_get"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1413,86 +1247,6 @@ export interface paths {
          * @description Get the current user's assigned agent. Reading never assigns an agent.
          */
         get: operations["get_my_agent_api_v1_agents_assigned_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/assign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Assign agent to me
-         * @description Assign an agent to the current user (auto-assign if no agent_id provided)
-         */
-        post: operations["assign_my_agent_api_v1_agents_assign_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/available": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List available agents
-         * @description Get list of available agents with optional filters
-         */
-        get: operations["list_available_agents_api_v1_agents_available_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/types/{agent_type}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List agents by type
-         * @description Get agents by type (general, specialist, senior)
-         */
-        get: operations["get_agents_by_agent_type_api_v1_agents_types__agent_type__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/specializations/{specialization}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List agents by specialization
-         * @description Get agents by specialization - returns all active agents
-         */
-        get: operations["get_agents_by_agent_specialization_api_v1_agents_specializations__specialization__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1603,31 +1357,6 @@ export interface paths {
          * @description Get agent details with performance statistics. Admins and the agent themselves only.
          */
         get: operations["get_agent_statistics_api_v1_agents__agent_id__stats_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/agents/{agent_id}/visits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get agent visit history
-         * @description Get visits handled by a specific agent.
-         *
-         *     Authorization:
-         *     - Admin users see every visit of any agent.
-         *     - Agent users see the visits of their own agent.
-         *     - Customers see only their own visits (as visitor or counterparty) with their assigned agent.
-         */
-        get: operations["get_agent_visit_history_api_v1_agents__agent_id__visits_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3015,26 +2744,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/flatmates/moderation/prescreen/{listing_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Prescreen listing
-         * @description Run deterministic AI pre-screening for a flatmates listing. Requires admin role.
-         */
-        post: operations["prescreen_listing_api_v1_flatmates_moderation_prescreen__listing_id__post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/flatmates/maintenance/pause-stale-listings": {
         parameters: {
             query?: never;
@@ -3178,30 +2887,6 @@ export interface paths {
          * @description Send a typed, multi-channel notification to one user by DB id.
          */
         post: operations["send_typed_user_api_v1_notifications_send_typed_user_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/notifications/send/topic": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send notification to topic (disabled)
-         * @description Always returns 409 TOPIC_CHANNEL_DISABLED.
-         *
-         *     A topic message reaches every subscriber without a consent check, and no
-         *     client subscribes to a topic. The route stays until the admin UI removes
-         *     its topic tab.
-         */
-        post: operations["send_topic_api_v1_notifications_send_topic_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3460,46 +3145,6 @@ export interface paths {
         patch: operations["update_pm_property_api_v1_pm_properties__property_id__patch"];
         trace?: never;
     };
-    "/api/v1/pm/assignments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Assign RM to owner
-         * @description Assign RM to owner.
-         */
-        post: operations["create_rm_assignment_api_v1_pm_assignments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/pm/assignments/{owner_user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update RM assignment
-         * @description Update RM assignment.
-         */
-        patch: operations["update_rm_assignment_api_v1_pm_assignments__owner_user_id__patch"];
-        trace?: never;
-    };
     "/api/v1/pm/applications/forms": {
         parameters: {
             query?: never;
@@ -3638,46 +3283,6 @@ export interface paths {
          * @description Submit public application. Returns only the id, status and submission time.
          */
         post: operations["submit_public_form_api_v1_pm_public_applications__slug__submit_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/pm/tenants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List owner tenants
-         * @description List owner tenants.
-         */
-        get: operations["list_owner_tenants_api_v1_pm_tenants_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/pm/tenants/{tenant_user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get tenant details
-         * @description Get tenant details.
-         */
-        get: operations["tenant_details_api_v1_pm_tenants__tenant_user_id__get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4048,26 +3653,6 @@ export interface paths {
         patch: operations["patch_document_api_v1_pm_documents__document_id__patch"];
         trace?: never;
     };
-    "/api/v1/pm/documents/{document_id}/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download property document
-         * @description Get a delivery URL for a document the caller may open.
-         */
-        get: operations["download_document_api_v1_pm_documents__document_id__download_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/pm/inspections": {
         parameters: {
             query?: never;
@@ -4359,26 +3944,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/vastu/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Vastu health check
-         * @description Health check endpoint for the Vastu analyzer service.
-         */
-        get: operations["health_check_api_v1_vastu_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/tours": {
         parameters: {
             query?: never;
@@ -4559,34 +4124,6 @@ export interface paths {
          *     The scene will be added at the end of the tour's scene list.
          */
         post: operations["create_scene_api_v1_tours__tour_id__scenes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tours/{tour_id}/scenes/from-upload": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a scene from an uploaded panorama
-         * @description Add a scene from a panorama original that the owner uploaded to R2.
-         *
-         *     Upload the original first (POST /tours/{tour_id}/uploads, kind pano_original,
-         *     then /uploads/complete). The scene goes last. It has image_url "" and
-         *     is_processed false until processing makes the 4096 px web image, the
-         *     thumbnail, the VR texture and any tiles. Privacy blur is on by default.
-         *     Follow the job on /ws/jobs/{job_id}.
-         *     Public views do not show the scene before then. Send the provenance that you
-         *     know; without it the scene stores null.
-         */
-        post: operations["create_scene_from_upload_api_v1_tours__tour_id__scenes_from_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5036,26 +4573,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/analyze": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Analyze Tour Plan
-         * @description Match labelled rooms to scenes in the existing tour.
-         */
-        post: operations["analyze_tour_plan_api_v1_tours__tour_id__floor_plans__floor_plan_id__analyze_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/tours/{tour_id}/atlas": {
         parameters: {
             query?: never;
@@ -5118,26 +4635,6 @@ export interface paths {
          */
         post: operations["create_tour_world_api_v1_tours__tour_id__worlds_post"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tours/{tour_id}/worlds/{world_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete a tour world
-         * @description Delete a world of the caller's tour. A build job that still runs is cancelled.
-         */
-        delete: operations["delete_tour_world_api_v1_tours__tour_id__worlds__world_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5584,28 +5081,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/tours/{tour_id}/floor-plans/{floor_plan_id}/markers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Update floor plan markers
-         * @description Update only the markers on a floor plan.
-         *
-         *     This is a convenience endpoint for marker placement in the editor.
-         */
-        put: operations["update_floor_plan_markers_api_v1_tours__tour_id__floor_plans__floor_plan_id__markers_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/dashboard/stats": {
         parameters: {
             query?: never;
@@ -5790,26 +5265,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/tours/{tour_id}/scenes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get public tour scenes
-         * @description Get the scenes of a publicly accessible tour, in order_index order, with their hotspots.
-         */
-        get: operations["get_public_tour_scenes_api_v1_public_tours__tour_id__scenes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/public/tours/{tour_id}/events": {
         parameters: {
             query?: never;
@@ -5925,38 +5380,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/ai/tours/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Generate tour
-         * @description Generate a new tour from uploaded 360 images using AI.
-         *
-         *     Accepts multipart/form-data with up to 200 MiB of images. Use presigned
-         *     uploads for larger sets. Reuse Idempotency-Key on retries of v2 requests.
-         *     Images are uploaded to storage and then processed by AI to:
-         *     - Detect room types
-         *     - Generate scene titles and descriptions
-         *     - Optionally suggest hotspot placements using spatial doorway detection
-         *
-         *     The credits are checked before the upload. Too few credits give 402
-         *     QUOTA_EXCEEDED and nothing is uploaded. When a parallel request uses the
-         *     credits first, the 402 comes after the upload and the uploaded files are
-         *     deleted.
-         */
-        post: operations["generate_tour_api_v1_ai_tours_generate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/ai/scenes/{scene_id}/hotspots": {
         parameters: {
             query?: never;
@@ -5995,30 +5418,6 @@ export interface paths {
          *     Creates descriptions for each scene based on panorama content.
          */
         post: operations["generate_tour_descriptions_api_v1_ai_tours__tour_id__descriptions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/ai/credits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get tour credits
-         * @description Get the caller's tour credits for the current UTC month.
-         *
-         *     Returns the tier, the monthly grant, the balance, the credits used,
-         *     refunded and adjusted this month, the time of the next reset, and the
-         *     cost of each job type. Credits do not roll over to the next month.
-         */
-        get: operations["get_tour_credits_api_v1_ai_credits_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6532,86 +5931,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/data-hub/projects/{slug}/nearby": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List projects near a project
-         * @description Projects in the same district, excluding the project itself, capped at a constant.
-         */
-        get: operations["list_nearby_projects_api_v1_data_hub_projects__slug__nearby_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/data-hub/projects/{slug}/price-history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List project price history
-         * @description Price points for one project, oldest quarter first.
-         */
-        get: operations["list_project_price_history_api_v1_data_hub_projects__slug__price_history_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/data-hub/projects/{slug}/documents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List project documents
-         * @description Documents filed for one project, in filing order.
-         */
-        get: operations["list_project_documents_api_v1_data_hub_projects__slug__documents_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/data-hub/projects/{slug}/faq": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get project FAQ
-         * @description Deterministic FAQ built from filed values. A question without an answer is dropped.
-         */
-        get: operations["get_project_faq_api_v1_data_hub_projects__slug__faq_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/data-hub/developers": {
         parameters: {
             query?: never;
@@ -6644,26 +5963,6 @@ export interface paths {
          * @description Return one developer with its score and its filed portfolio.
          */
         get: operations["get_developer_api_v1_data_hub_developers__slug__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/data-hub/developers/{slug}/score": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get developer score
-         * @description Return the current five-pillar trust score for one developer.
-         */
-        get: operations["get_developer_score_api_v1_data_hub_developers__slug__score_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7120,26 +6419,6 @@ export interface paths {
         get: operations["get_neighbourhood_score_api_v1_data_hub_neighbourhood__listing_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/data-hub/neighbourhood/{listing_id}/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Refresh neighbourhood score
-         * @description Trigger a neighbourhood score refresh for a listing (admin only).
-         */
-        post: operations["refresh_neighbourhood_score_api_v1_data_hub_neighbourhood__listing_id__refresh_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8295,22 +7574,6 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at?: string | null;
-        };
-        /** AgentAssignment */
-        AgentAssignment: {
-            /** User Id */
-            user_id: number;
-            agent: components["schemas"]["Agent"];
-            /**
-             * Assigned At
-             * Format: date-time
-             */
-            assigned_at: string;
-            /**
-             * Assignment Reason
-             * @default auto_assigned
-             */
-            assignment_reason?: string | null;
         };
         /** AgentAvailabilityUpdate */
         AgentAvailabilityUpdate: {
@@ -9780,66 +9043,6 @@ export interface components {
             /** Files */
             files?: string[] | null;
         };
-        /** Body_generate_tour_api_v1_ai_tours_generate_post */
-        Body_generate_tour_api_v1_ai_tours_generate_post: {
-            /**
-             * Images
-             * @description 360 panorama images to create tour from
-             */
-            images: string[];
-            /**
-             * Title
-             * @description Tour title
-             */
-            title?: string | null;
-            /**
-             * Description
-             * @description Tour description
-             */
-            description?: string | null;
-            /**
-             * Generate Titles
-             * @description Generate scene titles with AI
-             * @default true
-             */
-            generate_titles?: boolean;
-            /**
-             * Generate Descriptions
-             * @description Generate AI descriptions for scenes
-             * @default true
-             */
-            generate_descriptions?: boolean;
-            /**
-             * Suggest Hotspots
-             * @description Suggest hotspot placements without spatial detection
-             * @default false
-             */
-            suggest_hotspots?: boolean;
-            /**
-             * Assembly
-             * @description Use v2 for estimated plan geometry
-             * @default v1
-             * @enum {string}
-             */
-            assembly?: "v1" | "v2";
-            /**
-             * Spatial
-             * @description Use spatial doorway detection for hotspot placement
-             * @default true
-             */
-            spatial?: boolean;
-            /**
-             * Apply To Scenes
-             * @description Apply the generated titles and descriptions to the scenes
-             * @default true
-             */
-            apply_to_scenes?: boolean;
-            /**
-             * Language
-             * @description Language for generated text, for example en
-             */
-            language?: string | null;
-        };
         /** Body_process_consent_api_v1_mcp_oauth_consent_post */
         Body_process_consent_api_v1_mcp_oauth_consent_post: {
             /** Phone */
@@ -10144,25 +9347,6 @@ export interface components {
              * @description Guest (owner) of the booking. Admins and agents may set it. Other callers always own the booking.
              */
             user_id?: number | null;
-        };
-        /** BookingMessageCreate */
-        BookingMessageCreate: {
-            /** Body */
-            body: string;
-        };
-        /** BookingMessageOut */
-        BookingMessageOut: {
-            /** Id */
-            id: number;
-            /** Sender Id */
-            sender_id: number | null;
-            /** Body */
-            body: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
         };
         /**
          * BookingOccupancyCheck
@@ -11972,25 +11156,6 @@ export interface components {
              */
             total: number | null;
         };
-        /** CursorPage[BookingMessageOut] */
-        CursorPage_BookingMessageOut_: {
-            /** Items */
-            items: components["schemas"]["BookingMessageOut"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-            /**
-             * Has More
-             * @default false
-             */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /**
-             * Total
-             * @description Set only when the request sets include_total=true; otherwise null.
-             */
-            total: number | null;
-        };
         /** CursorPage[BookingStaff] */
         CursorPage_BookingStaff_: {
             /** Items */
@@ -12732,25 +11897,6 @@ export interface components {
              */
             total: number | null;
         };
-        /** CursorPage[PublicScene] */
-        CursorPage_PublicScene_: {
-            /** Items */
-            items: components["schemas"]["PublicScene"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-            /**
-             * Has More
-             * @default false
-             */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /**
-             * Total
-             * @description Set only when the request sets include_total=true; otherwise null.
-             */
-            total: number | null;
-        };
         /** CursorPage[RentChargeWithTotals] */
         CursorPage_RentChargeWithTotals_: {
             /** Items */
@@ -12907,25 +12053,6 @@ export interface components {
         CursorPage_ShareLink_: {
             /** Items */
             items: components["schemas"]["ShareLink"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-            /**
-             * Has More
-             * @default false
-             */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /**
-             * Total
-             * @description Set only when the request sets include_total=true; otherwise null.
-             */
-            total: number | null;
-        };
-        /** CursorPage[TenantSummary] */
-        CursorPage_TenantSummary_: {
-            /** Items */
-            items: components["schemas"]["TenantSummary"][];
             /** Next Cursor */
             next_cursor: string | null;
             /**
@@ -13905,11 +13032,6 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at?: string | null;
-        };
-        /** DocumentDownload */
-        DocumentDownload: {
-            /** Url */
-            url: string;
         };
         /**
          * DocumentType
@@ -16043,28 +15165,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** ListingPrescreenResult */
-        ListingPrescreenResult: {
-            /** Listing Id */
-            listing_id: number;
-            /** Prescreen Result */
-            prescreen_result: string;
-            /** Flags */
-            flags?: {
-                [key: string]: unknown;
-            }[];
-            /** Flagged */
-            flagged: boolean;
-            /** Flag Reason */
-            flag_reason?: string | null;
-            /** Photo Count */
-            photo_count: number;
-            /**
-             * Prescreened At
-             * Format: date-time
-             */
-            prescreened_at: string;
-        };
         /**
          * ListingSharingType
          * @enum {string}
@@ -16765,7 +15865,7 @@ export interface components {
             processed: number;
             /**
              * Succeeded
-             * @description Dispatches that reported no error. Consent may still block a channel.
+             * @description Users that at least one channel reached. Opted-out users are not counted.
              */
             succeeded: number;
         };
@@ -17727,35 +16827,6 @@ export interface components {
              */
             widget_name: "OwnerDashboardWidget";
             structured_content?: components["schemas"]["OwnerDashboardPayload"] | null;
-        };
-        /** OwnerRMAssignmentCreate */
-        OwnerRMAssignmentCreate: {
-            /**
-             * Owner User Id
-             * @description Owner user id (required for admin; ignored for owner role)
-             */
-            owner_user_id?: number | null;
-            /**
-             * Agent Id
-             * @description Agent id to assign; null to unassign
-             */
-            agent_id?: number | null;
-        };
-        /** OwnerRMAssignmentResponse */
-        OwnerRMAssignmentResponse: {
-            /** Owner User Id */
-            owner_user_id: number;
-            /** Agent Id */
-            agent_id?: number | null;
-            agent?: components["schemas"]["Agent"] | null;
-        };
-        /** OwnerRMAssignmentUpdate */
-        OwnerRMAssignmentUpdate: {
-            /**
-             * Agent Id
-             * @description Agent id to assign; null to unassign
-             */
-            agent_id?: number | null;
         };
         /** PageCreate */
         PageCreate: {
@@ -18737,11 +17808,6 @@ export interface components {
             uploaded_on?: string | null;
             /** View Url */
             view_url?: string | null;
-        };
-        /** ProjectFaqResponse */
-        ProjectFaqResponse: {
-            /** Items */
-            items?: components["schemas"]["FaqItemResponse"][];
         };
         /**
          * ProjectMapPointResponse
@@ -20924,16 +19990,6 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
-        /**
-         * SceneDeriveResponse
-         * @description 202 body of POST /tours/{tour_id}/scenes/from-upload: the new scene and its processing job.
-         *
-         *     The scene has image_url "" and is_processed false until the job ends.
-         */
-        SceneDeriveResponse: {
-            scene: components["schemas"]["Scene"];
-            job: components["schemas"]["AIJobBase"];
-        };
         /** SceneDimensions */
         SceneDimensions: {
             /** Width */
@@ -20990,7 +20046,7 @@ export interface components {
         };
         /**
          * SceneFromUpload
-         * @description Body of POST /tours/{tour_id}/scenes/from-upload: a scene from an R2 panorama original.
+         * @description One item of POST /tours/{tour_id}/scenes/from-uploads: a scene from an R2 panorama original.
          *
          *     original_key is the key of a confirmed pano_original upload of this tour. The
          *     server never guesses provenance: without it the scene stores null (unknown).
@@ -21400,21 +20456,6 @@ export interface components {
             updated_at?: string | null;
             /** Supabase User Id */
             supabase_user_id: string;
-        };
-        /** SendToTopic */
-        SendToTopic: {
-            /** Topic */
-            topic: string;
-            /** Title */
-            title: string;
-            /** Body */
-            body: string;
-            /** Data */
-            data?: {
-                [key: string]: string;
-            } | null;
-            /** Deep Link */
-            deep_link?: string | null;
         };
         /** ShareLink */
         ShareLink: {
@@ -21893,38 +20934,11 @@ export interface components {
              */
             did_match?: boolean;
         };
-        /** SwipeStats */
-        SwipeStats: {
-            /** Total Swipes */
-            total_swipes: number;
-            /** Liked Count */
-            liked_count: number;
-            /** Disliked Count */
-            disliked_count: number;
-            /** Like Percentage */
-            like_percentage: number;
-        };
         /**
          * SwipeTargetType
          * @enum {string}
          */
         SwipeTargetType: "property" | "user";
-        /** TenantDetail */
-        TenantDetail: {
-            /** User Id */
-            user_id: number;
-            /** Full Name */
-            full_name?: string | null;
-            /** Phone */
-            phone?: string | null;
-            /** Email */
-            email?: string | null;
-            /**
-             * Leases
-             * @default []
-             */
-            leases?: components["schemas"]["Lease"][];
-        };
         /**
          * TenantRentPayload
          * @description TenantRentWidget: the tenant's rent dues and payment history.
@@ -21959,32 +20973,6 @@ export interface components {
              */
             widget_name: "TenantRentWidget";
             structured_content?: components["schemas"]["TenantRentPayload"] | null;
-        };
-        /**
-         * TenantStatus
-         * @description Tenancy state shown on the tenant summary. Computed from the tenant's leases.
-         * @enum {string}
-         */
-        TenantStatus: "active" | "vacated";
-        /** TenantSummary */
-        TenantSummary: {
-            /** User Id */
-            user_id: number;
-            /** Full Name */
-            full_name?: string | null;
-            /** Phone */
-            phone?: string | null;
-            /** Email */
-            email?: string | null;
-            /** @default active */
-            status?: components["schemas"]["TenantStatus"];
-            /** Property Name */
-            property_name?: string | null;
-            /**
-             * Active Leases Count
-             * @default 0
-             */
-            active_leases_count?: number;
         };
         /** TextChunkData */
         TextChunkData: {
@@ -22143,6 +21131,11 @@ export interface components {
             source_mode?: components["schemas"]["TourSourceMode"] | null;
             /** User Id */
             user_id: number;
+            /**
+             * Media Release Ready
+             * @default false
+             */
+            media_release_ready?: boolean;
             /** @default none */
             moderation_status?: components["schemas"]["TourModerationStatus"];
             /** Moderation Note */
@@ -22331,61 +21324,6 @@ export interface components {
             source_mode?: components["schemas"]["TourSourceMode"] | null;
         };
         /**
-         * TourCreditSummary
-         * @description The caller's tour credits in the current UTC month.
-         *
-         *     ``balance`` = this month's grant − ``used`` + ``refunded`` + ``adjusted``.
-         *     ``monthly_grant`` is the grant of the tier (or the grant an admin set).
-         *     A change of it applies from the next month when this month's grant is
-         *     already given. ``costs`` is the credit cost of each job type.
-         */
-        TourCreditSummary: {
-            tier: components["schemas"]["TourTier"];
-            /**
-             * Monthly Grant
-             * @description Credits granted each month.
-             */
-            monthly_grant: number;
-            /**
-             * Period
-             * @description Current UTC month, YYYY-MM.
-             */
-            period: string;
-            /**
-             * Balance
-             * @description Credits left this month. Can be negative after an adjustment.
-             */
-            balance: number;
-            /**
-             * Used
-             * @description Credits reserved by jobs this month.
-             */
-            used: number;
-            /**
-             * Refunded
-             * @description Credits given back for failed or cancelled jobs.
-             */
-            refunded: number;
-            /**
-             * Adjusted
-             * @description Sum of admin adjustments this month.
-             */
-            adjusted: number;
-            /**
-             * Resets At
-             * Format: date-time
-             * @description Start of the next month (UTC), when credits reset.
-             */
-            resets_at: string;
-            /**
-             * Costs
-             * @description Credit cost of each job type.
-             */
-            costs: {
-                [key: string]: number;
-            };
-        };
-        /**
          * TourEntitlementResponse
          * @description The credit tier of a user. ``monthly_grant`` null means the tier default.
          */
@@ -22420,17 +21358,6 @@ export interface components {
             event_data?: {
                 [key: string]: unknown;
             } | null;
-        };
-        /**
-         * TourGenerationResponse
-         * @description Response for AI tour generation.
-         */
-        TourGenerationResponse: {
-            job: components["schemas"]["AIJobBase"];
-            /** Tour Id */
-            tour_id: string;
-            /** Scene Ids */
-            scene_ids: string[];
         };
         /**
          * TourGenerationResult
@@ -22914,6 +21841,11 @@ export interface components {
             source_mode?: components["schemas"]["TourSourceMode"] | null;
             /** User Id */
             user_id: number;
+            /**
+             * Media Release Ready
+             * @default false
+             */
+            media_release_ready?: boolean;
             /** @default none */
             moderation_status?: components["schemas"]["TourModerationStatus"];
             /** Moderation Note */
@@ -23351,18 +22283,6 @@ export interface components {
             severity: components["schemas"]["DefectSeverity"];
             /** Impact */
             impact: string;
-        };
-        /**
-         * VastuHealthOut
-         * @description Health of the Vastu analyzer service.
-         */
-        VastuHealthOut: {
-            /** Status */
-            status: string;
-            /** Service */
-            service: string;
-            /** Providers */
-            providers: string[];
         };
         /**
          * VastuRemedy
@@ -24879,48 +23799,6 @@ export interface operations {
             };
         };
     };
-    update_notifications_compat_api_v1_users_notifications_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NotificationSettingsWrite"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationSettings"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     get_privacy_settings_api_v1_users_privacy_settings_get: {
         parameters: {
             query?: never;
@@ -24979,48 +23857,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrivacySettings"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    update_privacy_compat_api_v1_users_privacy_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PrivacySettingsPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelfUser"];
                 };
             };
             /** @description Validation Error */
@@ -25641,116 +24477,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LandingCount"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    semantic_property_search_api_v1_properties_semantic_search_get: {
-        parameters: {
-            query?: {
-                /** @description Latitude for location-based search */
-                lat?: number | null;
-                /** @description Longitude for location-based search */
-                lng?: number | null;
-                /** @description Search radius in km */
-                radius?: number;
-                /** @description Search query for text or semantic search */
-                q?: string | null;
-                /** @description Enable semantic vector similarity search */
-                semantic_search?: boolean;
-                /** @description Filter by property IDs */
-                ids?: number[] | null;
-                property_type?: components["schemas"]["PropertyType"][] | null;
-                purpose?: components["schemas"]["PropertyPurpose"] | null;
-                price_min?: number | null;
-                price_max?: number | null;
-                bedrooms_min?: number | null;
-                bedrooms_max?: number | null;
-                bathrooms_min?: number | null;
-                bathrooms_max?: number | null;
-                area_min?: number | null;
-                area_max?: number | null;
-                /** @description Listing status */
-                status?: components["schemas"]["PropertyStatus"] | null;
-                city?: string | null;
-                /** @description Exact locality name (case-insensitive) */
-                locality?: string | null;
-                /** @description Exact sub-locality name (case-insensitive) */
-                sub_locality?: string | null;
-                pincode?: string | null;
-                /** @description Exact society type (case-insensitive) */
-                society_type?: string | null;
-                /** @description Listings that carry every given society vibe tag */
-                society_vibe_tags?: string[] | null;
-                amenities?: string[] | null;
-                features?: string[] | null;
-                /** @description Furnishing levels: furnished, semi_furnished, unfurnished */
-                furnishing?: components["schemas"]["FurnishingLevel"][] | null;
-                /** @description Kitchen types: vegetarian, non_vegetarian, eggetarian, any */
-                kitchen_type?: components["schemas"]["KitchenType"][] | null;
-                /** @description Ventilation: good, average, poor */
-                ventilation_type?: components["schemas"]["VentilationType"][] | null;
-                /** @description Minimum window count */
-                windows_min?: number | null;
-                /** @description Require a lift amenity */
-                has_lift?: boolean | null;
-                gender_preference?: components["schemas"]["ListingGenderPreference"] | null;
-                sharing_type?: components["schemas"]["ListingSharingType"] | null;
-                /** @description Minimum availability date (YYYY-MM-DD) */
-                available_from?: string | null;
-                /** @description Move-in timeline. flexible applies no filter. */
-                move_in?: components["schemas"]["MoveInTimeline"] | null;
-                parking_spaces_min?: number | null;
-                floor_number_min?: number | null;
-                floor_number_max?: number | null;
-                age_max?: number | null;
-                /** @description Check-in date (YYYY-MM-DD) */
-                check_in?: string | null;
-                /** @description Check-out date (YYYY-MM-DD) */
-                check_out?: string | null;
-                guests?: number | null;
-                /** @description Sort by: distance, price_low, price_high, newest, popular, relevance */
-                sort_by?: components["schemas"]["SortBy"];
-                /** @description Exclude properties already swiped by the authenticated user */
-                exclude_swiped?: boolean;
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_Property_"];
                 };
             };
             /** @description Validation Error */
@@ -26474,97 +25200,6 @@ export interface operations {
             };
         };
     };
-    list_messages_api_v1_bookings__booking_id__messages_get: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path: {
-                booking_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_BookingMessageOut_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    send_message_api_v1_bookings__booking_id__messages_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                booking_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BookingMessageCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BookingMessageOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     get_my_bookings_api_v1_bookings_get: {
         parameters: {
             query?: {
@@ -26635,96 +25270,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Booking"] | components["schemas"]["BookingStaff"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_upcoming_bookings_api_v1_bookings_upcoming_get: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_Booking_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_past_bookings_api_v1_bookings_past_get: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_Booking_"];
                 };
             };
             /** @description Validation Error */
@@ -27257,42 +25802,6 @@ export interface operations {
             };
         };
     };
-    undo_last_swipe_endpoint_api_v1_swipes_undo_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     toggle_swipe_like_api_v1_swipes__swipe_id__toggle_put: {
         parameters: {
             query?: never;
@@ -27311,44 +25820,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SwipeOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_user_swipe_statistics_api_v1_swipes_stats_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SwipeStats"];
                 };
             };
             /** @description Validation Error */
@@ -27429,189 +25900,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Agent"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    assign_my_agent_api_v1_agents_assign_post: {
-        parameters: {
-            query?: {
-                agent_id?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentAssignment"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    list_available_agents_api_v1_agents_available_get: {
-        parameters: {
-            query?: {
-                /** @description Filter by specialization */
-                specialization?: string | null;
-                /** @description Filter by agent type */
-                agent_type?: string | null;
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_Agent_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_agents_by_agent_type_api_v1_agents_types__agent_type__get: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path: {
-                agent_type: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_Agent_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_agents_by_agent_specialization_api_v1_agents_specializations__specialization__get: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path: {
-                specialization: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_Agent_"];
                 };
             };
             /** @description Validation Error */
@@ -27895,53 +26183,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentWithStats"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_agent_visit_history_api_v1_agents__agent_id__visits_get: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path: {
-                agent_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_Visit_"];
                 };
             };
             /** @description Validation Error */
@@ -31745,46 +29986,6 @@ export interface operations {
             };
         };
     };
-    prescreen_listing_api_v1_flatmates_moderation_prescreen__listing_id__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                listing_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListingPrescreenResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     pause_stale_listings_api_v1_flatmates_maintenance_pause_stale_listings_post: {
         parameters: {
             query?: never;
@@ -32060,57 +30261,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationDispatchResult"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    send_topic_api_v1_notifications_send_topic_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SendToTopic"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationDispatchResult"];
-                };
-            };
-            /** @description The topic channel is disabled. No client subscribes to topics. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             /** @description Validation Error */
@@ -32779,92 +30929,6 @@ export interface operations {
             };
         };
     };
-    create_rm_assignment_api_v1_pm_assignments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OwnerRMAssignmentCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OwnerRMAssignmentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    update_rm_assignment_api_v1_pm_assignments__owner_user_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                owner_user_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OwnerRMAssignmentUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OwnerRMAssignmentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     list_forms_api_v1_pm_applications_forms_get: {
         parameters: {
             query?: {
@@ -33195,96 +31259,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicRentalApplicationSubmitted"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    list_owner_tenants_api_v1_pm_tenants_get: {
-        parameters: {
-            query?: {
-                /** @description Owner id (agent/admin only) */
-                owner_id?: number | null;
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_TenantSummary_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    tenant_details_api_v1_pm_tenants__tenant_user_id__get: {
-        parameters: {
-            query?: {
-                /** @description Owner id (agent/admin only) */
-                owner_id?: number | null;
-            };
-            header?: never;
-            path: {
-                tenant_user_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TenantDetail"];
                 };
             };
             /** @description Validation Error */
@@ -34330,46 +32304,6 @@ export interface operations {
             };
         };
     };
-    download_document_api_v1_pm_documents__document_id__download_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                document_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentDownload"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     list_inspection_checklists_api_v1_pm_inspections_get: {
         parameters: {
             query?: {
@@ -34933,44 +32867,6 @@ export interface operations {
             };
         };
     };
-    health_check_api_v1_vastu_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VastuHealthOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     list_tours_api_v1_tours_get: {
         parameters: {
             query?: {
@@ -35430,86 +33326,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    create_scene_from_upload_api_v1_tours__tour_id__scenes_from_upload_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tour_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SceneFromUpload"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SceneDeriveResponse"];
-                };
-            };
-            /** @description Not a tour of the caller, or the key is not a panorama original of this tour (code UPLOAD_NOT_FOUND). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description The original is not in storage (code UPLOAD_NOT_IN_STORAGE). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Too many calls from this client (code RATE_LIMIT_EXCEEDED). */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description R2 storage is not configured (code R2_NOT_CONFIGURED). */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             /** @description Error. Every non-2xx response has this body. */
@@ -36643,50 +34459,6 @@ export interface operations {
             };
         };
     };
-    analyze_tour_plan_api_v1_tours__tour_id__floor_plans__floor_plan_id__analyze_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Reuse this key only to retry the same request as the same owner. */
-                "Idempotency-Key"?: string | null;
-            };
-            path: {
-                tour_id: string;
-                floor_plan_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Queued"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     create_atlas_draft_api_v1_tours__tour_id__atlas_post: {
         parameters: {
             query?: never;
@@ -36870,54 +34642,6 @@ export interface operations {
             };
             /** @description The tour has the most worlds it can have (WORLD_LIMIT_REACHED). */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    delete_tour_world_api_v1_tours__tour_id__worlds__world_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tour_id: string;
-                world_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description No such world in the caller's tour (WORLD_NOT_FOUND). */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -38278,51 +36002,6 @@ export interface operations {
             };
         };
     };
-    update_floor_plan_markers_api_v1_tours__tour_id__floor_plans__floor_plan_id__markers_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tour_id: string;
-                floor_plan_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FloorPlanMarkerIn"][];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FloorPlanResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     get_dashboard_stats_api_v1_dashboard_stats_get: {
         parameters: {
             query?: never;
@@ -38745,53 +36424,6 @@ export interface operations {
             };
         };
     };
-    get_public_tour_scenes_api_v1_public_tours__tour_id__scenes_get: {
-        parameters: {
-            query?: {
-                /** @description Opaque pagination cursor from a prior response's next_cursor. */
-                cursor?: string | null;
-                /** @description Max items to return (1-100). */
-                limit?: number;
-                /** @description If true, include a total count (extra COUNT query). */
-                include_total?: boolean;
-            };
-            header?: never;
-            path: {
-                tour_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_PublicScene_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     track_tour_event_api_v1_public_tours__tour_id__events_post: {
         parameters: {
             query?: never;
@@ -39104,69 +36736,6 @@ export interface operations {
             };
         };
     };
-    generate_tour_api_v1_ai_tours_generate_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Reuse this key only to retry the same request as the same owner. */
-                "Idempotency-Key"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_generate_tour_api_v1_ai_tours_generate_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TourGenerationResponse"];
-                };
-            };
-            /** @description Not enough tour credits for the job (code QUOTA_EXCEEDED). */
-            402: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Too many calls from this client (code RATE_LIMIT_EXCEEDED). */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     suggest_scene_hotspots_api_v1_ai_scenes__scene_id__hotspots_post: {
         parameters: {
             query?: never;
@@ -39283,44 +36852,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_tour_credits_api_v1_ai_credits_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TourCreditSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
                 };
             };
             /** @description Error. Every non-2xx response has this body. */
@@ -40466,202 +37997,6 @@ export interface operations {
             };
         };
     };
-    list_nearby_projects_api_v1_data_hub_projects__slug__nearby_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectSummaryResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description HRERA surface turned off by configuration */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    list_project_price_history_api_v1_data_hub_projects__slug__price_history_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PricePointResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description HRERA surface turned off by configuration */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    list_project_documents_api_v1_data_hub_projects__slug__documents_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectDocumentResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description HRERA surface turned off by configuration */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_project_faq_api_v1_data_hub_projects__slug__faq_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectFaqResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description HRERA surface turned off by configuration */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     list_developers_api_v1_data_hub_developers_get: {
         parameters: {
             query?: {
@@ -40738,55 +38073,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeveloperDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description HRERA surface turned off by configuration */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_developer_score_api_v1_data_hub_developers__slug__score_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeveloperScoreResponse"];
                 };
             };
             /** @description Validation Error */
@@ -41834,46 +39120,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NeighbourhoodScoreResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
-                };
-            };
-            /** @description Error. Every non-2xx response has this body. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    refresh_neighbourhood_score_api_v1_data_hub_neighbourhood__listing_id__refresh_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                listing_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScraperTriggerResult"];
                 };
             };
             /** @description Validation Error */
