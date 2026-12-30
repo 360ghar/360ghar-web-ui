@@ -15390,7 +15390,7 @@ export interface components {
         ListingModerationStatus: "pending_review" | "live" | "paused" | "rejected";
         /**
          * ListingPreferences
-         * @description Listing preferences stored in properties.listing_preferences (JSONB).
+         * @description Listing preferences as returned.
          *
          *     Moderator keys (moderated_by, moderation_reason, ai_prescreen_*, auto_paused_*)
          *     are not declared here. They are kept in the stored dict and returned to admins
@@ -15415,6 +15415,63 @@ export interface components {
             pets?: string | null;
             /** Parties At Home */
             parties_at_home?: string | null;
+            /** Electricity Included */
+            electricity_included?: ("included" | "separate") | null;
+            /** Electricity Est */
+            electricity_est?: number | null;
+            /** Cook Cost */
+            cook_cost?: number | null;
+            /** Maid Cost */
+            maid_cost?: number | null;
+            /** Preferred Age Min */
+            preferred_age_min?: number | null;
+            /** Preferred Age Max */
+            preferred_age_max?: number | null;
+            /** Non Negotiables */
+            non_negotiables?: string[] | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ListingPreferencesInput
+         * @description Listing preferences as written, stored in properties.listing_preferences (JSONB).
+         *
+         *     An owner's write keeps ``app.services.visibility.OWNER_LISTING_PREFERENCE_KEYS`` and
+         *     drops every other key.
+         */
+        ListingPreferencesInput: {
+            gender_preference?: components["schemas"]["ListingGenderPreference"] | null;
+            sharing_type?: components["schemas"]["ListingSharingType"] | null;
+            /** Moderation Status */
+            moderation_status?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Food Habits */
+            food_habits?: string | null;
+            /** Smoking Drinking */
+            smoking_drinking?: string | null;
+            /** Guests Policy */
+            guests_policy?: string | null;
+            /** Cleanliness */
+            cleanliness?: string | null;
+            /** Pets */
+            pets?: string | null;
+            /** Parties At Home */
+            parties_at_home?: string | null;
+            /** Electricity Included */
+            electricity_included?: ("included" | "separate") | null;
+            /** Electricity Est */
+            electricity_est?: number | null;
+            /** Cook Cost */
+            cook_cost?: number | null;
+            /** Maid Cost */
+            maid_cost?: number | null;
+            /** Preferred Age Min */
+            preferred_age_min?: number | null;
+            /** Preferred Age Max */
+            preferred_age_max?: number | null;
+            /** Non Negotiables */
+            non_negotiables?: string[] | null;
         } & {
             [key: string]: unknown;
         };
@@ -15771,7 +15828,7 @@ export interface components {
             features?: string[] | null;
             /** Amenity Ids */
             amenity_ids?: number[] | null;
-            listing_preferences?: components["schemas"]["ListingPreferences"] | null;
+            listing_preferences?: components["schemas"]["ListingPreferencesInput"] | null;
             /** Calendar Data */
             calendar_data?: {
                 [key: string]: unknown;
@@ -15947,7 +16004,7 @@ export interface components {
             features?: string[] | null;
             /** Amenity Ids */
             amenity_ids?: number[] | null;
-            listing_preferences?: components["schemas"]["ListingPreferences"] | null;
+            listing_preferences?: components["schemas"]["ListingPreferencesInput"] | null;
             /** Calendar Data */
             calendar_data?: {
                 [key: string]: unknown;
@@ -18590,7 +18647,7 @@ export interface components {
             features?: string[] | null;
             /** Amenity Ids */
             amenity_ids?: number[] | null;
-            listing_preferences?: components["schemas"]["ListingPreferences"] | null;
+            listing_preferences?: components["schemas"]["ListingPreferencesInput"] | null;
             /** Calendar Data */
             calendar_data?: {
                 [key: string]: unknown;
@@ -19065,7 +19122,7 @@ export interface components {
             features?: string[] | null;
             /** Amenity Ids */
             amenity_ids?: number[] | null;
-            listing_preferences?: components["schemas"]["ListingPreferences"] | null;
+            listing_preferences?: components["schemas"]["ListingPreferencesInput"] | null;
             /** Calendar Data */
             calendar_data?: {
                 [key: string]: unknown;

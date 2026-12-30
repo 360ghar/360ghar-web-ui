@@ -57704,12 +57704,320 @@
               }
             ],
             "title": "Parties At Home"
+          },
+          "electricity_included": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "included",
+                  "separate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Included"
+          },
+          "electricity_est": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Est"
+          },
+          "cook_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cook Cost"
+          },
+          "maid_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maid Cost"
+          },
+          "preferred_age_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 18.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Age Min"
+          },
+          "preferred_age_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 18.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Age Max"
+          },
+          "non_negotiables": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Non Negotiables"
           }
         },
         "additionalProperties": true,
         "type": "object",
         "title": "ListingPreferences",
-        "description": "Listing preferences stored in properties.listing_preferences (JSONB).\n\nModerator keys (moderated_by, moderation_reason, ai_prescreen_*, auto_paused_*)\nare not declared here. They are kept in the stored dict and returned to admins\nonly. See ``app.services.visibility.mask_listing_preferences``."
+        "description": "Listing preferences as returned.\n\nModerator keys (moderated_by, moderation_reason, ai_prescreen_*, auto_paused_*)\nare not declared here. They are kept in the stored dict and returned to admins\nonly. See ``app.services.visibility.mask_listing_preferences``."
+      },
+      "ListingPreferencesInput": {
+        "properties": {
+          "gender_preference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListingGenderPreference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sharing_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListingSharingType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moderation_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moderation Status"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "food_habits": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Habits"
+          },
+          "smoking_drinking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smoking Drinking"
+          },
+          "guests_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests Policy"
+          },
+          "cleanliness": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleanliness"
+          },
+          "pets": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pets"
+          },
+          "parties_at_home": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parties At Home"
+          },
+          "electricity_included": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "included",
+                  "separate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Included"
+          },
+          "electricity_est": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Est"
+          },
+          "cook_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cook Cost"
+          },
+          "maid_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9999999999.99
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maid Cost"
+          },
+          "preferred_age_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 18.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Age Min"
+          },
+          "preferred_age_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 18.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Age Max"
+          },
+          "non_negotiables": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Non Negotiables"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "ListingPreferencesInput",
+        "description": "Listing preferences as written, stored in properties.listing_preferences (JSONB).\n\nAn owner's write keeps ``app.services.visibility.OWNER_LISTING_PREFERENCE_KEYS`` and\ndrops every other key."
       },
       "ListingSharingType": {
         "type": "string",
@@ -59114,7 +59422,7 @@
           "listing_preferences": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ListingPreferences"
+                "$ref": "#/components/schemas/ListingPreferencesInput"
               },
               {
                 "type": "null"
@@ -59957,7 +60265,7 @@
           "listing_preferences": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ListingPreferences"
+                "$ref": "#/components/schemas/ListingPreferencesInput"
               },
               {
                 "type": "null"
@@ -68748,7 +69056,7 @@
           "listing_preferences": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ListingPreferences"
+                "$ref": "#/components/schemas/ListingPreferencesInput"
               },
               {
                 "type": "null"
@@ -70774,7 +71082,7 @@
           "listing_preferences": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ListingPreferences"
+                "$ref": "#/components/schemas/ListingPreferencesInput"
               },
               {
                 "type": "null"
