@@ -47,6 +47,14 @@ const heading = homeKind(p, locale);
 const title = tidy(p.title);
 const photos = galleryPhotos(p);
 const planUrl = floorPlanUrl(p);
+/** The note under the contact panel names only what this home has. */
+const lookFirst = photos.length
+  ? planUrl
+    ? hi ? 'विज़िट से पहले फ़ोटो और फ़्लोर प्लान देखें।' : 'See the photos and floor plan before you visit.'
+    : hi ? 'विज़िट से पहले फ़ोटो देखें।' : 'See the photos before you visit.'
+  : planUrl
+    ? hi ? 'विज़िट से पहले फ़्लोर प्लान देखें।' : 'See the floor plan before you visit.'
+    : null;
 const media: Media = {
   photos,
   tour: p.virtual_tour_url,
@@ -365,7 +373,7 @@ const emiHref = L(`/emi-calculator${p.purpose === 'buy' && !price.onRequest && p
         </p>
         <ContactPanel client:idle locale={locale} property={{ id: p.id, title: p.title }} contact={contact} shareUrl={shareUrl} available={p.is_available} />
       </div>
-      {p.is_available && <p class="prop-side-note"><Icon name="check" size={16} /> {hi ? 'विज़िट से पहले फ़ोटो और फ़्लोर प्लान देखें।' : 'See the photos and floor plan before you visit.'}</p>}
+      {p.is_available && lookFirst && <p class="prop-side-note"><Icon name="check" size={16} /> {lookFirst}</p>}
     </aside>
   </div>
 </div>

@@ -213,7 +213,7 @@ export default function Gallery({ media: input, title, locale = 'en' }: { media:
       {modes.length || media.illustratedTourId ? (
         <div className="pg-tools">
           {media.tour ? (
-            <button type="button" className="btn" onClick={() => open('tour')}>
+            <button type="button" className="btn pg-tools-tour" onClick={() => open('tour')}>
               <Icon name={FACT_ICONS.tour} size={18} />
               {t.tour}
             </button>

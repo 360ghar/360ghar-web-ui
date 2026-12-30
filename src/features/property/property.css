@@ -213,6 +213,11 @@
     max-width: calc(100% - 2rem);
     margin: 0;
   }
+
+  /* The tour poster beside the first photo has the same button. */
+  .pg-tools-tour {
+    display: none;
+  }
 }
 
 /* ---------- Full-screen viewer ---------- */
