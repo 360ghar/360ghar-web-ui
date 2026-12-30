@@ -18,7 +18,7 @@ export const PRIMARY: NavLink[] = [
   { key: 'site:nav.buy', href: '/gurgaon/buy/flats', icon: 'home' },
   { key: 'site:nav.rent', href: '/gurgaon/rent/flats', icon: 'key' },
   { key: 'site:nav.pg', href: '/gurgaon/pg/flats', icon: 'bed' },
-  { key: 'site:nav.projects', href: '/project', icon: 'crane' },
+  { key: 'site:nav.projects', href: '/rera-projects', icon: 'crane' },
   { key: 'site:nav.localities', href: '/localities', icon: 'pin' },
 ];
 
@@ -30,19 +30,26 @@ export const DATA_HUB: NavGroup = {
     hi: 'हर रिकॉर्ड को संदर्भ मानें। मौजूदा जानकारी आधिकारिक स्रोत से जाँचें।',
   },
   links: [
-    { key: 'site:links.circleRates', href: '/circle-rates', icon: 'map', desc: { en: 'Rate data is under review', hi: 'दर डेटा समीक्षा के अधीन है' } },
     { key: 'site:links.reraProjects', href: '/rera-projects', icon: 'building', desc: { en: 'Registered projects and builders', hi: 'रजिस्टर्ड प्रोजेक्ट और बिल्डर' } },
-    { key: 'site:links.bankAuctions', href: '/bank-auctions', icon: 'gavel', desc: { en: 'Auction listings are under review', hi: 'नीलामी लिस्टिंग समीक्षा के अधीन हैं' } },
-    { key: 'site:links.stampDuty', href: '/stamp-duty-calculator', icon: 'stamp', desc: { en: 'Estimate unavailable while rates are reviewed', hi: 'दर की समीक्षा तक अनुमान उपलब्ध नहीं' } },
     { key: 'site:links.verifyOwnership', href: '/verify-ownership', icon: 'document', desc: { en: 'Look up a record, not legal title', hi: 'रिकॉर्ड खोजें, कानूनी टाइटल नहीं' } },
-    { key: 'site:links.zoneChecker', href: '/zone-checker', icon: 'layers', desc: { en: 'Sector records are under review', hi: 'सेक्टर रिकॉर्ड समीक्षा के अधीन हैं' } },
-    { key: 'site:links.regulatoryUpdates', href: '/regulatory-updates', icon: 'news', desc: { en: 'Notification records are under review', hi: 'अधिसूचना रिकॉर्ड समीक्षा के अधीन हैं' } },
     { key: 'site:links.builderReputation', href: '/builder-reputation', icon: 'crane', desc: { en: 'Delivery record and complaints', hi: 'डिलीवरी रिकॉर्ड और शिकायतें' } },
     { key: 'projects:nav.marketPulse', href: '/market-pulse', icon: 'compare', desc: { en: 'Registrations and complaints recorded by city', hi: 'शहर के हिसाब से दर्ज रजिस्ट्री और शिकायतें' } },
     { key: 'projects:nav.projectMap', href: '/map-discovery', icon: 'map', desc: { en: 'Projects at the coordinates in their filings', hi: 'प्रोजेक्ट उनकी फ़ाइलिंग में दर्ज निर्देशांक पर' } },
     { key: 'projects:nav.watchlist', href: '/account/watchlist', icon: 'star', desc: { en: 'Projects you saved, on your 360Ghar account', hi: 'आपके सेव किए प्रोजेक्ट, आपके 360Ghar अकाउंट पर' } },
   ],
 };
+
+/**
+ * Pages that only say their data is under review. The footer lists them. The menus, the tool cards and the
+ * property page do not, until a page has data: then its line moves to DATA_HUB.
+ */
+export const HELD_DATA: NavLink[] = [
+  { key: 'site:links.circleRates', href: '/circle-rates', icon: 'map', desc: { en: 'Rate data is under review', hi: 'दर डेटा समीक्षा के अधीन है' } },
+  { key: 'site:links.bankAuctions', href: '/bank-auctions', icon: 'gavel', desc: { en: 'Auction listings are under review', hi: 'नीलामी लिस्टिंग समीक्षा के अधीन हैं' } },
+  { key: 'site:links.stampDuty', href: '/stamp-duty-calculator', icon: 'stamp', desc: { en: 'Estimate unavailable while rates are reviewed', hi: 'दर की समीक्षा तक अनुमान उपलब्ध नहीं' } },
+  { key: 'site:links.zoneChecker', href: '/zone-checker', icon: 'layers', desc: { en: 'Sector records are under review', hi: 'सेक्टर रिकॉर्ड समीक्षा के अधीन हैं' } },
+  { key: 'site:links.regulatoryUpdates', href: '/regulatory-updates', icon: 'news', desc: { en: 'Notification records are under review', hi: 'अधिसूचना रिकॉर्ड समीक्षा के अधीन हैं' } },
+];
 
 export const TOOLS: NavGroup = {
   key: 'site:nav.tools',
@@ -73,7 +80,7 @@ export const FOOTER: NavGroup[] = [
       { key: 'site:nav.buy', href: '/gurgaon/buy/flats' },
       { key: 'site:nav.rent', href: '/gurgaon/rent/flats' },
       { key: 'site:nav.pg', href: '/gurgaon/pg/flats' },
-      { key: 'site:nav.projects', href: '/project' },
+      { key: 'site:nav.projects', href: '/rera-projects' },
       { key: 'site:links.localities', href: '/localities' },
       { key: 'site:footer.mapSearch', href: '/map-location' },
     ],
@@ -87,7 +94,7 @@ export const FOOTER: NavGroup[] = [
       { key: 'site:links.vastu', href: '/vastu-checker' },
     ],
   },
-  { key: 'site:footer.dataHub', links: DATA_HUB.links },
+  { key: 'site:footer.dataHub', links: [...DATA_HUB.links, ...HELD_DATA] },
   { key: 'site:footer.tools', links: TOOLS.links },
   {
     key: 'site:footer.company',

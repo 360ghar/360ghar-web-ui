@@ -28,9 +28,9 @@ describe('home Data Hub counts', () => {
     }
   });
 
-  it('does not attach stale counts to held checks in English or Hindi', () => {
+  it('does not attach stale counts to the checks in English or Hindi', () => {
     for (const tools of [toolLinks(COPY.en.toolsets), toolLinks(COPY.hi.toolsets)]) {
-      for (const href of ['/circle-rates', '/rera-projects', '/bank-auctions']) {
+      for (const href of ['/rera-projects', '/builder-reputation', '/verify-ownership']) {
         const tool = tools.find((item) => item.href === href);
         expect(tool).toBeDefined();
         expect(tool).not.toHaveProperty('stat');

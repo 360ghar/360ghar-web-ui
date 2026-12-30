@@ -10,6 +10,7 @@ const EXTRA: NavLink[] = [
   { key: 'common:nav.localities', href: '/localities', icon: 'pin', desc: { en: 'Sectors and societies in Gurugram', hi: 'गुरुग्राम के सेक्टर और सोसाइटी' } },
 ];
 
+// HELD_DATA is not here, so a post does not offer a page that only says its data is under review.
 const ALL = new Map([...TOOLS.links, ...DATA_HUB.links, ...EXTRA].map((l) => [l.href, l]));
 
 const BY_TOPIC: [RegExp, string[]][] = [

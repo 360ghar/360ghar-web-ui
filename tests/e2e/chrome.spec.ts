@@ -127,12 +127,12 @@ test('header: the phone menu opens, folds its groups and closes', async ({ page 
 });
 
 test('header: the group of the current page starts open in the phone menu', async ({ page }) => {
-  await page.goto('/circle-rates');
+  await page.goto('/market-pulse');
   if (wide(page)) return;
   await page.locator('[data-menu-open]').click();
   const hub = page.locator('[data-mobile-menu] .mobile-group', { hasText: 'Data hub' });
   await expect(hub).toHaveAttribute('open', '');
-  await expect(hub.getByRole('link', { name: /Circle rates/ })).toHaveAttribute('aria-current', 'page');
+  await expect(hub.getByRole('link', { name: /Market pulse/ })).toHaveAttribute('aria-current', 'page');
 });
 
 test('header: casts its shadow once the page scrolls', async ({ page }) => {

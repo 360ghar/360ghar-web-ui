@@ -22,7 +22,7 @@ const tips = ['PAN', 'Stamp', 'Docs'].map((k) => ({ h: t(`tools:rentReceipt.tip$
   faqs={RR_FAQ[locale]}
   faqTitle={c.faqTitle}
   howTo={RR_HOWTO[locale]}
-  related={['emi', 'capitalGains', 'loanEligibility', 'propertyChecklist', 'areaConverter', 'stampDuty']}
+  related={['emi', 'capitalGains', 'loanEligibility', 'propertyChecklist', 'areaConverter']}
 >
   <RentReceipt client:load locale={locale} />
   <Fragment slot="body">

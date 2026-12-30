@@ -10,7 +10,6 @@ export type ToolKey =
   | 'emi'
   | 'loanEligibility'
   | 'capitalGains'
-  | 'stampDuty'
   | 'rentReceipt'
   | 'areaConverter'
   | 'areaCalculator'
@@ -80,18 +79,6 @@ const BASE_TOOLS: Tool[] = [
     desc: {
       en: 'Pre-tax arithmetic on entered sale price, purchase price and transfer expenses; does not estimate income tax.',
       hi: 'दर्ज बिक्री मूल्य, खरीद मूल्य और ट्रांसफ़र खर्च की कर-पूर्व गणना; आयकर का अनुमान नहीं।',
-    },
-  },
-  {
-    key: 'stampDuty',
-    route: '/stamp-duty-calculator',
-    group: 'money',
-    schema: 'stampDutyCalculator',
-    icon: 'building',
-    name: { en: 'Stamp duty estimate unavailable', hi: 'स्टैंप ड्यूटी अनुमान उपलब्ध नहीं' },
-    desc: {
-      en: 'Rates are withheld until an official schedule and effective date are verified.',
-      hi: 'आधिकारिक दर-सूची और लागू होने की तारीख सत्यापित होने तक दरें उपलब्ध नहीं हैं।',
     },
   },
   {

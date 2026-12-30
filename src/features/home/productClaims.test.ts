@@ -58,17 +58,9 @@ describe('homepage evidence-conscious copy', () => {
     expect(prompts).not.toMatch(/rent collection|किराया वसूली/i);
   });
 
-  it('labels withheld home tools and auctions without free claims or counts', () => {
+  it('describes the home tools without free claims', () => {
     for (const locale of ['en', 'hi'] as const) {
       const tools = toolsOf(locale);
-      const auction = tools.find((tool) => tool.href === '/bank-auctions');
-      const stampDuty = tools.find((tool) => tool.href === '/stamp-duty-calculator');
-
-      expect(auction).toBeDefined();
-      expect(auction!.note).toMatch(/withheld|review|रोक|समीक्षा/i);
-      expect(auction).not.toHaveProperty('stat');
-      expect(stampDuty).toBeDefined();
-      expect(stampDuty!.note).toMatch(/withheld|review|रोक|समीक्षा/i);
       expect(JSON.stringify(tools)).not.toMatch(/free|no sign-up|मुफ़्त|साइन-अप नहीं/i);
     }
   });

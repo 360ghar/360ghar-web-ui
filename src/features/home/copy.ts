@@ -34,7 +34,6 @@ export const COPY = {
         tools: [
           { href: '/emi-calculator', icon: 'calculator', name: 'EMI calculator', note: 'Estimate an EMI from entered values' },
           { href: '/loan-eligibility-calculator', icon: 'rupee', name: 'Loan eligibility', note: 'Estimate a possible loan range, not a bank decision' },
-          { href: '/stamp-duty-calculator', icon: 'stamp', name: 'Stamp duty calculator', note: 'Rates and fee figures are withheld during source review' },
           { href: '/capital-gains-tax-calculator', icon: 'receipt', name: 'Property sale gain worksheet', note: 'Pre-tax sale arithmetic; not an income-tax estimate' },
         ],
       },
@@ -43,9 +42,9 @@ export const COPY = {
         title: 'Checks',
         lead: 'Check current source notes before you decide.',
         tools: [
-          { href: '/circle-rates', icon: 'map', name: 'Circle rates', note: 'Official schedules are not confirmed; no rates are shown.' },
           { href: '/rera-projects', icon: 'building', name: 'RERA projects', note: 'Registered projects and their status' },
-          { href: '/bank-auctions', icon: 'gavel', name: 'Bank auctions', note: 'Auction records are withheld during source review' },
+          { href: '/builder-reputation', icon: 'crane', name: 'Builder reputation', note: 'Scores from the RERA projects and complaints on our records' },
+          { href: '/verify-ownership', icon: 'document', name: 'Jamabandi record lookup', note: 'Look up a record; this does not verify legal title' },
         ],
       },
       {
@@ -94,7 +93,6 @@ export const COPY = {
         tools: [
           { href: '/emi-calculator', icon: 'calculator', name: 'EMI कैलकुलेटर', note: 'दर्ज मानों से EMI का अनुमान' },
           { href: '/loan-eligibility-calculator', icon: 'rupee', name: 'लोन पात्रता', note: 'संभावित लोन सीमा का अनुमान, बैंक का निर्णय नहीं' },
-          { href: '/stamp-duty-calculator', icon: 'stamp', name: 'स्टाम्प ड्यूटी कैलकुलेटर', note: 'स्रोत की समीक्षा तक दरें और शुल्क के आँकड़े रोके गए हैं' },
           { href: '/capital-gains-tax-calculator', icon: 'receipt', name: 'प्रॉपर्टी बिक्री लाभ वर्कशीट', note: 'बिक्री का कर-पूर्व हिसाब; आयकर का अनुमान नहीं' },
         ],
       },
@@ -103,9 +101,9 @@ export const COPY = {
         title: 'जाँच',
         lead: 'फैसले से पहले मौजूदा स्रोत जानकारी देखें।',
         tools: [
-          { href: '/circle-rates', icon: 'map', name: 'सर्किल रेट', note: 'आधिकारिक दर-सूची की पुष्टि नहीं हुई; दरें नहीं दिखाई जातीं।' },
           { href: '/rera-projects', icon: 'building', name: 'RERA प्रोजेक्ट', note: 'रजिस्टर्ड प्रोजेक्ट और उनकी स्थिति' },
-          { href: '/bank-auctions', icon: 'gavel', name: 'बैंक नीलामी', note: 'स्रोत की समीक्षा तक नीलामी रिकॉर्ड रोके गए हैं' },
+          { href: '/builder-reputation', icon: 'crane', name: 'बिल्डर की साख', note: 'हमारे रिकॉर्ड के RERA प्रोजेक्ट और शिकायतों से स्कोर' },
+          { href: '/verify-ownership', icon: 'document', name: 'जमाबंदी रिकॉर्ड खोज', note: 'रिकॉर्ड खोजें; इससे कानूनी टाइटल की पुष्टि नहीं होती' },
         ],
       },
       {

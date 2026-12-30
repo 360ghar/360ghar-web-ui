@@ -114,7 +114,6 @@ test('property: facts, costs, read more, map, nearby and local data', async ({ p
   // Price per sq ft is worked out from the price and the area: 18648000 / 1850.
   await expect(costs.locator('.prop-cost-rows').getByText('₹10,080')).toBeVisible();
   await expect(costs.getByRole('link', { name: 'Work out the EMI' })).toHaveAttribute('href', '/emi-calculator');
-  await expect(costs.getByRole('link', { name: 'Check the stamp duty' })).toHaveAttribute('href', '/stamp-duty-calculator');
 
   // Read more: two paragraphs first, all after the click.
   const about = page.getByRole('region', { name: 'About this home' });

@@ -59,6 +59,7 @@ Marketing screens (home hero, states, footer) use cut paper with hand-cut edges 
 - Phones and tablets: a search link and the menu button in the bar. The menu is a `<dialog>` that slides in from the right (a side panel from 640 px). Six primary links in two columns include Map search. Post property, account and language controls precede the Data hub and Tools disclosures. The current group starts open. A paper skyline closes the menu.
 - Between 1024 and 1280 px the account link shows its icon only (the name stays for screen readers), so the bar never wraps.
 - Menu data: each `NavLink` may have `icon` and `desc` ({ en, hi }); each `NavGroup` may have `theme` (vignette), `note` ({ en, hi }) and `more` (a see-all link).
+- Pages that only say their data is under review are in `HELD_DATA`. The footer lists them; the header menus, the tool cards, the post tools and the property page do not, until they have data. Projects opens `/rera-projects`.
 
 ### Footer (`src/features/layout/Footer.astro`, `skyline.ts`)
 

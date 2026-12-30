@@ -8,10 +8,8 @@ import { api, call } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { rupees } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
-import { localizePath } from '@/lib/i18n/locale';
 import { QueryProvider } from '@/lib/query';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
-import { Icon } from '@/ui/icons/Icon';
 import { Skeleton } from '@/ui/react/Delayed';
 
 
@@ -33,8 +31,6 @@ const T = {
     education: 'Schools',
     health: 'Health',
     retail: 'Shops',
-    more: 'All circle rates',
-    zoneMore: 'Zone details',
     types: { residential: 'Residential', commercial: 'Commercial', industrial: 'Industrial', agricultural: 'Agricultural', institutional: 'Institutional', plot: 'Plot' } as Record<string, string>,
   },
   hi: {
@@ -54,8 +50,6 @@ const T = {
     education: 'स्कूल',
     health: 'स्वास्थ्य',
     retail: 'दुकानें',
-    more: 'सभी सर्कल रेट',
-    zoneMore: 'ज़ोन की जानकारी',
     types: { residential: 'आवासीय', commercial: 'व्यावसायिक', industrial: 'औद्योगिक', agricultural: 'कृषि', institutional: 'संस्थागत', plot: 'प्लॉट' } as Record<string, string>,
   },
 };
@@ -122,12 +116,7 @@ function Panels({ id, sector, locale }: { id: number; sector: string | null; loc
               </li>
             ))}
           </ul>
-          <p className="prop-rates-note">
-            {t.ratesNote}{' '}
-            <a className="link" href={localizePath('/circle-rates', locale)}>
-              {t.more} <Icon name="arrow-up-right" size={14} className="arrow" />
-            </a>
-          </p>
+          <p className="prop-rates-note">{t.ratesNote}</p>
         </div>
       ) : null}
       {z ? (
@@ -159,9 +148,6 @@ function Panels({ id, sector, locale }: { id: number; sector: string | null; loc
               </>
             ) : null}
           </dl>
-          <a className="link" href={localizePath(`/zone-checker/${z.slug}`, locale)}>
-            {t.zoneMore} <Icon name="arrow-up-right" size={14} className="arrow" />
-          </a>
         </div>
       ) : null}
       {s ? (

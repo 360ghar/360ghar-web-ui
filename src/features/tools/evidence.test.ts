@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TOOLS as registry } from './registry';
-import { DATA_HUB as dataNav, TOOLS as nav } from '@/features/layout/nav';
+import { HELD_DATA, TOOLS as nav } from '@/features/layout/nav';
 import { AID_FAQ, AID_HOWTO, AID_PAGE, AID_UI } from './ai-design/content';
 import { BP_FAQ, BP_HOWTO, BP_PAGE } from './blueprint/content';
 import { CG_FAQ, CG_HOWTO, CG_PAGE, CG_UI } from './capital-gains/content';
@@ -55,19 +55,18 @@ describe('financial tool descriptions', () => {
   it('distinguishes estimates, pre-tax arithmetic, and held rates from confirmed outcomes', () => {
     const loan = registry.find((tool) => tool.key === 'loanEligibility')!;
     const capitalGains = registry.find((tool) => tool.key === 'capitalGains')!;
-    const stampDuty = registry.find((tool) => tool.key === 'stampDuty')!;
     const rentReceipt = registry.find((tool) => tool.key === 'rentReceipt')!;
     const loanNav = nav.links.find((link) => link.key === 'site:links.loanEligibility')!;
     const gainsNav = nav.links.find((link) => link.key === 'site:links.capitalGains')!;
     const rentNav = nav.links.find((link) => link.key === 'site:links.rentReceipt')!;
-    const stampNav = dataNav.links.find((link) => link.key === 'site:links.stampDuty')!;
+    const stampNav = HELD_DATA.find((link) => link.key === 'site:links.stampDuty')!;
     const stampSiteLink = localeSiteLinkText('stampDuty');
 
     expect(`${loan.desc.en} ${loanNav.desc?.en}`).toMatch(/estimate/i);
     expect(`${loan.desc.en} ${loanNav.desc?.en}`).toMatch(/lender|bank/i);
     expect(`${capitalGains.name.en} ${capitalGains.desc.en} ${gainsNav.desc?.en} ${localeSiteLinkText('capitalGains')}`).toMatch(/pre-tax|sale gain/i);
     expect(`${capitalGains.desc.en} ${gainsNav.desc?.en}`).toMatch(/does not estimate (income )?tax|no tax estimate/i);
-    expect(`${stampDuty.name.en} ${stampDuty.desc.en} ${stampNav.desc?.en} ${stampSiteLink}`).toMatch(/withheld|under review|unavailable/i);
+    expect(`${stampNav.desc?.en} ${stampSiteLink}`).toMatch(/withheld|under review|unavailable/i);
     expect(`${rentReceipt.desc.en} ${rentNav.desc?.en}`).toMatch(/does not determine.*eligibility|not.*eligibility/i);
     expect(`${loanNav.desc?.en} ${gainsNav.desc?.en} ${rentNav.desc?.en}`).not.toMatch(/how much loan you can get|tax when you sell a property|HRA claim/i);
   });

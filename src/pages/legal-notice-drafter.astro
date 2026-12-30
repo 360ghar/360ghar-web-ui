@@ -25,7 +25,7 @@ const c = PAGE.legal_notice[locale];
   faqs={FAQ.legal_notice[locale]}
   faqTitle={c.faqTitle}
   howTo={HOWTO.legal_notice[locale]}
-  related={['rentReceipt', 'propertyChecklist', 'stampDuty', 'verifyOwnership', 'fakeListing']}
+  related={['rentReceipt', 'propertyChecklist', 'verifyOwnership', 'fakeListing']}
 >
   <LegalDrafter client:load kind="legal_notice" locale={locale} />
 </ToolPage>
