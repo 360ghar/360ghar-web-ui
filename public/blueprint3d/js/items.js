@@ -176,7 +176,7 @@ $(document).ready(function () {
       item.type +
       '">' +
       '<div class="item-image-container">' +
-      '<img src="' +
+      '<img loading="lazy" src="' +
       item.image +
       '" alt="' + item.name + '">' +
       '</div>' +
