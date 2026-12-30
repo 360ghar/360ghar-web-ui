@@ -1,30 +1,37 @@
 /**
- * Lazy Supabase client. The SDK loads only when an island needs auth.
+ * Lazy Supabase auth client. The SDK loads only when an island needs auth, and
+ * it is auth-js alone: supabase-js adds a database, storage and realtime client
+ * that this site never calls, and is more than twice the size.
  * Options match the old site, so the stored session (default storage key)
  * still works and signed-in users stay signed in after the switch.
  */
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AuthClient } from '@supabase/auth-js';
 
-let client: Promise<SupabaseClient | null> | null = null;
+type Supabase = { auth: InstanceType<typeof AuthClient> };
+let client: Promise<Supabase | null> | null = null;
 
-export function supabase(): Promise<SupabaseClient | null> {
+export function supabase(): Promise<Supabase | null> {
   if (typeof window === 'undefined') return Promise.resolve(null);
-  client ??= import('@supabase/supabase-js').then(({ createClient }) => {
+  client ??= import('@supabase/auth-js').then(({ AuthClient }) => {
     const url = import.meta.env.PUBLIC_SUPABASE_URL as string | undefined;
     const key = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY as string | undefined;
     if (!url || !key) {
       console.warn('[auth] PUBLIC_SUPABASE_URL or PUBLIC_SUPABASE_PUBLISHABLE_KEY is missing.');
       return null;
     }
-    return createClient(url, key, {
-      auth: {
+    const { origin, hostname } = new URL(url);
+    return {
+      auth: new AuthClient({
+        url: `${origin}/auth/v1`,
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        storageKey: `sb-${hostname.split('.')[0]}-auth-token`,
         flowType: 'pkce',
         persistSession: true,
         autoRefreshToken: true,
         // /auth/callback exchanges the code itself (avoids a double exchange).
         detectSessionInUrl: false,
-      },
-    });
+      }),
+    };
   });
   return client;
 }

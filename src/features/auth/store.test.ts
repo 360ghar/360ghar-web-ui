@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { AuthClient } from '@supabase/auth-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Session = { access_token: string; user: { id: string } } | null;
@@ -6,14 +6,14 @@ type Listener = (event: string, session: Session) => void;
 type AuthProvider = { token: () => Promise<string | null>; refresh: () => Promise<string | null> };
 
 const session = (id: string): Session => ({ access_token: `token-${id}`, user: { id } });
-/** What supabase-js answers when /token cannot be reached: no session in the answer, but it keeps the stored one. */
+/** What auth-js answers when /token cannot be reached: no session in the answer, but it keeps the stored one. */
 const OFFLINE = { name: 'AuthRetryableFetchError', status: 0 };
 
 const sdk = {
   current: null as Session,
   stored: false,
   /** The real SDK, for a test that depends on what it does with an answer. */
-  real: null as SupabaseClient | null,
+  real: null as { auth: InstanceType<typeof AuthClient> } | null,
   listener: (() => undefined) as Listener,
   refreshSession: vi.fn(),
   signOut: vi.fn(async () => ({ error: null })),
@@ -163,10 +163,12 @@ it('ends the session on a rate limit once the access token has expired, because 
   localStorage.setItem('sb-test-auth-token', JSON.stringify(stored));
   localStorage.setItem('360ghar:chat-v2', 'chat');
   sdk.stored = true;
-  sdk.real = createClient('https://test.supabase.co', 'key', {
-    auth: { autoRefreshToken: false, detectSessionInUrl: false, storage: localStorage },
-    global: { fetch: async () => new Response(JSON.stringify({ code: 'over_request_rate_limit', message: 'slow down' }), { status: 429, headers: { 'content-type': 'application/json' } }) },
-  });
+  sdk.real = {
+    auth: new AuthClient({
+      url: 'https://test.supabase.co/auth/v1', storageKey: 'sb-test-auth-token', autoRefreshToken: false, detectSessionInUrl: false, storage: localStorage,
+      fetch: async () => new Response(JSON.stringify({ code: 'over_request_rate_limit', message: 'slow down' }), { status: 429, headers: { 'content-type': 'application/json' } }),
+    }),
+  };
   const { initAuth, useAuthStore } = await import('./store');
   await initAuth();
   expect(await provider.refresh()).toBeNull();

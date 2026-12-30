@@ -78,7 +78,7 @@ export default defineConfig({
         'openapi-fetch',
         'web-vitals',
         'posthog-js',
-        '@supabase/supabase-js',
+        '@supabase/auth-js',
       ],
       // CI only: runtime discovery re-optimises deps when a cold route imports
       // something new, which bumps the ?v= hash on .vite/deps and fails the

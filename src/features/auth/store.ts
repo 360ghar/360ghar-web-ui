@@ -7,7 +7,7 @@ import { clearSessionTouch, recordSession } from '@/lib/customerTouch';
  * profile and the auth stage.
  */
 import type { components } from '@/lib/api/schema';
-import type { AuthError, Session } from '@supabase/supabase-js';
+import type { AuthError, Session } from '@supabase/auth-js';
 import { create } from 'zustand';
 import { api, call, setAuthProvider } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
