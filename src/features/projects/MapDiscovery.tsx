@@ -13,12 +13,13 @@
  * clicks that land in the same cell share one response, and the points already
  * on screen stay there while the next box loads.
  *
- * The overlay is a real list of links, so it is keyboard reachable and reads in
- * order. Projects without coordinates cannot be placed and are listed under the
- * overlay instead of being dropped.
+ * The points are numbers. The list under them is the real list of links, so it is
+ * keyboard reachable and reads in order. Projects without coordinates cannot be
+ * placed and are listed after it instead of being dropped.
  */
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { formatNum } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
 import { QueryProvider } from '@/lib/query';
@@ -148,25 +149,34 @@ function Overlay({ locale, points, bounds }: MapDiscoveryProps & { bounds: MapBo
         </p>
       </div>
 
-      <div className="pj-map" role="group" aria-label={t.mapList} aria-busy={query.isFetching || undefined}>
-        <ul className="pj-map-points">
-          {inside.map((p) => (
-            <li
-              key={p.slug}
-              className={`pj-map-point ${toneOf(p.stage)}`}
-              style={{ left: `${left(p.longitude as number)}%`, top: `${top(p.latitude as number)}%` }}
-            >
-              <a href={localizePath(`/project/${p.slug}`, locale)}>
-                <span className="pj-map-dot" aria-hidden="true" />
-                <span className="pj-map-name">{p.project_name}</span>
-                {/* The dot colour is not the only signal: the stage is in the link text too. */}
-                {p.stage ? <span className="visually-hidden">, {label(t.stageNames, p.stage)}</span> : null}
-              </a>
-            </li>
-          ))}
-        </ul>
+      {/* Projects close together would cover each other's names, so a point is a number and the names are the list below. */}
+      <div className="pj-map">
+        {inside.map((p, i) => (
+          <a
+            key={p.slug}
+            className={`pj-map-point ${toneOf(p.stage)}`}
+            style={{ left: `${left(p.longitude as number)}%`, top: `${top(p.latitude as number)}%` }}
+            href={localizePath(`/project/${p.slug}`, locale)}
+            title={p.project_name}
+            tabIndex={-1}
+            aria-hidden="true"
+          >
+            {formatNum(i + 1, locale)}
+          </a>
+        ))}
         {inside.length === 0 ? <p className="pj-map-none">{t.mapEmpty}</p> : null}
       </div>
+      <ol className="pj-map-key" aria-label={t.mapList} aria-busy={query.isFetching || undefined}>
+        {inside.map((p) => (
+          <li key={p.slug}>
+            <a className="link" href={localizePath(`/project/${p.slug}`, locale)}>
+              {p.project_name}
+            </a>
+            {/* The colour of the point is not the only signal: the stage is in the text too. */}
+            {p.stage ? <span className="visually-hidden">, {label(t.stageNames, p.stage)}</span> : null}
+          </li>
+        ))}
+      </ol>
 
       {/* A failed box leaves the previous points on screen; say why they may be old. */}
       {moved && query.isError ? (

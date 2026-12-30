@@ -64,6 +64,14 @@ describe('map discovery overlay', () => {
     expect(html).not.toContain('<canvas');
   });
 
+  it('draws numbers on the map and the names in the list, so close projects do not cover each other', () => {
+    const points = ['North', 'South'].map((project_name, i) => mapPoint({ slug: project_name, project_name, latitude: 28.45 + i / 1e4, longitude: 77.03 }));
+    const html = renderToStaticMarkup(<MapDiscovery locale="en" points={points} bounds={null} />);
+    const map = html.slice(html.indexOf('class="pj-map"'), html.indexOf('</div>', html.indexOf('class="pj-map"')));
+    expect(map.match(/>[^<]+</g)).toEqual(['>1<', '>2<']);
+    expect(html.slice(html.indexOf('<ol')).match(/>(North|South)</g)).toEqual(['>North<', '>South<']);
+  });
+
   it('says so when no point has coordinates', () => {
     const html = renderToStaticMarkup(<MapDiscovery locale="en" points={[mapPoint({})]} bounds={null} />);
     expect(html).toContain(text('en').mapEmpty);

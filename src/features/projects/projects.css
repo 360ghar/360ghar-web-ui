@@ -385,73 +385,66 @@
 
   .pj-map {
     position: relative;
+    /* Explicit: with only a ratio, the minimum height would set a width wider than a phone. */
+    width: 100%;
+    max-width: 51rem;
     margin-top: 1rem;
     aspect-ratio: 3 / 2;
     min-height: 18rem;
-    max-height: 34rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--color-ink-200);
     background: var(--color-mist-50);
     overflow: hidden;
   }
 
-  .pj-map-points {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
   .pj-map-point {
     position: absolute;
     transform: translate(-50%, -50%);
-    max-width: 12rem;
-  }
-
-  .pj-map-point > a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: 44px;
-    padding: 0.25rem 0.5rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-paper);
-    box-shadow: 0 1px 2px rgb(15 29 25 / 0.18);
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: 2px solid var(--color-paper);
+    background: var(--color-ink-600);
+    color: var(--color-paper);
     font-size: 0.8125rem;
     font-weight: 700;
-    color: var(--color-ink-950);
+    font-variant-numeric: tabular-nums;
     text-decoration: none;
   }
 
-  .pj-map-point > a:hover,
-  .pj-map-point > a:focus-visible {
-    background: var(--color-kesar-100);
-    color: var(--color-ink-950);
-  }
-
-  .pj-map-dot {
-    flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--color-ink-600);
-  }
-
-  .pj-map-point.is-good .pj-map-dot {
+  .pj-map-point.is-good {
     background: var(--color-leaf-700);
   }
 
-  .pj-map-point.is-wait .pj-map-dot {
+  .pj-map-point.is-wait {
     background: var(--color-haldi-700);
   }
 
-  .pj-map-point.is-bad .pj-map-dot {
+  .pj-map-point.is-bad {
     background: var(--color-chili-700);
   }
 
-  .pj-map-name {
-    overflow-wrap: anywhere;
+  .pj-map-point:hover {
+    z-index: 1;
+    background: var(--color-ink-950);
+  }
+
+  .pj-map-key {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 0 1.5rem;
+    max-width: 51rem;
+    margin-top: 1rem;
+    padding-left: 1.75rem;
+    list-style: decimal;
+  }
+
+  .pj-map-key > li::marker {
+    color: var(--color-ink-600);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   .pj-map-none {
