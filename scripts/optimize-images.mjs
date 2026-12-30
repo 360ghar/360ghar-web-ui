@@ -71,7 +71,7 @@ for (const [src, out, format, width] of todo) {
   try {
     let img = sharp(src);
     if (width) img = img.resize({ width, withoutEnlargement: true });
-    await (format === 'webp' ? img.webp({ quality: 80 }) : img.avif({ quality: 50, effort: 4 })).toFile(out);
+    await (format === 'webp' ? img.webp({ quality: 80 }) : img.avif({ quality: 50, effort: 4, tune: 'ssim' })).toFile(out);
     done += 1;
   } catch (e) {
     console.error(`optimize-images: ${relative(root, out)} failed: ${e.message}`);

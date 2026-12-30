@@ -1,7 +1,6 @@
 allowBuilds:
   core-js: false
   esbuild: true
-  sharp: true
   workerd: true
 minimumReleaseAgeExclude:
   - miniflare@5.20261101.0-beta
@@ -12,3 +11,6 @@ minimumReleaseAgeExclude:
 # Drop the pin once @astrojs/cloudflare's own range resolves past 1.66.0.
 overrides:
   '@cloudflare/vite-plugin': 1.67.0
+  # miniflare 5.20261101.0-beta and wrangler 4.156.1 pin ws 8.21.0 and 8.22.0 exactly, and
+  # both have a memory exhaustion fault. Drop this once their own pin is 8.23.0 or newer.
+  ws: 8.23.0
