@@ -95,7 +95,7 @@ async function loadProfile(report = false) {
 }
 
 export function initAuth(): Promise<void> {
-  // Nothing stored: the visitor is signed out and the 55 KB SDK is not needed.
+  // Nothing stored: the visitor is signed out and the SDK is not needed.
   // Not cached, so the next call (for example after sign-in) checks again.
   if (!started && !peekStoredUser()) {
     useAuthStore.setState({ status: 'anon' });
