@@ -5,6 +5,7 @@
  * URL keys are the backend query names, so the filters go to the API as they are.
  */
 import { AUCTION_KINDS, AUCTION_PROPERTY_TYPES, GAZETTE_TYPES } from '@/lib/api/enums';
+import { isDate } from '@/lib/dates';
 
 type Kind = 'text' | 'number' | 'date' | readonly string[];
 type Spec = Record<string, Kind>;
@@ -45,8 +46,7 @@ export function readParams<S extends Spec>(sp: URLSearchParams, spec: S): Out<S>
       const n = Number(raw);
       if (Number.isFinite(n) && n >= 0) out[key] = n;
     } else if (kind === 'date') {
-      // Date.parse rolls 2026-02-30 over to March, so compare the round trip.
-      if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && new Date(`${raw}T00:00:00Z`).toISOString().slice(0, 10) === raw) out[key] = raw;
+      if (isDate(raw)) out[key] = raw;
     } else if ((kind as readonly string[]).includes(raw)) out[key] = raw;
   }
   return out as Out<S>;

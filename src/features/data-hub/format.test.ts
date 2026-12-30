@@ -1,4 +1,6 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { isDate } from '@/lib/dates';
 import { countdownText, daysUntil, exactSector, farArea, fmtDate, parseAmount, scoreBand, todayIst } from './format';
 import { AUCTION, CIRCLE, GAZETTE, readParams, writeParams } from './params';
 
@@ -75,6 +77,17 @@ describe('URL filters', () => {
     expect(readParams(sp, AUCTION)).toEqual({ min_price: 100000, date_to: '2026-06-01', type: 'court' });
     // A day that does not exist is dropped, not rolled into the next month.
     expect(readParams(new URLSearchParams('date_from=2026-02-30'), AUCTION)).toEqual({});
+  });
+
+  it('drops a month or day that does not exist, for any numbers in the link', async () => {
+    expect(readParams(new URLSearchParams('date_from=2026-13-01&date_to=2026-06-01'), AUCTION)).toEqual({ date_to: '2026-06-01' });
+    const digits = (n: number) => fc.integer({ min: 0, max: 10 ** n - 1 }).map((v) => String(v).padStart(n, '0'));
+    await fc.assert(
+      fc.property(digits(4), digits(2), digits(2), (y, m, d) => {
+        const day = `${y}-${m}-${d}`;
+        expect(readParams(new URLSearchParams({ date_from: day }), AUCTION)).toEqual(isDate(day) ? { date_from: day } : {});
+      }),
+    );
   });
 
   it('writes a stable query string in spec order', () => {
