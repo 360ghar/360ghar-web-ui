@@ -338,6 +338,7 @@
   }
 
   .dh-facts dt {
+    flex: none;
     color: var(--color-ink-600);
   }
 
@@ -347,6 +348,8 @@
   }
 
   .dh-facts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-weight: 600;
     color: var(--color-ink-950);
   }
@@ -425,7 +428,7 @@
     letter-spacing: 0.01em;
     font-variant-numeric: tabular-nums;
     color: var(--color-ink-950);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .dh-fig-value small {
@@ -471,6 +474,7 @@
 
   .dh-split {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
   }
 

@@ -3,6 +3,7 @@
  * numbers, and the provenance note. Presentational: the project comes in as a
  * prop and nothing is fetched here.
  */
+import type { ReactNode } from 'react';
 import { formatNum, rupees } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
@@ -17,12 +18,12 @@ export default function ProjectHero({ locale, project: p }: ProjectHeroProps) {
   const t = text(locale);
   const stage = label(t.stageNames, p.stage);
   const updated = fmtDate(p.updated_at, locale, 'long');
-  const facts: { label: string; value: string }[] = [
+  const facts: { label: string; value: ReactNode }[] = [
     { label: t.units, value: p.total_units === null || p.total_units === undefined ? '—' : formatNum(p.total_units, locale) },
     { label: t.towers, value: p.towers === null || p.towers === undefined ? '—' : formatNum(p.towers, locale) },
     { label: t.landArea, value: withUnit(p.land_area_acres, t.acres, locale) },
     { label: t.far, value: p.proposed_far === null || p.proposed_far === undefined ? '—' : formatNum(p.proposed_far, locale, { maximumFractionDigits: 2 }) },
-    { label: t.pricePerSqft, value: p.current_price_per_sqft === null || p.current_price_per_sqft === undefined ? t.noPrice : `${rupees(p.current_price_per_sqft, locale)} ${t.perSqft}` },
+    { label: t.pricePerSqft, value: p.current_price_per_sqft === null || p.current_price_per_sqft === undefined ? t.noPrice : <>{rupees(p.current_price_per_sqft, locale)} <small>{t.perSqft}</small></> },
     { label: t.possession, value: fmtDate(p.possession_date, locale, 'long') ?? '—' },
     { label: t.complaints, value: p.complaint_count === null || p.complaint_count === undefined ? '—' : formatNum(p.complaint_count, locale) },
   ];

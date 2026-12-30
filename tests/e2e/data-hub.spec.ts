@@ -151,3 +151,24 @@ test('data hub headers: the page scene from 768 px', async ({ page }, info) => {
     else await expect(art.locator('svg.vignette')).toBeVisible();
   }
 });
+
+/** `main` clips sideways, so text past the right edge cannot be reached. Parts inside their own scroll box can. */
+const cutElements = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('main *')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || r.right <= innerWidth + 1) return false;
+        for (let up = el.parentElement; up && up.tagName !== 'MAIN'; up = up.parentElement) if (getComputedStyle(up).overflowX !== 'visible') return false;
+        return true;
+      })
+      .map((el) => `${el.tagName}.${el.className}`),
+  );
+
+for (const path of ['/rera-projects', '/builder-reputation', '/market-pulse']) {
+  test(`${path}: nothing is cut at the right edge`, async ({ page }) => {
+    await open(page, path);
+    await expect(page.locator('.dh-rows > li, .dh-table tbody tr').first()).toBeVisible();
+    expect(await cutElements(page)).toEqual([]);
+  });
+}

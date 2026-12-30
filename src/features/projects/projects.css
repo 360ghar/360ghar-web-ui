@@ -70,6 +70,8 @@
 
   .pj-sections {
     display: grid;
+    /* 0, not auto: a wide table scrolls in its own box and does not widen the page. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 
@@ -234,6 +236,11 @@
     white-space: nowrap;
     font-size: 0.8125rem;
     color: var(--color-ink-600);
+  }
+
+  /* The last period sits at the right edge of the plot: centred, half of it would leave a phone screen. */
+  .pj-chart-axis > span:last-child:not(:first-child) {
+    transform: translateX(-100%);
   }
 
   .pj-chart-cap {

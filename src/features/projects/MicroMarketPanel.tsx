@@ -2,6 +2,7 @@
  * One micro-market: where it is, its price level, and the stage mix of the
  * projects inside it. Presentational: the market arrives as a prop.
  */
+import type { ReactNode } from 'react';
 import { formatNum, rupees } from '@/lib/format';
 import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
@@ -19,11 +20,10 @@ export default function MicroMarketPanel({ locale, market: m }: MicroMarketPanel
   const figures = (
     [
       [t.mmProjects, m.project_count === null || m.project_count === undefined ? null : formatNum(m.project_count, locale)],
-      [t.mmAvgPrice, m.avg_price_per_sqft === null || m.avg_price_per_sqft === undefined ? null : `${rupees(m.avg_price_per_sqft, locale)} ${t.perSqft}`],
-      [t.location, [m.name, m.city].filter(Boolean).join(', ') || null],
-      [t.district, m.district],
-    ] as [string, string | null][]
+      [t.mmAvgPrice, m.avg_price_per_sqft === null || m.avg_price_per_sqft === undefined ? null : <>{rupees(m.avg_price_per_sqft, locale)} <small>{t.perSqft}</small></>],
+    ] as [string, ReactNode][]
   ).filter(([, v]) => Boolean(v));
+  const place = [m.name, m.city].filter(Boolean).join(', ');
 
   return (
     <div className="pj-market">
@@ -39,6 +39,21 @@ export default function MicroMarketPanel({ locale, market: m }: MicroMarketPanel
           ))}
         </dl>
       ) : null}
+
+      <dl className="dh-facts">
+        {place ? (
+          <div>
+            <dt>{t.location}</dt>
+            <dd>{place}</dd>
+          </div>
+        ) : null}
+        {m.district ? (
+          <div>
+            <dt>{t.district}</dt>
+            <dd>{m.district}</dd>
+          </div>
+        ) : null}
+      </dl>
 
       {stages.length > 0 ? (
         <section className="dh-section" aria-labelledby="pj-mm-stages">

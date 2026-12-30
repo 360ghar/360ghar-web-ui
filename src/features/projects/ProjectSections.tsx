@@ -159,13 +159,13 @@ export default function ProjectSections({ locale, project: p }: ProjectSectionsP
       ).filter(([, v]) => v !== DASH)
     : [];
 
-  const scale: { label: string; value: string }[] = [
+  const scale: { label: string; value: ReactNode }[] = [
     { label: t.towers, value: num(p.towers) },
     { label: t.units, value: num(p.total_units) },
     { label: t.landArea, value: withUnit(p.land_area_acres, t.acres, locale) },
     { label: t.far, value: num(p.proposed_far, { maximumFractionDigits: 2 }) },
-    { label: t.launchPrice, value: profile?.launch_price_per_sqft === null || profile?.launch_price_per_sqft === undefined ? DASH : `${rupees(profile.launch_price_per_sqft, locale)} ${t.perSqft}` },
-    { label: t.priceNow, value: p.current_price_per_sqft === null || p.current_price_per_sqft === undefined ? DASH : `${rupees(p.current_price_per_sqft, locale)} ${t.perSqft}` },
+    { label: t.launchPrice, value: profile?.launch_price_per_sqft === null || profile?.launch_price_per_sqft === undefined ? DASH : <>{rupees(profile.launch_price_per_sqft, locale)} <small>{t.perSqft}</small></> },
+    { label: t.priceNow, value: p.current_price_per_sqft === null || p.current_price_per_sqft === undefined ? DASH : <>{rupees(p.current_price_per_sqft, locale)} <small>{t.perSqft}</small></> },
     { label: t.coordinates, value: profile?.latitude === null || profile?.latitude === undefined || profile?.longitude === null || profile?.longitude === undefined ? DASH : `${formatNum(profile.latitude, locale, { maximumFractionDigits: 5 })}, ${formatNum(profile.longitude, locale, { maximumFractionDigits: 5 })}` },
   ].filter((f) => f.value !== DASH);
 

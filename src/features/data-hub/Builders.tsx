@@ -61,19 +61,19 @@ function List({ locale, initialFilters, initialPage }: Props) {
           )
         }
       >
-        <div className="sheet dh-sheet">
+        <div className="dh-scroll sheet dh-sheet">
           <table className="dh-table">
             <thead>
               <tr>
                 <th scope="col">{t.bdName}</th>
                 <th scope="col" className="num">
+                  {t.bdScore}
+                </th>
+                <th scope="col" className="num">
                   {t.bdProjects}
                 </th>
                 <th scope="col" className="num">
                   {t.bdComplaints}
-                </th>
-                <th scope="col" className="num">
-                  {t.bdScore}
                 </th>
               </tr>
             </thead>
@@ -85,13 +85,13 @@ function List({ locale, initialFilters, initialPage }: Props) {
                     <th scope="row" className="font-normal">
                       <a href={localizePath(`/builder-reputation/${b.slug}`, locale)}>{b.builder_name}</a>
                     </th>
-                    <td className="num">{formatNum(b.total_projects, locale)}</td>
-                    <td className="num">{formatNum(b.total_complaints, locale)}</td>
                     <td className="num">
                       <span className={`dh-status ${TONE[band]}`}>
                         {Math.round(b.builder_score)} <span className="font-semibold">{t.bandShort[band]}</span>
                       </span>
                     </td>
+                    <td className="num">{formatNum(b.total_projects, locale)}</td>
+                    <td className="num">{formatNum(b.total_complaints, locale)}</td>
                   </tr>
                 );
               })}
