@@ -20,7 +20,7 @@ const idOf = (ch: string) => (ch === '#' ? 'num' : ch);
 <div class="dir-groups" data-dir-root>
   {
     letters.map((ch) => (
-      <section class="dir-group" id={`dir-${idOf(ch)}`} data-group aria-labelledby={`dir-h-${idOf(ch)}`}>
+      <section class="dir-group" style={`--rows:${groups.get(ch)!.length}`} id={`dir-${idOf(ch)}`} data-group aria-labelledby={`dir-h-${idOf(ch)}`}>
         <h3 class="dir-letter" id={`dir-h-${idOf(ch)}`}>
           {ch} <span class="dir-gn" data-gn>{fmt(groups.get(ch)!.length)}</span>
         </h3>

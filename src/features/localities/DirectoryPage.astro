@@ -328,9 +328,14 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
     color: var(--color-kesar-700);
   }
 
+  /* 2,000 rows: a letter is laid out only near the screen. Its size until then is a close guess. */
   .dir :global(.dir-group) {
+    --cols: 1;
     margin-top: 2rem;
     scroll-margin-top: 14rem;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(3.5rem + var(--rows) * 44px / var(--cols));
+    overflow-clip-margin: 8px;
   }
 
   .dir :global(.dir-letter) {
@@ -350,19 +355,19 @@ const homeCount = (listed ?? []).reduce((n, x) => n + x.homes.length, 0);
   }
 
   .dir :global(.dir-list) {
-    columns: 1;
+    columns: var(--cols);
     column-gap: 2rem;
   }
 
   @media (min-width: 40rem) {
-    .dir :global(.dir-list) {
-      columns: 2;
+    .dir :global(.dir-group) {
+      --cols: 2;
     }
   }
 
   @media (min-width: 64rem) {
-    .dir :global(.dir-list) {
-      columns: 3;
+    .dir :global(.dir-group) {
+      --cols: 3;
     }
   }
 
