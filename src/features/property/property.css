@@ -693,6 +693,7 @@ span.contact-day {
 .prop-data-grid {
   display: grid;
   gap: 1.5rem;
+  align-items: start;
 }
 
 /* The same two columns as the nearby lists above, even with one panel. */
@@ -700,6 +701,11 @@ span.contact-day {
   .prop-data-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 2.5rem;
+  }
+
+  /* With all three panels: the tall one on the left, the two short ones beside it. */
+  .prop-rates:first-child:nth-last-child(3) {
+    grid-row: span 2;
   }
 }
 

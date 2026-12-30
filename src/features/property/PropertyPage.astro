@@ -857,14 +857,13 @@ const emiHref = L(`/emi-calculator${p.purpose === 'buy' && !price.onRequest && p
 
   /* The map on the left and the distances on the right, once the column is wide enough. */
   @container (min-width: 44rem) {
-    /* Map and circle rates on the left, the distances on the right, one top edge. */
+    /* Map on the left and the distances on the right, one top edge. The local data takes the full width under both. */
     .prop-loc.has-near {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-areas:
         'map near'
-        'data near';
-      grid-template-rows: auto 1fr;
+        'data data';
       gap: 0 2.5rem;
       align-items: start;
     }
