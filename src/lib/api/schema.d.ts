@@ -515,6 +515,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update notifications
+         * @description Old name that the 360 Stays app still uses for PUT /users/notification-settings.
+         */
+        put: operations["update_notifications_compat_api_v1_users_notifications_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/privacy-settings": {
         parameters: {
             query?: never;
@@ -532,6 +552,26 @@ export interface paths {
          * @description Update the current user's privacy settings. Keys not sent keep their stored value.
          */
         put: operations["update_privacy_settings_api_v1_users_privacy_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update privacy
+         * @description Old name that 360 FlatMates up to 1.0.9 calls. Same typed body as PUT /users/privacy-settings.
+         */
+        put: operations["update_privacy_compat_api_v1_users_privacy_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1157,6 +1197,30 @@ export interface paths {
          *     and only after the stay is completed or checked-out.
          */
         post: operations["add_booking_review_api_v1_bookings_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{booking_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List booking chat messages
+         * @description Messages in the booking chat, newest first. Only the guest and the host.
+         */
+        get: operations["list_messages_api_v1_bookings__booking_id__messages_get"];
+        put?: never;
+        /**
+         * Send a booking chat message
+         * @description Send a message in the booking chat. Only the guest and the host.
+         */
+        post: operations["send_message_api_v1_bookings__booking_id__messages_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3145,6 +3209,46 @@ export interface paths {
         patch: operations["update_pm_property_api_v1_pm_properties__property_id__patch"];
         trace?: never;
     };
+    "/api/v1/pm/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign RM to owner
+         * @description Assign RM to owner.
+         */
+        post: operations["create_rm_assignment_api_v1_pm_assignments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pm/assignments/{owner_user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update RM assignment
+         * @description Update RM assignment.
+         */
+        patch: operations["update_rm_assignment_api_v1_pm_assignments__owner_user_id__patch"];
+        trace?: never;
+    };
     "/api/v1/pm/applications/forms": {
         parameters: {
             query?: never;
@@ -3680,6 +3784,26 @@ export interface paths {
         patch: operations["patch_document_api_v1_pm_documents__document_id__patch"];
         trace?: never;
     };
+    "/api/v1/pm/documents/{document_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download property document
+         * @description Get a delivery URL for a document the caller may open.
+         */
+        get: operations["download_document_api_v1_pm_documents__document_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pm/inspections": {
         parameters: {
             query?: never;
@@ -3856,6 +3980,46 @@ export interface paths {
          * @description Get maintenance report.
          */
         get: operations["maintenance_api_v1_pm_reports_maintenance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pm/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List owner tenants
+         * @description List owner tenants.
+         */
+        get: operations["list_owner_tenants_api_v1_pm_tenants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pm/tenants/{tenant_user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get tenant details
+         * @description Get tenant details.
+         */
+        get: operations["tenant_details_api_v1_pm_tenants__tenant_user_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9375,6 +9539,25 @@ export interface components {
              */
             user_id?: number | null;
         };
+        /** BookingMessageCreate */
+        BookingMessageCreate: {
+            /** Body */
+            body: string;
+        };
+        /** BookingMessageOut */
+        BookingMessageOut: {
+            /** Id */
+            id: number;
+            /** Sender Id */
+            sender_id: number | null;
+            /** Body */
+            body: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * BookingOccupancyCheck
          * @description No dates: overlapping bookings are allowed, so only the guest count is checked.
@@ -11183,6 +11366,25 @@ export interface components {
              */
             total: number | null;
         };
+        /** CursorPage[BookingMessageOut] */
+        CursorPage_BookingMessageOut_: {
+            /** Items */
+            items: components["schemas"]["BookingMessageOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Has More
+             * @default false
+             */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /**
+             * Total
+             * @description Set only when the request sets include_total=true; otherwise null.
+             */
+            total: number | null;
+        };
         /** CursorPage[BookingStaff] */
         CursorPage_BookingStaff_: {
             /** Items */
@@ -12080,6 +12282,25 @@ export interface components {
         CursorPage_ShareLink_: {
             /** Items */
             items: components["schemas"]["ShareLink"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Has More
+             * @default false
+             */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /**
+             * Total
+             * @description Set only when the request sets include_total=true; otherwise null.
+             */
+            total: number | null;
+        };
+        /** CursorPage[TenantSummary] */
+        CursorPage_TenantSummary_: {
+            /** Items */
+            items: components["schemas"]["TenantSummary"][];
             /** Next Cursor */
             next_cursor: string | null;
             /**
@@ -13059,6 +13280,11 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at?: string | null;
+        };
+        /** DocumentDownload */
+        DocumentDownload: {
+            /** Url */
+            url: string;
         };
         /**
          * DocumentType
@@ -16854,6 +17080,35 @@ export interface components {
              */
             widget_name: "OwnerDashboardWidget";
             structured_content?: components["schemas"]["OwnerDashboardPayload"] | null;
+        };
+        /** OwnerRMAssignmentCreate */
+        OwnerRMAssignmentCreate: {
+            /**
+             * Owner User Id
+             * @description Owner user id (required for admin; ignored for owner role)
+             */
+            owner_user_id?: number | null;
+            /**
+             * Agent Id
+             * @description Agent id to assign; null to unassign
+             */
+            agent_id?: number | null;
+        };
+        /** OwnerRMAssignmentResponse */
+        OwnerRMAssignmentResponse: {
+            /** Owner User Id */
+            owner_user_id: number;
+            /** Agent Id */
+            agent_id?: number | null;
+            agent?: components["schemas"]["Agent"] | null;
+        };
+        /** OwnerRMAssignmentUpdate */
+        OwnerRMAssignmentUpdate: {
+            /**
+             * Agent Id
+             * @description Agent id to assign; null to unassign
+             */
+            agent_id?: number | null;
         };
         /** PageCreate */
         PageCreate: {
@@ -20966,6 +21221,22 @@ export interface components {
          * @enum {string}
          */
         SwipeTargetType: "property" | "user";
+        /** TenantDetail */
+        TenantDetail: {
+            /** User Id */
+            user_id: number;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Email */
+            email?: string | null;
+            /**
+             * Leases
+             * @default []
+             */
+            leases?: components["schemas"]["Lease"][];
+        };
         /**
          * TenantRentPayload
          * @description TenantRentWidget: the tenant's rent dues and payment history.
@@ -21000,6 +21271,32 @@ export interface components {
              */
             widget_name: "TenantRentWidget";
             structured_content?: components["schemas"]["TenantRentPayload"] | null;
+        };
+        /**
+         * TenantStatus
+         * @description Tenancy state shown on the tenant summary. Computed from the tenant's leases.
+         * @enum {string}
+         */
+        TenantStatus: "active" | "vacated";
+        /** TenantSummary */
+        TenantSummary: {
+            /** User Id */
+            user_id: number;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Email */
+            email?: string | null;
+            /** @default active */
+            status?: components["schemas"]["TenantStatus"];
+            /** Property Name */
+            property_name?: string | null;
+            /**
+             * Active Leases Count
+             * @default 0
+             */
+            active_leases_count?: number;
         };
         /** TextChunkData */
         TextChunkData: {
@@ -23826,6 +24123,48 @@ export interface operations {
             };
         };
     };
+    update_notifications_compat_api_v1_users_notifications_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     get_privacy_settings_api_v1_users_privacy_settings_get: {
         parameters: {
             query?: never;
@@ -23884,6 +24223,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrivacySettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_privacy_compat_api_v1_users_privacy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacySettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelfUser"];
                 };
             };
             /** @description Validation Error */
@@ -25644,6 +26025,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Booking"] | components["schemas"]["BookingStaff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_messages_api_v1_bookings__booking_id__messages_get: {
+        parameters: {
+            query?: {
+                /** @description Opaque pagination cursor from a prior response's next_cursor. */
+                cursor?: string | null;
+                /** @description Max items to return (1-100). */
+                limit?: number;
+                /** @description If true, include a total count (extra COUNT query). */
+                include_total?: boolean;
+            };
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_BookingMessageOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    send_message_api_v1_bookings__booking_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingMessageOut"];
                 };
             };
             /** @description Validation Error */
@@ -30956,6 +31428,92 @@ export interface operations {
             };
         };
     };
+    create_rm_assignment_api_v1_pm_assignments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerRMAssignmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerRMAssignmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    update_rm_assignment_api_v1_pm_assignments__owner_user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                owner_user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerRMAssignmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerRMAssignmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     list_forms_api_v1_pm_applications_forms_get: {
         parameters: {
             query?: {
@@ -32371,6 +32929,46 @@ export interface operations {
             };
         };
     };
+    download_document_api_v1_pm_documents__document_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDownload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     list_inspection_checklists_api_v1_pm_inspections_get: {
         parameters: {
             query?: {
@@ -32786,6 +33384,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MaintenanceReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_owner_tenants_api_v1_pm_tenants_get: {
+        parameters: {
+            query?: {
+                /** @description Owner id (agent/admin only) */
+                owner_id?: number | null;
+                /** @description Opaque pagination cursor from a prior response's next_cursor. */
+                cursor?: string | null;
+                /** @description Max items to return (1-100). */
+                limit?: number;
+                /** @description If true, include a total count (extra COUNT query). */
+                include_total?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_TenantSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationErrorEnvelope"];
+                };
+            };
+            /** @description Error. Every non-2xx response has this body. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    tenant_details_api_v1_pm_tenants__tenant_user_id__get: {
+        parameters: {
+            query?: {
+                /** @description Owner id (agent/admin only) */
+                owner_id?: number | null;
+            };
+            header?: never;
+            path: {
+                tenant_user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDetail"];
                 };
             };
             /** @description Validation Error */
