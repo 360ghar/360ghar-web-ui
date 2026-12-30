@@ -1,8 +1,7 @@
 /*
  * Data hub pages. Dense screens: flat white sheets, tables with tabular
- * figures and a sticky header row, one primary action per view. The one paper
- * moment is the "figure slip": a cut sheet that holds the key number of a
- * detail page (rate, reserve price, FAR, score) in the display face.
+ * figures, one primary action per view. The one paper moment is the "figure
+ * slip": a cut sheet that holds the key number of a detail page (rate, reserve price, FAR, score) in the display face.
  */
 
 /* Same order as Tailwind, so utilities on these elements still win. */
@@ -239,11 +238,8 @@
     border-bottom: 0;
   }
 
-  /* Sticky header row under the 64 px site header. */
+  /* Not sticky: tables sit in .dh-scroll, where an offset for the site header moves this row over the first record. */
   .dh-table thead th {
-    position: sticky;
-    top: 64px;
-    z-index: 2;
     background: var(--color-paper);
     color: var(--color-ink-800);
     font-size: 0.875rem;

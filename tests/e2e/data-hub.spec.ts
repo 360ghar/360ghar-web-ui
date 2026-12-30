@@ -172,3 +172,12 @@ for (const path of ['/rera-projects', '/builder-reputation', '/market-pulse']) {
     expect(await cutElements(page)).toEqual([]);
   });
 }
+
+for (const path of ['/builder-reputation', '/market-pulse']) {
+  test(`${path}: the table header does not cover the first row`, async ({ page }) => {
+    await open(page, path);
+    const row = await page.locator('.dh-table tbody tr').first().boundingBox();
+    const head = await page.locator('.dh-table thead th').first().boundingBox();
+    expect(head!.y + head!.height).toBeLessThanOrEqual(row!.y + 1);
+  });
+}
