@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localeFromPath, localizePath, stripLocale } from './locale';
+import { localeFromPath, localizePath, pagePath, stripLocale } from './locale';
 
 describe('locale helpers', () => {
   it('reads the locale from the path', () => {
@@ -16,5 +16,13 @@ describe('locale helpers', () => {
     expect(localizePath('/blog/x', 'hi')).toBe('/hi/blog/x');
     expect(localizePath('/hi/blog/x', 'en')).toBe('/blog/x');
     expect(localizePath('/properties?q=2bhk', 'hi')).toBe('/hi/properties?q=2bhk');
+  });
+
+  it('reads the page path of a prerendered file', () => {
+    expect(pagePath('/about-us.html')).toBe('/about-us');
+    expect(pagePath('/hi/about-us.html')).toBe('/about-us');
+    expect(pagePath('/hi.html')).toBe('/');
+    expect(pagePath('/hi/faq')).toBe('/faq');
+    expect(pagePath('/')).toBe('/');
   });
 });

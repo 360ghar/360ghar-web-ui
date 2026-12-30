@@ -12,6 +12,9 @@ export function stripLocale(pathname: string): string {
   return pathname || '/';
 }
 
+/** English path of the current page. A prerendered page sees its file name in Astro.url ("/hi/faq.html", build.format 'file'). */
+export const pagePath = (pathname: string) => stripLocale(pathname.replace(/\.html$/, ''));
+
 /** Builds the path for a locale from an English path. No trailing slash. */
 export function localizePath(path: string, locale: Locale): string {
   const clean = stripLocale(path.split(/[?#]/)[0] ?? '/');

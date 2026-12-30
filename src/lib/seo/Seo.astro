@@ -5,7 +5,7 @@
  * Rendered on the server, so crawlers see them without running JavaScript.
  * On noindex pages the canonical and hreflang tags are left out, as before.
  */
-import { stripLocale } from '@/lib/i18n/locale';
+import { pagePath } from '@/lib/i18n/locale';
 import { absoluteUrl, canonicalFor, DEFAULT_OG_IMAGE, jsonLd, SITE_NAME, TWITTER } from './site';
 import { siteBlocks, speakableWebPage } from './siteSchemas';
 
@@ -55,7 +55,7 @@ const {
 } = Astro.props;
 
 const locale = Astro.locals.locale;
-const enPath = path ?? stripLocale(Astro.url.pathname);
+const enPath = path ?? pagePath(Astro.url.pathname);
 const canonical = canonicalFor(enPath, enOnly ? 'en' : locale);
 const og = image ? absoluteUrl(image) : DEFAULT_OG_IMAGE;
 const robots = noindex

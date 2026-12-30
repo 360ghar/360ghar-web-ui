@@ -13,7 +13,7 @@
 import ChatLauncher from '@/features/chat/ChatLauncher.astro';
 import { getT } from '@/i18n';
 import { cutBandPath } from '@/lib/paper/cut';
-import { localizePath, localizer, stripLocale } from '@/lib/i18n/locale';
+import { localizePath, localizer, pagePath } from '@/lib/i18n/locale';
 import Icon from '@/ui/icons/Icon.astro';
 import IconSprite from '@/ui/icons/IconSprite.astro';
 import type { IconName } from '@/ui/icons/paths';
@@ -27,7 +27,7 @@ const { overHero = false } = Astro.props;
 
 const locale = Astro.locals.locale;
 const t = getT(locale);
-const here = Astro.locals.canonicalPath ?? stripLocale(Astro.url.pathname);
+const here = Astro.locals.canonicalPath ?? pagePath(Astro.url.pathname);
 const L = localizer(locale);
 const otherLocale = locale === 'en' ? 'hi' : 'en';
 const switchHref = localizePath(here, otherLocale) + Astro.url.search;

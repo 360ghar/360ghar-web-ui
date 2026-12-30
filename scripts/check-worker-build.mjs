@@ -37,6 +37,9 @@ for (const { path, asset } of layouts) {
     throw new Error('Invalid locality layout: ' + asset);
   }
 }
+// Astro.url names the file of a prerendered page: no link or tag may carry that address, in either language (pagePath in src/lib/i18n/locale.ts).
+const fileUrl = files.filter((f) => f.endsWith('.html') && readFileSync(join(root, f), 'utf8').includes('/' + f.replace(/^hi\//, '') + '"'));
+if (fileUrl.length) throw new Error(fileUrl.length + ' pages carry their own .html address: ' + fileUrl.slice(0, 5).join(', '));
 // JavaScript of a page with all its islands, in KiB of brotli. Raise a limit only on purpose.
 const PAGE_JS = { faq: 124, 'emi-calculator': 94, login: 143, 'post-property': 174 };
 const imports = (file) => [...readFileSync(join(root, file), 'utf8').matchAll(/(?:from|import)\s*["'`](?:\.|\/_astro)\/([\w.-]+\.js)["'`]/g)].map((m) => '_astro/' + m[1]);
