@@ -63,19 +63,17 @@ Decisions:
 |---|---|---|---|
 | `scripts/indexnow-submit.mjs` | `seo:indexnow` | dry run | `--submit` to POST. Source: `--base` sitemap index (GET), `--file`, `--url`. `--include`, `--limit`, `--batch-size`, `--strict`. Checks the key file before a submit. The sitemap builders are not imported: they need Astro aliases and the API. |
 | `scripts/validate-structured-data.mjs` | `seo:schemas` | validates site blocks | `--url`, `--file`, `--strict`, `--quiet`. Exit 1 on errors. Shared module `src/lib/seo/validate.ts`. |
-| `scripts/generate-og-image.mjs` | `seo:og-image` | writes to a temp file | Needs `sharp` (not installed: exit 3 with the install line). `--src` required (old source image is not in v2). `--write` replaces `public/og-image-home.jpg`. |
-| `scripts/optimize-images.mjs` | `images:optimize` | dry run (lists files) | Needs `sharp` for `--write`. Uses file times, not the old hash manifest. |
+| `scripts/generate-og-image.mjs` | `seo:og-image` | writes to a temp file | `--src` required (old source image is not in v2). `--write` replaces `public/og-image-home.jpg`. |
+| `scripts/optimize-images.mjs` | `images:optimize` | dry run (lists files) | Uses file times, not the old hash manifest. |
 | `scripts/gsc-audit.mjs` | `seo:gsc` | dry mode, no network | `--run` plus `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, optional `GSC_SITE_URL`. JWT is signed with `node:crypto` (the old script needed `jsonwebtoken`). Crawl-errors call dropped (Google removed that API). |
 
-Shared helpers: `scripts/lib/args.mjs`, `indexnow.mjs`, `gsc.mjs`, `sharp.mjs`. Tests: `scripts/lib/*.test.mjs` (Vitest picks up `scripts/**/*.test.mjs`).
+Shared helpers: `scripts/lib/args.mjs`, `indexnow.mjs`, `gsc.mjs`. Tests: `scripts/lib/*.test.mjs` (Vitest picks up `scripts/**/*.test.mjs`).
 
 Agent D script names reserved in `package.json`: `data:ingest` (`scripts/data/ingest-entities.mjs`), `data:build` (`scripts/data/build-localities.mjs`), `data:price-context` (`scripts/data/build-price-context.mjs`), `check:pseo` (`scripts/data/pseo-quality-check.mjs`, present since C9).
 
-Dependency: `sharp` is not in `node_modules`. `pnpm-workspace.yaml` already allows its build (`allowBuilds: sharp: true`). Install with `pnpm add -D sharp` when you want the two image scripts to run.
-
 ## C6 CI workflows (`.github/workflows/`)
 
-- `ci.yml`: push to main, pull requests, manual. Job `checks`: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (Node 22). Job `e2e`: one dev server, `playwright test --output=$RUNNER_TEMP/pw-output --workers=3`, retries from `playwright.config.ts` (0). Skipped when the repository variable `E2E_DISABLED` is `true`.
+- `ci.yml`: push to main, pull requests, manual. Job `checks`: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (Node 22). Job `e2e`: one dev server, `playwright test --output=$RUNNER_TEMP/pw-output --workers=3`, retries from `playwright.config.ts` (1 in CI). Skipped when the repository variable `E2E_DISABLED` is `true`.
 - `post-deploy-smoke.yml`: manual (input `base_url`, default https://360ghar.com) and after `CI` succeeds on main. curl only, read only. Checks: home 200 with JSON-LD; no redirect loop (`--max-redirs 5`); the two duplicate URLs answer 301; `/hi/properties` is 200 with lang hi; a missing page is 404; sitemap index 200, `sitemap-static.xml` has hreflang; robots.txt and the IndexNow key file. After a `workflow_run` the deploy may not be live yet, so a failure right after a push can mean the old deploy is still serving: run it again by hand.
 - `indexnow.yml`: manual only. Inputs `base_url`, `include`, `limit`, `submit`. It POSTs only when `submit` is `yes`; otherwise it is a dry run.
 

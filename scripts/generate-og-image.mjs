@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * Makes the 1200x630 Open Graph image from a source picture.
- * Needs the "sharp" package (pnpm add -D sharp). It is not installed yet: the script says so and exits with code 3.
  *
  * Safe default: writes to a temp file and prints the path. --write replaces public/og-image-home.jpg.
  * The old source (thumbs/banner-three.webp) is not in this project, so --src is required.
@@ -10,8 +9,8 @@ import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { helpText, parseArgs } from './lib/args.mjs';
-import { loadSharp } from './lib/sharp.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = {
@@ -44,7 +43,6 @@ if (!existsSync(src)) {
   process.exit(1);
 }
 
-const sharp = await loadSharp();
 const dest = args.write ? join(root, 'public', 'og-image-home.jpg') : resolve(args.out ?? join(tmpdir(), 'og-image-home.jpg'));
 mkdirSync(dirname(dest), { recursive: true });
 await sharp(src).resize(1200, 630, { fit: 'cover', position: args.position }).jpeg({ quality: args.quality, progressive: true }).toFile(dest);

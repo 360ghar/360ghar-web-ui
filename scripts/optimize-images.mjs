@@ -2,7 +2,6 @@
 /**
  * Makes .webp and .avif twins of every PNG or JPG over 50 KB under public/assets/images,
  * plus width variants (-320w, -640w, ...) for the paths given with --responsive.
- * Needs the "sharp" package (pnpm add -D sharp). It is not installed yet: the script says so and exits with code 3.
  *
  * DRY RUN by default: lists what it would write. --write creates the files (an output that is newer than its source is skipped; --force redoes it).
  * The old site kept a hash manifest. This one compares file times instead, so there is no manifest file to keep.
@@ -10,8 +9,8 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { helpText, parseArgs } from './lib/args.mjs';
-import { loadSharp } from './lib/sharp.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = {
@@ -65,7 +64,6 @@ if (!args.write || !todo.length) {
   process.exit(0);
 }
 
-const sharp = await loadSharp();
 let done = 0;
 for (const [src, out, format, width] of todo) {
   try {
