@@ -890,20 +890,48 @@ hr {
     display: none;
   }
 
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .btn-block {
+    display: flex;
+  }
+
   #floorplanner-controls {
+    flex-wrap: wrap;
     padding: var(--space-2);
   }
 
-  #floorplanner-controls .btn {
-    padding: var(--space-2);
+  #floorplanner-controls .btn,
+  #update-floorplan {
+    padding: var(--space-2) !important;
   }
 
   #main-controls {
     left: var(--space-2);
   }
 
-  #extra-controls {
+  #extra-controls,
+  #camera-controls {
     right: var(--space-2);
+  }
+
+  /* Six 44 px columns fit in 320 px. */
+  #camera-controls {
+    gap: var(--space-1);
+  }
+
+  #camera-controls>span:not(.btn-group-vertical) {
+    margin: 0;
+  }
+
+  #camera-controls .btn {
+    width: 44px;
+    height: 44px;
   }
 
   #items-wrapper {
@@ -920,6 +948,13 @@ hr {
   #camera-controls .btn,
   #extra-controls .btn {
     padding: var(--space-2);
+  }
+}
+
+/* No room for Download beside New, Save and Load: it goes on the next row. */
+@media (max-width: 380px) {
+  #extra-controls {
+    top: 80px;
   }
 }
 

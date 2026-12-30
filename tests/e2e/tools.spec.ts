@@ -779,10 +779,30 @@ test('ai design studio: Hindi page', async ({ page }) => {
   await w.check();
 });
 
+for (const width of [320, 360, 390]) {
+  test(`planner: every button is on screen, apart and 44 px high at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto('/blueprint3d/index.html');
+    const faults = () =>
+      page.evaluate(() => {
+        const seen = [...document.querySelectorAll<HTMLElement>('.btn')].map((el) => ({ id: el.id || el.textContent!.trim(), r: el.getBoundingClientRect() })).filter(({ r }) => r.width);
+        const bad = seen.filter(({ r }) => r.left < 0 || r.right > innerWidth || r.width < 44 || r.height < 44).map(({ id }) => id);
+        for (const [i, a] of seen.entries())
+          for (const b of seen.slice(i + 1)) if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) bad.push(`${a.id} over ${b.id}`);
+        return { count: seen.length, bad };
+      });
+    await expect(page.locator('#downloadImage')).toBeVisible({ timeout: 30_000 });
+    expect(await faults()).toEqual({ count: 11, bad: [] });
+    await page.locator('#floorplan_tab a').click();
+    await expect(page.locator('#update-floorplan')).toBeVisible();
+    expect(await faults()).toEqual({ count: 4, bad: [] });
+  });
+}
+
 test('design blueprint: the planner loads in a same-origin iframe', async ({ page }) => {
   const w = await open(page, '/design-blueprint');
   const frame = page.frameLocator('iframe[title="360Ghar Blueprint Designer"]');
-  await expect(frame.getByText('Blueprint Studio').first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.getByText('Edit Floorplan')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Loading blueprint designer...')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Check the Vastu of your design' })).toHaveAttribute('href', '/vastu-checker');
   await expect(page.getByRole('link', { name: 'Open the planner in a full window' })).toHaveAttribute('href', '/blueprint3d/index.html');
@@ -801,6 +821,6 @@ test('design blueprint: a load that hangs shows the error, and Try again loads i
   await axeOutsideFrame(page);
   hang = false;
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.frameLocator('iframe[title="360Ghar Blueprint Designer"]').getByText('Blueprint Studio').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.frameLocator('iframe[title="360Ghar Blueprint Designer"]').getByText('Edit Floorplan')).toBeVisible({ timeout: 30_000 });
   await w.check();
 });
