@@ -1482,7 +1482,7 @@ function AccountInner({ locale }: { locale: Locale }) {
     const strip = selected?.parentElement;
     if (!strip || !selected) return;
     const left = selected.offsetLeft;
-    const right = left + selected.offsetWidth;
+    const right = left + selected.offsetWidth + 1; // both are rounded: without the 1 px the edge can stay cut
     if (left < strip.scrollLeft) strip.scrollLeft = left;
     else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
   }, [tab, status]);
