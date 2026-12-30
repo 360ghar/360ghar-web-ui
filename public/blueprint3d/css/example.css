@@ -6,13 +6,9 @@
 /* ============================================
    CSS VARIABLES - Design Tokens
    ============================================ */
-@import url("https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&family=Vidaloka&display=swap");
-
 :root {
   /* Font Family (match 360Ghar site) */
-  --heading-font: "Vidaloka", serif;
-  --body-font: "Jost", sans-serif;
-  --poppins-font: "Poppins", sans-serif;
+  --body-font: system-ui;
 
   /* Primary Colors (match 360Ghar main) */
   --primary: #ff6b00;
@@ -842,10 +838,72 @@ hr {
    RESPONSIVE ADJUSTMENTS
    ============================================ */
 @media (max-width: 768px) {
+  /* The menu is a row above the plan. example.js sets heights in pixels, hence !important. */
+  .main-row {
+    flex-direction: column;
+    margin: 0;
+  }
+
   .sidebar {
-    width: 240px;
-    min-width: 240px;
-    padding: var(--space-4);
+    width: 100%;
+    min-width: 0;
+    height: auto !important;
+    max-height: 45vh;
+    padding: var(--space-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar>div:first-child,
+  .sidebar>hr,
+  .nav-sidebar>li>a>svg {
+    display: none;
+  }
+
+  .nav-sidebar {
+    flex-direction: row;
+    margin: 0;
+  }
+
+  .nav-sidebar>li {
+    flex: 1;
+  }
+
+  .nav-sidebar>li>a {
+    justify-content: center;
+    min-height: 44px;
+    padding: var(--space-2);
+    font-size: 13px;
+  }
+
+  .main {
+    width: 100%;
+    min-height: 0;
+  }
+
+  #add-items {
+    height: 100% !important;
+  }
+
+  /* Bootstrap's clearfix would take the first cell of the grid. */
+  #items-wrapper::before {
+    display: none;
+  }
+
+  #floorplanner-controls {
+    padding: var(--space-2);
+  }
+
+  #floorplanner-controls .btn {
+    padding: var(--space-2);
+  }
+
+  #main-controls {
+    left: var(--space-2);
+  }
+
+  #extra-controls {
+    right: var(--space-2);
   }
 
   #items-wrapper {
