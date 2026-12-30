@@ -1,4 +1,5 @@
 // @ts-check
+import { flatImports } from './scripts/flat-imports.mjs';
 import { localityIndex } from './scripts/locality-index.mjs';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
@@ -57,6 +58,7 @@ export default defineConfig({
     plugins: [
       tailwindcss(),
       localityIndex(),
+      flatImports(),
       // sanitize-html is CommonJS and requires htmlparser2, which is ESM only. Leaving it
       // external breaks the SSR bundle at runtime (workerd cannot require an ESM-only
       // package from CJS), and /blog/<slug> falls through to the 404 route. Build only:

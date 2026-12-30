@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { brotliCompressSync } from 'node:zlib';
 
 import { pilotLayouts } from './locality-pilot.mjs';
 import { localitySlug } from '../src/features/localities/slugs.ts';
@@ -35,6 +36,19 @@ for (const { path, asset } of layouts) {
       || html.split('</head>')[0].includes('noindex') || !html.includes('SearchResults')) {
     throw new Error('Invalid locality layout: ' + asset);
   }
+}
+// JavaScript of a page with all its islands, in KiB of brotli. Raise a limit only on purpose.
+const PAGE_JS = { faq: 124, 'emi-calculator': 94, login: 143, 'post-property': 174 };
+const imports = (file) => [...readFileSync(join(root, file), 'utf8').matchAll(/(?:from|import)\s*["'`](?:\.|\/_astro)\/([\w.-]+\.js)["'`]/g)].map((m) => '_astro/' + m[1]);
+for (const [page, limit] of Object.entries(PAGE_JS)) {
+  const html = readFileSync(join(root, page + '.html'), 'utf8');
+  const entries = [...html.matchAll(/<script type="module" src="\/([^"]+)"|(?:component|renderer)-url="\/([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+  const all = new Set(entries);
+  for (const file of all) imports(file).forEach((next) => all.add(next));
+  // scripts/flat-imports.mjs: an entry must name its whole graph, or the browser finds it one round trip at a time.
+  const late = [...all].filter((file) => !entries.includes(file) && !entries.some((entry) => imports(entry).includes(file)));
+  const kib = [...all].reduce((sum, file) => sum + brotliCompressSync(readFileSync(join(root, file))).length, 0) / 1024;
+  if (!entries.length || late.length || kib > limit) throw new Error(`/${page} loads ${kib.toFixed(1)} KiB of JavaScript (limit ${limit}), found late: ${late.join(', ') || 'none'}`);
 }
 const run = spawnSync('node_modules/.bin/wrangler', ['deploy', '--dry-run'], { encoding: 'utf8', maxBuffer: 8 * 1024 ** 2 });
 const size = Number(run.stdout?.match(/Total Upload:\s*([\d.]+) KiB/)?.[1]);
