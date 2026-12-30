@@ -4,7 +4,14 @@ import type { VignetteTheme } from '@/lib/paper/vignettes';
 import type { IconName } from '@/ui/icons/paths';
 
 type Text = { en: string; hi: string };
-export type NavLink = { key: string; href: string; icon?: IconName; desc?: Text };
+export type NavLink = {
+  key: string;
+  href: string;
+  icon?: IconName;
+  desc?: Text;
+  /** A second path whose pages belong to this link. */
+  also?: string;
+};
 export type NavGroup = {
   key: string;
   links: NavLink[];
@@ -14,11 +21,14 @@ export type NavGroup = {
   more?: NavLink;
 };
 
+/** Whether the page at `here` (an English path) belongs to the link. */
+export const isCurrent = (here: string, { href, also }: NavLink) => [href, also].some((path) => path !== undefined && (here === path || here.startsWith(`${path}/`)));
+
 export const PRIMARY: NavLink[] = [
   { key: 'site:nav.buy', href: '/gurgaon/buy/flats', icon: 'home' },
   { key: 'site:nav.rent', href: '/gurgaon/rent/flats', icon: 'key' },
   { key: 'site:nav.pg', href: '/gurgaon/pg/flats', icon: 'bed' },
-  { key: 'site:nav.projects', href: '/rera-projects', icon: 'crane' },
+  { key: 'site:nav.projects', href: '/rera-projects', icon: 'crane', also: '/project' },
   { key: 'site:nav.localities', href: '/localities', icon: 'pin' },
 ];
 

@@ -20,7 +20,7 @@ import type { IconName } from '@/ui/icons/paths';
 import { artUrl } from '@/lib/paper/art-url';
 import { compactPath } from '@/ui/paper/compact';
 import PaperVignette from '@/ui/paper/PaperVignette.astro';
-import { DATA_HUB, PRIMARY, TOOLS, type NavGroup, type NavLink } from './nav';
+import { DATA_HUB, isCurrent, PRIMARY, TOOLS, type NavGroup, type NavLink } from './nav';
 
 type Props = { overHero?: boolean };
 const { overHero = false } = Astro.props;
@@ -31,10 +31,9 @@ const here = Astro.locals.canonicalPath ?? stripLocale(Astro.url.pathname);
 const L = localizer(locale);
 const otherLocale = locale === 'en' ? 'hi' : 'en';
 const switchHref = localizePath(here, otherLocale) + Astro.url.search;
-const isCurrent = (href: string) => (href === '/' ? here === '/' : here === href || here.startsWith(`${href}/`));
 const groups = [DATA_HUB, TOOLS];
 const mobilePrimary: NavLink[] = [...PRIMARY, { key: 'site:footer.mapSearch', href: '/map-location', icon: 'map' }];
-const inGroup = (g: NavGroup) => g.links.some((l) => isCurrent(l.href));
+const inGroup = (g: NavGroup) => g.links.some((l) => isCurrent(here, l));
 const menuLinks = (g: NavGroup): NavLink[] => g.links.filter((l) => l.href !== g.more?.href);
 const desc = (l: NavLink) => l.desc?.[locale];
 
@@ -57,7 +56,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...mobilePrimary, ...groups
         {
           PRIMARY.map((l) => (
             <li>
-              <a class="top-link" href={L(l.href)} aria-current={isCurrent(l.href) ? 'page' : undefined}>
+              <a class="top-link" href={L(l.href)} aria-current={isCurrent(here, l) ? 'page' : undefined}>
                 {t(l.key)}
               </a>
             </li>
@@ -76,7 +75,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...mobilePrimary, ...groups
                     <ul class="menu-list">
                       {menuLinks(g).map((l) => (
                         <li>
-                          <a class="menu-item" href={L(l.href)} aria-current={isCurrent(l.href) ? 'page' : undefined}>
+                          <a class="menu-item" href={L(l.href)} aria-current={isCurrent(here, l) ? 'page' : undefined}>
                             {l.icon && <Icon name={l.icon} size={22} class="menu-icon" sprite />}
                             <span class="menu-label">{t(l.key)}</span>
                             {desc(l) && <span class="menu-desc">{desc(l)}</span>}
@@ -88,7 +87,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...mobilePrimary, ...groups
                       {g.theme && <PaperVignette theme={g.theme} seed="menu" class="menu-art" lazy />}
                       {g.note && <p class="menu-note">{g.note[locale]}</p>}
                       {g.more && (
-                        <a class="link" href={L(g.more.href)} aria-current={isCurrent(g.more.href) ? 'page' : undefined}>
+                        <a class="link" href={L(g.more.href)} aria-current={isCurrent(here, g.more) ? 'page' : undefined}>
                           {t(g.more.key)}
                           <Icon name="arrow-up-right" size={16} class="arrow" />
                         </a>
@@ -146,7 +145,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...mobilePrimary, ...groups
         {
           mobilePrimary.map((l) => (
             <li>
-              <a href={L(l.href)} aria-current={isCurrent(l.href) ? 'page' : undefined}>
+              <a href={L(l.href)} aria-current={isCurrent(here, l) ? 'page' : undefined}>
                 {l.icon && <Icon name={l.icon} size={22} class="mobile-primary-icon" sprite />}
                 {t(l.key)}
               </a>
@@ -169,7 +168,7 @@ const spriteIcons: IconName[] = ['chevron-down', ...[...mobilePrimary, ...groups
             <ul class="mobile-list">
               {g.links.map((l) => (
                 <li>
-                  <a href={L(l.href)} aria-current={isCurrent(l.href) ? 'page' : undefined}>
+                  <a href={L(l.href)} aria-current={isCurrent(here, l) ? 'page' : undefined}>
                     {l.icon && <Icon name={l.icon} size={22} class="menu-icon" sprite />}
                     <span class="menu-label">{t(l.key)}</span>
                     {desc(l) && <span class="menu-desc">{desc(l)}</span>}
