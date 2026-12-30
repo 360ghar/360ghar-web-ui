@@ -9,6 +9,7 @@ import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { fmtDate } from '@/features/data-hub/format';
+import { ReraNumber } from '@/features/data-hub/ReraNumber';
 import { label, text, toneOf, withUnit } from './text';
 import type { ProjectSummary } from './types';
 
@@ -39,7 +40,9 @@ export default function ProjectHero({ locale, project: p }: ProjectHeroProps) {
           <span className="pj-chip">
             <Icon name="document" size={16} />
             <span className="visually-hidden">{t.reraNumber}: </span>
-            <b className="tabular">{p.rera_number}</b>
+            <b className="tabular">
+              <ReraNumber value={p.rera_number} />
+            </b>
           </span>
         ) : null}
         {p.developer_slug && p.developer_name ? (

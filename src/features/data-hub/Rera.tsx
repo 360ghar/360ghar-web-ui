@@ -16,6 +16,7 @@ import { Island } from './Island';
 import { CountBar, ListBody, RowsSkeleton, useCursorList, useSearchFilter } from './list';
 import { activeFilters, RERA, type ReraFilters } from './params';
 import { projectBySlug } from '@/lib/listings/projects';
+import { ReraNumber } from './ReraNumber';
 import { validSlug } from './route';
 import { Status } from './Status';
 import { label, text } from './text';
@@ -75,7 +76,9 @@ function Projects({ locale, initialFilters, initialPage }: ListProps) {
               <dl className="dh-facts">
                 <div>
                   <dt>{t.reraNumber}</dt>
-                  <dd>{p.rera_number}</dd>
+                  <dd>
+                    <ReraNumber value={p.rera_number} />
+                  </dd>
                 </div>
                 {p.total_units != null ? (
                   <div>

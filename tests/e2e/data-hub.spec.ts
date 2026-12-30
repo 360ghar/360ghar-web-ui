@@ -173,6 +173,15 @@ for (const path of ['/rera-projects', '/builder-reputation', '/market-pulse', '/
   });
 }
 
+test('project page: nothing is cut at the right edge of a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, '/rera-projects');
+  const href = await page.locator('.dh-row-title a[href^="/project/"]').first().getAttribute('href');
+  await open(page, href!);
+  await expect(page.locator('.pj-chip').first()).toBeVisible();
+  expect(await cutElements(page)).toEqual([]);
+});
+
 for (const path of ['/builder-reputation', '/market-pulse']) {
   test(`${path}: the table header does not cover the first row`, async ({ page }) => {
     await open(page, path);

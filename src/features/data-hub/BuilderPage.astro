@@ -11,6 +11,7 @@ import DeveloperDossier from '@/features/projects/DeveloperDossier';
 import DataHubPage from './DataHubPage.astro';
 import { hubName } from './pages';
 import { fmtDate, scoreBand } from './format';
+import { ReraNumber } from './ReraNumber';
 import { Status } from './Status';
 import { ScoreRing } from './ScoreRing';
 import { label, text } from './text';
@@ -85,7 +86,7 @@ const band = scoreBand(b.builder_score);
                 <dl class="dh-facts">
                   <div>
                     <dt>{t.reraNumber}</dt>
-                    <dd>{p.rera_number}</dd>
+                    <dd><ReraNumber value={p.rera_number} /></dd>
                   </div>
                   {p.total_units != null && (
                     <div>

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import ProjectHero from './ProjectHero';
 import ProjectSections from './ProjectSections';
 import { text } from './text';
 import type { ProjectDetail } from './types';
@@ -86,5 +87,12 @@ describe('project detail sections', () => {
 
     expect(html).toContain(text('hi').costTitle);
     expect(html).not.toContain(text('en').costTitle);
+  });
+});
+
+describe('project number', () => {
+  it('can wrap after each slash, so a number group stays whole', () => {
+    const html = renderToStaticMarkup(<ProjectHero locale="en" project={{ ...bare, rera_number: 'RC/REP/GGM/700/432/2024/20' }} />);
+    expect(html).toContain('RC/<wbr/>REP/<wbr/>GGM/<wbr/>700/<wbr/>432/<wbr/>2024/<wbr/>20<');
   });
 });
