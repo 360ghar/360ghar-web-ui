@@ -182,6 +182,29 @@ test('project page: nothing is cut at the right edge of a small phone', async ({
   expect(await cutElements(page)).toEqual([]);
 });
 
+test('project map: a point takes a 44 px touch, and never the tap on a point close by', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the larger area is for touch screens');
+  await open(page, '/map-discovery');
+  await expect(page.locator('.pj-map-point').first()).toBeVisible();
+  const wrong = await page.locator('.pj-map').evaluate((map) => {
+    map.scrollIntoView({ block: 'center' });
+    const box = map.getBoundingClientRect();
+    const points = [...map.querySelectorAll('.pj-map-point')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { el, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    const bad: string[] = [];
+    for (const p of points) {
+      const nearest = Math.min(...points.filter((o) => o !== p).map((o) => Math.hypot(o.x - p.x, o.y - p.y)));
+      // On the mark itself, then 20 px to its left where no other point's area reaches.
+      if (nearest > 28 && document.elementFromPoint(p.x, p.y) !== p.el) bad.push(`${p.el.textContent}: mark`);
+      if (nearest > 44 && p.x - 20 > box.left && document.elementFromPoint(p.x - 20, p.y) !== p.el) bad.push(`${p.el.textContent}: area`);
+    }
+    return bad;
+  });
+  expect(wrong).toEqual([]);
+});
+
 for (const path of ['/builder-reputation', '/market-pulse']) {
   test(`${path}: the table header does not cover the first row`, async ({ page }) => {
     await open(page, path);

@@ -385,6 +385,7 @@
 
   .pj-map {
     position: relative;
+    isolation: isolate;
     /* Explicit: with only a ratio, the minimum height would set a width wider than a phone. */
     width: 100%;
     max-width: 51rem;
@@ -399,7 +400,8 @@
 
   .pj-map-point {
     position: absolute;
-    transform: translate(-50%, -50%);
+    /* Half the size. Not a transform: that would keep the touch area below inside this point's own layer. */
+    margin: -0.875rem;
     display: grid;
     place-items: center;
     width: 1.75rem;
@@ -412,6 +414,17 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     text-decoration: none;
+  }
+
+  /* 44 px to touch, under every point, so it never takes a tap on a point close by. */
+  @media (pointer: coarse) {
+    .pj-map-point::after {
+      content: '';
+      position: absolute;
+      inset: -10px;
+      z-index: -1;
+      border-radius: 50%;
+    }
   }
 
   .pj-map-point.is-good {
