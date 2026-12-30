@@ -122,12 +122,6 @@ export const toolSchemas = {
     keywords: 'floor planner, 3D home design, blueprint designer, floor plan creator, home design tool, online floor plan, 3D floor plan creator, house layout designer, room planner, interior design tool, ghar ka naksha banana, floor plan designer India, ghar design online, 3D ghar design tool, home layout planner India',
     category: 'DesignApplication',
   },
-  stampDutyCalculator: {
-    name: 'Stamp Duty Calculator Under Review',
-    description: 'Stamp-duty and registration-charge figures are withheld while official schedules and source terms are reviewed.',
-    keywords: 'stamp duty rates under review, registration charges under review',
-    category: 'FinanceApplication',
-  },
   verifyOwnership: {
     name: 'Haryana Jamabandi Record Lookup',
     description: 'Look up a Haryana Jamabandi record by tehsil, village, and khasra number. This lookup does not independently verify legal title, title deeds, possession, disputes, or ownership.',
