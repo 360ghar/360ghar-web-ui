@@ -7,6 +7,10 @@ const locale = Astro.locals.locale;
 
 <Page title={locale === 'hi' ? 'मेरा अकाउंट | 360Ghar' : 'My account | 360Ghar'} description={locale === 'hi' ? 'आपका 360Ghar अकाउंट: सेव किए घर, विज़िट और सेटिंग्स।' : 'Your 360Ghar account: saved homes, visits and settings.'} noindex>
   <div class="container-page acct py-6">
+    <script is:inline>
+      // Signed out, the page is short: keep the footer where it is (global.css moves it down while content loads).
+      if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) document.currentScript.parentElement.dataset.signedOut = '';
+    </script>
     <Account client:only="react" locale={locale}>
       <div slot="fallback" class="grid gap-4" aria-busy="true">
         <span class="skeleton h-10 w-64"></span>

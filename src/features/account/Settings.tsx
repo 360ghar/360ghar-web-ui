@@ -19,7 +19,7 @@ import type { Locale } from '@/lib/i18n/locale';
 import { localizePath } from '@/lib/i18n/locale';
 import { useCursorQuery } from '@/lib/infinite';
 import { Icon } from '@/ui/icons/Icon';
-import { Delayed, Skeleton } from '@/ui/react/Delayed';
+import { Skeleton } from '@/ui/react/Delayed';
 import { Check, SelectField, TextField } from '@/ui/react/Field';
 import { toast } from '@/ui/react/Toaster';
 import { StateBlock } from '@/ui/states/StateBlock';
@@ -158,18 +158,16 @@ function Gate({ error, locale, retry }: { error: unknown; locale: Locale; retry:
 
 function FormSkeleton() {
   return (
-    <Delayed>
-      <div className="skeleton-gate acct-card sheet max-w-2xl" aria-hidden="true">
-        <div className="grid gap-2">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-5 w-full max-w-sm" />
-        </div>
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-full" />
-        <Skeleton className="h-11 w-2/3" />
-        <Skeleton className="h-11 w-24" />
+    <div className="skeleton-gate acct-card sheet max-w-2xl" aria-hidden="true">
+      <div className="grid gap-2">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="h-5 w-full max-w-sm" />
       </div>
-    </Delayed>
+      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-11 w-full" />
+      <Skeleton className="h-11 w-2/3" />
+      <Skeleton className="h-11 w-24" />
+    </div>
   );
 }
 

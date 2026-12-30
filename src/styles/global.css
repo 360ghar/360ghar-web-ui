@@ -130,6 +130,11 @@
     overflow-x: clip;
   }
 
+  /* While content loads, the footer waits below the screen, so nothing visible is pushed away. */
+  main:has(.skeleton):not(:has([data-signed-out])) {
+    min-height: 100svh;
+  }
+
   body {
     min-height: 100dvh;
     background-color: var(--color-paper);

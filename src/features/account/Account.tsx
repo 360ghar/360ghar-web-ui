@@ -34,7 +34,7 @@ import { localizePath } from '@/lib/i18n/locale';
 import { useCursorQuery } from '@/lib/infinite';
 import { QueryProvider } from '@/lib/query';
 import { Icon } from '@/ui/icons/Icon';
-import { Delayed, Skeleton } from '@/ui/react/Delayed';
+import { Skeleton } from '@/ui/react/Delayed';
 import { Segmented } from '@/ui/react/Segmented';
 import { Check, SelectField, TextField } from '@/ui/react/Field';
 import { IslandBoundary } from '@/ui/react/IslandBoundary';
@@ -481,13 +481,11 @@ function Manager({ v, t }: { v: Visit; t: Strings }) {
 
 function Loading() {
   return (
-    <Delayed>
-      <div className="skeleton-gate grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <PropertyCardSkeleton />
-        <PropertyCardSkeleton />
-        <PropertyCardSkeleton />
-      </div>
-    </Delayed>
+    <div className="skeleton-gate grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <PropertyCardSkeleton />
+      <PropertyCardSkeleton />
+      <PropertyCardSkeleton />
+    </div>
   );
 }
 
@@ -772,12 +770,10 @@ function Visits({ locale, t }: { locale: Locale; t: Strings }) {
         />
       </div>
       {q.isPending ? (
-        <Delayed>
-          <div className="skeleton-gate grid gap-3">
-            <Skeleton className="h-20" />
-            <Skeleton className="h-20" />
-          </div>
-        </Delayed>
+        <div className="skeleton-gate grid gap-3">
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+        </div>
       ) : q.isError ? (
         <ErrorView error={q.error} locale={locale} retry={() => void q.refetch()} />
       ) : items.length === 0 ? (
@@ -1280,12 +1276,10 @@ function EmptyCard({ name, title, body, href, label }: { name: 'saved' | 'visits
 
 function CardSkeleton() {
   return (
-    <Delayed>
-      <div className="skeleton-gate grid gap-3">
-        <Skeleton className="h-28" />
-        <Skeleton className="h-5 w-2/3" />
-      </div>
-    </Delayed>
+    <div className="skeleton-gate grid gap-3">
+      <Skeleton className="h-28" />
+      <Skeleton className="h-5 w-2/3" />
+    </div>
   );
 }
 
