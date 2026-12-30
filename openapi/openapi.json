@@ -17060,7 +17060,7 @@
           "pm-leases"
         ],
         "summary": "Renew lease",
-        "description": "Renew lease.",
+        "description": "Renew lease. The old lease is retired when the new one becomes active, not before.\n\n`make_active` is a 400 while the old lease runs and the new one starts later: renew without\nit, and activate the draft from its start date on.",
         "operationId": "renew_api_v1_pm_leases__lease_id__renew_post",
         "parameters": [
           {
@@ -17085,6 +17085,64 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lease"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error. Every non-2xx response has this body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/pm/leases/{lease_id}/activate": {
+      "post": {
+        "tags": [
+          "pm-leases"
+        ],
+        "summary": "Activate lease",
+        "description": "Make a draft lease active.\n\nA current lease of the same tenant on the property becomes `renewed`. A current lease of\nanother tenant is a 400, and so is a draft that starts later while a lease still runs.\nAn active lease is returned unchanged.",
+        "operationId": "activate_api_v1_pm_leases__lease_id__activate_post",
+        "parameters": [
+          {
+            "name": "lease_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Lease Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
