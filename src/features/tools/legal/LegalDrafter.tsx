@@ -2,13 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useForm, type Resolver } from 'react-hook-form';
+import { applyFieldErrors } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/locale';
 import { Icon } from '@/ui/icons/Icon';
 import { SelectField, TextAreaField, TextField } from '@/ui/react/Field';
 import { useIsClient } from '@/ui/react/useClient';
 import { ToolShell } from '../ui';
 import { SECTIONS, UI, type Field, type Kind } from './content';
-import { amountRequired, defaults, requestDraft, schemaFor, toFields, type Draft, type DraftFailure } from './draft';
+import { amountRequired, defaults, fieldNames, requestDraft, schemaFor, toFields, type Draft, type DraftFailure } from './draft';
 import './legal.css';
 
 type Values = Record<string, string>;
@@ -45,10 +46,13 @@ function Drafter({ kind, locale }: { kind: Kind; locale: Locale }) {
   const { errors } = form.formState;
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [failure, setFailure] = useState<DraftFailure | null>(null);
+  const [failure, setFailure] = useState<DraftFailure | 'invalid' | null>(null);
 
-  const message = (f: Field, code: string | undefined) =>
-    !code ? undefined : code === 'required' ? t.required : code === 'min' ? t.tooShort(f.min ?? 0) : f.type === 'num' ? t.number : f.type === 'date' ? t.date : t.required;
+  /** The text for a code of `schemaFor`. Anything else is a message of the backend, shown as it is. */
+  const message = (f: Field, code: string | undefined) => {
+    const texts: Record<string, string> = { required: t.required, min: t.tooShort(f.min ?? 0), number: t.number, date: t.date, chars: t.chars, lockIn: t.lockIn };
+    return code && (texts[code] ?? code);
+  };
 
   const submit = form.handleSubmit(async (values) => {
     // The backend answers 422 without an amount for these two notices; say so here.
@@ -66,7 +70,13 @@ function Drafter({ kind, locale }: { kind: Kind; locale: Locale }) {
     if ('draft' in r) {
       setDraft(r.draft);
       document.getElementById('ld-preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else setFailure(r.failure);
+      return;
+    }
+    setFailure(r.failure);
+    if ('error' in r) {
+      const [first] = applyFieldErrors(r.error, form, { map: fieldNames(kind) });
+      if (first) form.setFocus(first);
+    }
   });
 
   const field = (f: Field) => {
@@ -90,12 +100,13 @@ function Drafter({ kind, locale }: { kind: Kind; locale: Locale }) {
         inputMode={f.type === 'num' ? (f.int ? 'numeric' : 'decimal') : undefined}
         maxLength={f.type === 'text' ? f.max : undefined}
         autoComplete="off"
-        {...form.register(f.name)}
+        // A new term can clear, or cause, the message at the lock-in.
+        {...form.register(f.name, f.name === 'duration_months' ? { deps: 'lock_in_months' } : undefined)}
       />
     );
   };
 
-  const failText = failure === 'rate' ? t.rate : failure === 'unavailable' ? t.signIn : failure ? t.failed : null;
+  const failText = failure === 'rate' ? t.rate : failure === 'unavailable' ? t.signIn : failure === 'invalid' ? t.invalid : failure ? t.failed : null;
 
   return (
     <>

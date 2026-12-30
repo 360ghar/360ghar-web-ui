@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { amountRequired, defaults, parseDraft, schemaFor, toFields } from './draft';
+import * as fc from 'fast-check';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { applyFieldErrors } from '@/lib/api/errors';
+import { amountRequired, defaults, fieldNames, parseDraft, requestDraft, schemaFor, toFields } from './draft';
 
 const good = {
   landlord_name: 'Sunita Gupta', landlord_address: 'A-1, DLF Phase 1', tenant_name: 'Rahul Sharma', tenant_address: 'B-2, Sector 57',
@@ -25,6 +27,27 @@ describe('schemaFor', () => {
   it('lets a legal notice leave the optional amount, date and facts empty', () => {
     const ok = { ...defaults('legal_notice'), property_address: 'Flat 1', sender_name: 'Ab', sender_address: 'Sector 1', recipient_name: 'Cd', recipient_address: 'Sector 2' };
     expect(schemaFor('legal_notice').safeParse(ok).success).toBe(true);
+  });
+  /** The first message under each field, as the form shows it. */
+  const problems = (kind: 'rent_agreement' | 'legal_notice', values: Record<string, string>) =>
+    Object.fromEntries((schemaFor(kind).safeParse(values).error?.issues ?? []).reverse().map((x) => [x.path.join('.'), x.message]));
+  it('refuses a lock-in longer than the term, at the lock-in field', async () => {
+    await fc.assert(
+      fc.property(fc.integer({ min: 0, max: 24 }), fc.integer({ min: 1, max: 60 }), (lock, term) => {
+        expect(problems('rent_agreement', { ...good, lock_in_months: String(lock), duration_months: String(term) })).toEqual(lock > term ? { lock_in_months: 'lockIn' } : {});
+      }),
+    );
+    // An empty term has its own message; the lock-in is not wrong yet.
+    expect(problems('rent_agreement', { ...good, lock_in_months: '6', duration_months: '' })).toEqual({ duration_months: 'required' });
+  });
+  it('refuses the characters the backend refuses, in every text field', async () => {
+    const refused = [...'<>{}', '\u0000', '\u000b', '\r', '\u007f'];
+    await fc.assert(
+      fc.property(fc.constantFrom('landlord_name', 'tenant_address', 'city', 'additional_terms'), fc.constantFrom(...refused), (name, c) => {
+        expect(problems('rent_agreement', { ...good, [name]: `Sector${c}57` })).toEqual({ [name]: 'chars' });
+      }),
+    );
+    expect(problems('rent_agreement', { ...good, additional_terms: 'No pets.\nRent "in advance" & on time (5%), ₹500 [late fee]\tपालतू नहीं' })).toEqual({});
   });
 });
 
@@ -63,5 +86,33 @@ describe('parseDraft', () => {
     expect(parseDraft({})).toBeNull();
     expect(parseDraft(null)).toBeNull();
     expect(parseDraft({ sections: [] })).toBeNull();
+  });
+});
+
+describe('requestDraft', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answer = (status: number, body: unknown) => vi.stubGlobal('fetch', vi.fn(async () => Response.json(body, { status })));
+
+  it('reports a 422 as invalid details, with each message at its form field', async () => {
+    answer(422, {
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Request validation failed',
+        details: { fields: [{ field: 'body.rent_agreement.fields.start_date', msg: 'Value error, start_date must be between 2000 and 2100', type: 'value_error' }] },
+      },
+    });
+    const r = await requestDraft('rent_agreement', toFields('rent_agreement', good));
+    expect(r).toMatchObject({ failure: 'invalid' });
+    const setError = vi.fn();
+    applyFieldErrors((r as { error: unknown }).error, { setError, getValues: (() => good) as never }, { map: fieldNames('rent_agreement') });
+    expect(setError.mock.calls).toEqual([['start_date', { message: 'start_date must be between 2000 and 2100' }]]);
+  });
+  it('keeps the other failures apart', async () => {
+    for (const [status, failure] of [[429, 'rate'], [404, 'unavailable'], [503, 'unavailable'], [500, 'failed']] as const) {
+      answer(status, {});
+      expect(await requestDraft('rent_agreement', {})).toMatchObject({ failure });
+    }
+    answer(200, { title: 'T', sections: [] });
+    expect(await requestDraft('rent_agreement', {})).toMatchObject({ failure: 'failed' });
   });
 });

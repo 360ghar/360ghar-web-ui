@@ -51,6 +51,38 @@ test.describe('with the flag', () => {
     await w.check();
   });
 
+  test('rent agreement: details the backend refuses are named at their field', async ({ page }) => {
+    let calls = 0;
+    await page.route(/\/api\/v1\/ai\/legal-draft/, (route) => {
+      calls += 1;
+      return route.fulfill({
+        status: 422,
+        json: { error: { code: 'VALIDATION_ERROR', message: 'Request validation failed', details: { fields: [{ field: 'body.rent_agreement.fields.start_date', msg: 'Value error, start_date must be between 2000 and 2100', type: 'value_error' }] } } },
+      });
+    });
+    await page.goto('/rent-agreement-drafter');
+    await hydrated(page);
+    for (const [k, v] of Object.entries({ ...rent, tenant_name: 'Rahul <Sharma>', lock_in_months: '12' })) await page.locator(`[name=${k}]`).fill(v);
+    const submit = page.getByRole('button', { name: 'Draft the document' });
+    await submit.click();
+    const lockIn = page.getByText('The lock-in cannot be longer than the term.');
+    const chars = page.getByText('Remove < > { } from this text.');
+    await expect(lockIn).toBeVisible();
+    await expect(chars).toBeVisible();
+    expect(calls).toBe(0);
+    // A longer term clears the message at the lock-in.
+    await page.locator('[name=duration_months]').fill('24');
+    await expect(lockIn).toBeHidden();
+    await page.locator('[name=tenant_name]').fill('Rahul Sharma');
+    await expect(chars).toBeHidden();
+    // What only the backend checks shows at its field too, not as "Try again in a minute".
+    await submit.click();
+    await expect(page.getByText('start_date must be between 2000 and 2100')).toBeVisible();
+    await expect(page.getByText('Some details were not accepted. Check them and try again.')).toBeVisible();
+    await expect(page.locator('[name=start_date]')).toBeFocused();
+    await axe(page);
+  });
+
   test('legal notice: the rate limit shows a plain message', async ({ page }) => {
     await page.route(/\/api\/v1\/ai\/legal-draft/, (route) => route.fulfill({ status: 429, json: { detail: 'Too many' } }));
     await page.goto('/legal-notice-drafter');
