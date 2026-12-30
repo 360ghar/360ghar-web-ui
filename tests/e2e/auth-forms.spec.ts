@@ -92,3 +92,17 @@ test('add phone: a double click asks for one code', async ({ page }) => {
   await expect(main.getByText(/We sent a code to/)).toBeVisible();
   expect(updates).toBe(1);
 });
+
+for (const path of ['/login', '/register', '/post-property'])
+  test(`${path}: the footer does not jump when the form appears`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.assign(window, { shift: 0 });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) Object.assign(window, { shift: Reflect.get(window, 'shift') + Reflect.get(entry, 'value') });
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(path);
+    await expect(page.locator('main .skeleton')).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => Reflect.get(window, 'shift'))).toBeLessThan(0.05);
+  });
