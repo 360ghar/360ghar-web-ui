@@ -92,7 +92,8 @@ const { crumbs, ld } = trail(locale, [{ name: H.name, path: PATH }]);
                   {g.tools.map((x) => (
                     <tr>
                       <th scope="row">
-                        <code>{x.name}</code>
+                        {/* A long name breaks after an underscore only. */}
+                        <code>{x.name.split('_').map((part, i) => [i > 0 && <Fragment>_<wbr /></Fragment>, part])}</code>
                       </th>
                       <td>{x.does}</td>
                       <td class:list={['agent-auth', x.open && 'is-open']} lang={locale}>
@@ -238,7 +239,6 @@ const { crumbs, ld } = trail(locale, [{ name: H.name, path: PATH }]);
   .agent-table code {
     font-size: 0.875rem;
     color: var(--color-kesar-900);
-    overflow-wrap: anywhere;
   }
 
   .agent-table td {
@@ -247,7 +247,12 @@ const { crumbs, ld } = trail(locale, [{ name: H.name, path: PATH }]);
 
   .agent-auth {
     width: 8rem;
-    white-space: nowrap;
+  }
+
+  @media (min-width: 40rem) {
+    .agent-auth {
+      white-space: nowrap;
+    }
   }
 
   .agent-auth.is-open {

@@ -231,6 +231,16 @@
     border-radius: var(--radius-lg);
   }
 
+  /* A wide table in its scroll box: a shade at the right edge says there is more. The white patch scrolls with
+     the table and covers the shade at the end. */
+  .table-scroll,
+  .dh-scroll {
+    background:
+      linear-gradient(to left, var(--color-paper) 40%, transparent) right / 3rem 100% no-repeat local,
+      linear-gradient(to left, rgb(15 29 25 / 0.16), transparent) right center / 1rem calc(100% - 2px) no-repeat scroll,
+      var(--color-paper);
+  }
+
   /* A rounded card with a soft shadow. The outer element holds radius and shadow,
      the child inherits the radius; .is-clip also clips (photos). */
   .soft-lift {

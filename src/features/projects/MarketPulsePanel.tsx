@@ -88,7 +88,7 @@ export default function MarketPulsePanel({ locale, rows }: MarketPulsePanelProps
                   <td className="num">{row.new_registrations === null || row.new_registrations === undefined ? DASH : formatNum(row.new_registrations, locale)}</td>
                   <td className="num">{row.new_complaints === null || row.new_complaints === undefined ? DASH : formatNum(row.new_complaints, locale)}</td>
                   <td>{label(t.sentiments, row.sentiment) || DASH}</td>
-                  <td>
+                  <td className="whitespace-nowrap">
                     {fmtDate(row.captured_on, locale, 'long') ?? DASH}
                     {row.computed_at ? <span className="pj-pulse-computed">{t.mpComputed(fmtDate(row.computed_at, locale, 'long') ?? DASH)}</span> : null}
                   </td>
