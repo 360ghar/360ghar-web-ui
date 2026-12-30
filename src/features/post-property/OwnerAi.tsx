@@ -135,7 +135,7 @@ export function ListingWriter({ locale, images, details, draft, setDraft, onUse 
       <p className="field-hint">{images.length ? t.lead : t.needPhotos}</p>
       {/* While a draft is open the button is hidden, so a new one never replaces text the owner edited. */}
       {draft ? null : (
-        <button type="button" className="btn btn-quiet justify-self-start -ml-3" onClick={() => void run()} disabled={busy || images.length === 0}>
+        <button type="button" className="btn btn-quiet justify-self-start" onClick={() => void run()} disabled={busy || images.length === 0}>
           <Icon name="edit" size={18} />
           {t.write}
         </button>

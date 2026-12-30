@@ -65,7 +65,7 @@ function Mofa({ locale }: { locale: Locale }) {
             <h2 id="mofa-result" className="tool-result-label">
               {t.result}
             </h2>
-            <output className="tool-figure" data-testid="mofa-result">
+            <output className={converted ? 'tool-figure' : 'tool-result-sub block'} data-testid="mofa-result">
               {converted ? (
                 <>
                   {num(converted.result, locale, 0)}

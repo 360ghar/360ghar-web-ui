@@ -232,7 +232,9 @@ const pmFeatures = c.owner;
                     decoding="async"
                   />
                 ) : (
-                  <span class="home-places-ph" />
+                  <span class="home-places-ph">
+                    <Icon name="camera" size={22} />
+                  </span>
                 )}
                 <span class="home-places-text">
                   <span class="home-places-name">{locale === 'hi' ? l.hi : l.name}</span>
@@ -855,6 +857,12 @@ const pmFeatures = c.owner;
     object-fit: cover;
     border-radius: var(--radius-md);
     background: var(--color-mist-100);
+  }
+
+  .home-places-ph {
+    display: grid;
+    place-items: center;
+    color: var(--color-kesar-700);
   }
 
   .home-places-text {
