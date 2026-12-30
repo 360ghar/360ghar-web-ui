@@ -21,6 +21,12 @@ const locale = Astro.locals.locale;
   </div>
 </Page>
 
+<script>
+  // Read the session while the island still loads: the first data request goes out sooner.
+  import { initAuth } from '@/features/auth/store';
+  void initAuth();
+</script>
+
 <style>
   .acct :global(.acct-shell) {
     display: grid;
